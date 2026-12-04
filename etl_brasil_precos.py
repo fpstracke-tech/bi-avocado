@@ -69,6 +69,29 @@ def parse_price_ptbr(x: str) -> Optional[float]:
         return None
 
 
+class FonteBloqueada(RuntimeError):
+    """A Notícias Agrícolas recusou a requisição por ser automatizada."""
+
+
+def _parece_cloudflare(resposta) -> bool:
+    """
+    Separa "o site me bloqueou" de "o site está fora do ar" e de "o layout
+    mudou". São três consertos diferentes e o traceback cru não distinguia.
+
+    Assinatura observada em 04/12/2026: HTTP 403, ~5,8 KB, `lang="en-US"` num
+    site em português, título "Just a moment..." e o servidor dizendo
+    `cloudflare` — o desafio interstitial clássico, disparado por reputação de
+    IP de datacenter (que é o que o runner do GitHub tem).
+    """
+    corpo = (resposta.text or "").lower()
+    marcas = ("just a moment", "cf-browser-verification", "cf_chl",
+              "attention required", "checking your browser")
+    if any(m in corpo for m in marcas):
+        return True
+    servidor = (resposta.headers.get("Server") or "").lower()
+    return resposta.status_code in (403, 503) and "cloudflare" in servidor
+
+
 def fetch_html() -> str:
     headers = {
         "User-Agent": (
@@ -79,6 +102,15 @@ def fetch_html() -> str:
         "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
     }
     r = requests.get(URL, headers=headers, timeout=40)
+
+    if _parece_cloudflare(r):
+        raise FonteBloqueada(
+            f"a Notícias Agrícolas respondeu HTTP {r.status_code} com o desafio "
+            f"da Cloudflare ({len(r.text or '')} bytes). O bloqueio é por "
+            f"reputação de IP — trocar User-Agent não resolve, e o IP do runner "
+            f"do GitHub Actions está na faixa recusada."
+        )
+
     r.raise_for_status()
     return r.text
 
@@ -203,7 +235,24 @@ def main() -> int:
 
     print(f"ETL Preços Brasil — {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
 
-    html = fetch_html()
+    try:
+        html = fetch_html()
+    except FonteBloqueada as e:
+        # Falha vermelha de propósito: diferente do Comexstat (série mensal),
+        # aqui o dado É diário e a tabela já está parada desde 11/11/2026.
+        # O que muda em relação ao traceback anterior é só o log dizer a causa
+        # certa e as saídas possíveis, para a issue não repetir "mudou o layout".
+        print(f"  FONTE BLOQUEADA: {e}")
+        print("  Saídas possíveis, nenhuma delas resolvível dentro deste script:")
+        print("    1. Trocar de fonte para um portal público que não exige")
+        print("       desafio — a CEAGESP publica cotação diária em")
+        print("       ceagesp.gov.br/cotacoes (HTTP 200, sem WAF, aberto).")
+        print("    2. Rodar este ETL de um runner self-hosted na rede da TFruits,")
+        print("       cujo IP não é de datacenter.")
+        print("    3. Pedir acesso autorizado (API ou liberação de IP) à")
+        print("       Notícias Agrícolas.")
+        return 1
+
     if os.environ.get("SALVAR_DEBUG_HTML"):
         DEBUG_HTML_PATH.write_text(html, encoding="utf-8")
 

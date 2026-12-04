@@ -67,7 +67,7 @@ jobs:
             const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             // uma issue aberta por ETL: falha repetida vira comentário, não issue nova
             const abertas = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha' });
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha', per_page: 100 });
             const ja = abertas.data.find(i => i.title.startsWith(prefixo));
             if (ja) {
               await github.rest.issues.createComment({ owner: context.repo.owner,

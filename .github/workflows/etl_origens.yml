@@ -96,7 +96,12 @@ jobs:
           script: |
             const pais = ${{ toJSON(matrix.nome) }};
             const script = ${{ toJSON(matrix.script) }};
-            const titulo = `Falha ETL ${pais} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`;
+            const prefixo = `Falha ETL ${pais}`;
+            const abertas = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'etl-falha', per_page: 100 });
+            const ja = abertas.data.find(i => i.title.startsWith(prefixo));
+            const titulo = `${prefixo} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`;
             const corpo = [
               `**ETL:** ${pais} → Supabase \`precos_origem\``,
               `**Script:** \`${script}\``,
@@ -112,6 +117,14 @@ jobs:
               '',
               `Para reproduzir local: \`python ${script} --dry-run\``,
             ].join('\n');
+            if (ja) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: ja.number,
+                body: `Falhou de novo: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              });
+              return;
+            }
             await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,

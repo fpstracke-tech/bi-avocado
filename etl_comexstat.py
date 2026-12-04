@@ -19,8 +19,10 @@ query: em janeiro a página teria virado um ano vazio até alguém editar. Aqui 
 ano corrente e o anterior vão sempre (o anterior porque o MDIC revisa números
 retroativamente nos primeiros meses), e `--desde AAAA` faz backfill.
 
-Sem chave e sem cadastro. A API devolve "The service is overloaded" com
-alguma frequência: retry com espera crescente.
+Sem chave e sem cadastro, e fora do ar com frequência — 11 quedas entre 19/10
+e 27/11/2026, um terço das execuções. O retry e a decisão de falhar ou não
+ficam no `comexstat_api.py`, compartilhado com o `etl_fob.py`: enquanto a
+tabela tiver dado dentro da tolerância, queda da fonte não derruba o job.
 
 Uso:
     python etl_comexstat.py
@@ -34,35 +36,14 @@ import sys
 import time
 from datetime import date, datetime, timezone
 
-import requests
-
+import comexstat_api
 import supabase_upsert
+from comexstat_api import FonteIndisponivel
 
-API = "https://api-comexstat.mdic.gov.br/general"
-NCM = "08044000"
+API = comexstat_api.API
+NCM = comexstat_api.NCM
 KG_POR_CONTAINER = 23760
-
-
-def consulta_ano(ano: int, tentativas: int = 6) -> list[dict]:
-    corpo = {
-        "flow": "export", "monthDetail": True,
-        "period": {"from": f"{ano}-01", "to": f"{ano}-12"},
-        "filters": [{"filter": "ncm", "values": [NCM]}],
-        "details": ["country"],
-        "metrics": ["metricKG", "metricFOB"],
-    }
-    ultimo = None
-    for t in range(tentativas):
-        try:
-            r = requests.post(API, json=corpo, timeout=120)
-            j = r.json() if r.headers.get("Content-Type", "").startswith("application/json") else {}
-            if r.status_code == 200 and isinstance(j.get("data"), dict):
-                return j["data"].get("list") or []
-            ultimo = f"HTTP {r.status_code}: {(j.get('reason') or r.text)[:160]}"
-        except (requests.RequestException, ValueError) as e:
-            ultimo = str(e)[:160]
-        time.sleep(10 * (t + 1))
-    raise RuntimeError(f"Comexstat {ano}: {ultimo}")
+TABELA = "comexstat"
 
 
 def main() -> int:
@@ -78,7 +59,13 @@ def main() -> int:
     agora = datetime.now(timezone.utc).isoformat()
     linhas = []
     for ano in range(desde, hoje.year + 1):
-        bruto = consulta_ano(ano)
+        # FonteIndisponivel = servidor do MDIC fora. Não é defeito daqui, e o
+        # Comexstat é série mensal: enquanto o banco tiver dado recente, o job
+        # termina verde em vez de abrir issue por causa da infra deles.
+        try:
+            bruto = comexstat_api.consulta(ano, details=["country"])
+        except FonteIndisponivel as e:
+            return comexstat_api.tratar_fonte_fora(e, TABELA)
         for x in bruto:
             kg = float(x.get("metricKG") or 0)
             linhas.append({
@@ -109,7 +96,7 @@ def main() -> int:
         print("  --dry-run: nada foi gravado.")
         return 0
 
-    r = supabase_upsert.upsert("comexstat", linhas, on_conflict="ano,mes,pais_destino,ncm")
+    r = supabase_upsert.upsert(TABELA, linhas, on_conflict="ano,mes,pais_destino,ncm")
     if r.get("errors"):
         print(f"  ERRO no upsert: {r['errors']}")
         return 1

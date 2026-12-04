@@ -71,7 +71,7 @@ jobs:
             const prefixo = 'Falha Embutido';
             const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const abertas = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha' });
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha', per_page: 100 });
             const ja = abertas.data.find(i => i.title.startsWith(prefixo));
             if (ja) {
               await github.rest.issues.createComment({ owner: context.repo.owner,

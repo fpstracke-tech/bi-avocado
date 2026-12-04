@@ -155,7 +155,7 @@ jobs:
                 '',
                 'Fecha sozinho na prática: quando o preço novo entrar, feche esta issue.',
               ].join('\n'),
-            });
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));
 
       - name: Resumo
         if: always()
@@ -198,7 +198,7 @@ jobs:
               title: titulo,
               body: corpo,
               labels: ['etl-falha', 'precos'],
-            });
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));
 
   resumo:
     name: Resumo executivo (CIRAD / Tropisens)
@@ -314,4 +314,4 @@ jobs:
               title: titulo,
               body: corpo,
               labels: ['etl-falha', 'resumo'],
-            });
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));

@@ -118,4 +118,4 @@ jobs:
               title: titulo,
               body: corpo,
               labels: ['etl-falha', 'precos'],
-            });
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));

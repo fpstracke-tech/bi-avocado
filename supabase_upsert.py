@@ -90,9 +90,68 @@ def _safe_batch(batch: list[dict]) -> list[dict]:
     return result
 
 
+def _chave_conflito(on_conflict: str | None, dedupe_key=None):
+    """
+    Devolve a função que extrai de cada linha a chave do ON CONFLICT, ou None
+    quando não dá para saber qual é.
+
+    `dedupe_key` existe por causa de coluna GERADA: em `news` a constraint é
+    UNIQUE (pais, categoria, data, texto_hash) e `texto_hash` é
+    GENERATED ALWAYS AS (md5(texto)) — ou seja, nunca aparece no payload. Só
+    quem chama sabe como reproduzi-la, então quem chama passa a função.
+    """
+    if dedupe_key is not None:
+        return dedupe_key
+    if not on_conflict:
+        return None
+    cols = [c.strip() for c in on_conflict.split(",") if c.strip()]
+    if not cols:
+        return None
+    return lambda row: tuple(row[c] for c in cols)
+
+
+def _dedupe_lote(records: list[dict], chave) -> tuple[list[dict], int]:
+    """
+    Tira do lote as linhas que repetem a chave do ON CONFLICT. Fica a última.
+
+    Por que isso tem que existir: o Postgres recusa o COMANDO INTEIRO quando o
+    mesmo INSERT ... ON CONFLICT DO UPDATE tocaria a mesma linha duas vezes:
+
+        SQLSTATE 21000 — "ON CONFLICT DO UPDATE command cannot affect row a
+        second time"
+
+    Não é erro transitório e não adianta repetir: o lote é idêntico na segunda
+    tentativa. Derrubou o ETL de notícias em 01/12 e 04/12 de 2026, jogando
+    fora 126 manchetes já coletadas (e 91 buscas da SerpAPI) porque duas
+    matérias do mesmo país/categoria/dia vieram com a MESMA manchete por URLs
+    diferentes — o dedupe por URL do `etl_news.py` olha o que já está no banco,
+    não o lote contra si mesmo.
+
+    A última linha vence porque é a mesma semântica do
+    `Prefer: resolution=merge-duplicates`: numa chave repetida, o último valor
+    é o que ficaria gravado se as linhas fossem enviadas uma a uma.
+
+    Devolve (linhas, descartadas). `descartadas = -1` quer dizer "não foi
+    possível deduplicar" — chave ausente no payload ou valor não hasheável.
+    """
+    if chave is None:
+        return records, 0
+    vistos: dict = {}
+    ordem: list = []
+    try:
+        for row in records:
+            k = chave(row)
+            if k not in vistos:
+                ordem.append(k)
+            vistos[k] = row
+    except (KeyError, TypeError):
+        return records, -1
+    return [vistos[k] for k in ordem], len(records) - len(vistos)
+
+
 # ── UPSERT ─────────────────────────────────────────────────────────────────────
 def upsert(table: str, records: list[dict], batch_size: int = 500,
-           on_conflict: str | None = None) -> dict:
+           on_conflict: str | None = None, dedupe_key=None) -> dict:
     """
     Faz upsert de registros no Supabase (INSERT ... ON CONFLICT DO UPDATE).
     Depende da constraint UNIQUE definida no schema.
@@ -103,6 +162,9 @@ def upsert(table: str, records: list[dict], batch_size: int = 500,
         batch_size:  registros por request (padrão 500)
         on_conflict: colunas de conflito separadas por virgula (ex: "data,mercado,produto")
                      Se None, usa a constraint UNIQUE padrão da tabela.
+        dedupe_key:  função linha -> chave do ON CONFLICT, para quando a
+                     constraint usa coluna GERADA (que não vem no payload).
+                     Sem ela, a chave é lida das colunas de `on_conflict`.
 
     Returns:
         {"inserted": N, "errors": [...]}
@@ -114,6 +176,15 @@ def upsert(table: str, records: list[dict], batch_size: int = 500,
             "  SUPABASE_URL=https://xxxx.supabase.co\n"
             "  SUPABASE_KEY=eyJ..."
         )
+
+    records, descartadas = _dedupe_lote(records, _chave_conflito(on_conflict, dedupe_key))
+    if descartadas > 0:
+        print(f"    dedupe: {descartadas} linha(s) com chave repetida no lote "
+              f"(fica a última) — evita SQLSTATE 21000", flush=True)
+    elif descartadas < 0:
+        print("    dedupe: a chave do on_conflict não está no payload — lote "
+              "enviado sem deduplicar (passe dedupe_key se a coluna for gerada)",
+              flush=True)
 
     base_url = f"{SUPABASE_URL}/rest/v1/{table}"
     params   = {"on_conflict": on_conflict} if on_conflict else {}
@@ -131,10 +202,17 @@ def upsert(table: str, records: list[dict], batch_size: int = 500,
     # segundo de skew.
     TRANSITORIOS = {408, 429, 500, 502, 503, 504}
 
+    # 21000 chega como HTTP 500 mas é determinístico: o lote tem chave repetida
+    # e a segunda tentativa manda exatamente o mesmo lote. Repetir só queima
+    # 15 segundos e esconde a causa no log. O _dedupe_lote acima deve impedir
+    # que isso aconteça; se ainda assim acontecer, falha na hora e explica.
     def _transitorio(resp) -> bool:
+        corpo = resp.text or ""
+        if '"21000"' in corpo or "cannot affect row a second time" in corpo:
+            return False
         if resp.status_code in TRANSITORIOS:
             return True
-        if resp.status_code == 401 and "PGRST303" in (resp.text or ""):
+        if resp.status_code == 401 and "PGRST303" in corpo:
             return True
         return False
 

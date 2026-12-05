@@ -49,10 +49,12 @@ Uso:
     python etl_news.py --dry-run                # mostra o que faria, não grava
 """
 
+import hashlib
 import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -125,7 +127,12 @@ MAX_TOPICOS = 6
 MAX_CHARS = 180
 SERP_ENDPOINT = "https://serpapi.com/search.json"
 ANTHROPIC_ENDPOINT = "https://api.anthropic.com/v1/messages"
-ANTHROPIC_MODELO = os.environ.get("ANTHROPIC_MODELO", "claude-sonnet-5")
+# `os.environ.get(x, default)` só usa o default quando a variável NÃO EXISTE.
+# No workflow ela existe e vem vazia — `ANTHROPIC_MODELO: ${{ vars.ANTHROPIC_MODELO }}`
+# com a variável de repositório não cadastrada vira string vazia, não ausente.
+# Resultado: {"model": ""} na chamada e "tradução falhou (HTTPError)" em todo
+# log. O `or` é o conserto: vazio também cai no default.
+ANTHROPIC_MODELO = (os.environ.get("ANTHROPIC_MODELO") or "claude-sonnet-5-5").strip()
 
 AVISOS: list[str] = []
 
@@ -226,8 +233,19 @@ def traduz(titulos: list[str], chave: str | None) -> list[str]:
             aviso(f"tradução devolveu {len(out)} itens para {len(titulos)} títulos — mantive os originais")
             return titulos
         return [str(x).strip() or titulos[k] for k, x in enumerate(out)]
+    except urllib.error.HTTPError as e:
+        # O tipo da exceção sozinho não diz nada: modelo errado, chave sem
+        # crédito e rate limit viram todos "HTTPError". O corpo diz qual é.
+        try:
+            detalhe = e.read().decode("utf-8", "replace")[:200]
+        except Exception:
+            detalhe = ""
+        aviso(f"tradução falhou (HTTP {e.code} · modelo {ANTHROPIC_MODELO!r}) "
+              f"{detalhe} — manchetes no idioma original")
+        return titulos
     except Exception as e:
-        aviso(f"tradução falhou ({type(e).__name__}) — manchetes no idioma original")
+        aviso(f"tradução falhou ({type(e).__name__}: {str(e)[:120]}) "
+              f"— manchetes no idioma original")
         return titulos
 
 
@@ -424,8 +442,17 @@ def main() -> int:
 
     erros = []
     if linhas_news:
+        # texto_hash é GENERATED ALWAYS AS (md5(texto)): não vem no payload,
+        # então o supabase_upsert não consegue adivinhar a chave sozinho. Sem
+        # isto, duas manchetes idênticas do mesmo país/categoria/dia (mesma
+        # matéria em dois veículos, ou duas queries trazendo o mesmo link
+        # canônico) derrubam o lote inteiro com SQLSTATE 21000 — foi o que
+        # perdeu as rodadas de 01/12 e 04/12 de 2026.
         r = supabase_upsert.upsert("news", linhas_news,
-                                   on_conflict="pais,categoria,data,texto_hash")
+                                   on_conflict="pais,categoria,data,texto_hash",
+                                   dedupe_key=lambda l: (
+                                       l["pais"], l["categoria"], l["data"],
+                                       hashlib.md5(l["texto"].encode("utf-8")).hexdigest()))
         print(f"news:   {r['inserted']} registros")
         erros += r.get("errors", [])
     if linhas_cambio:

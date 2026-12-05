@@ -78,18 +78,37 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const titulo = `Falha ETL Preços Brasil — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`;
+            const prefixo = 'Falha ETL Preços Brasil';
+            // Uma issue aberta por ETL: falha repetida vira comentário, não
+            // issue nova. Sem isto, 18 execuções seguidas em 403 produziram 26
+            // issues abertas (#28 a #53) descrevendo o mesmo bloqueio, e o
+            // volume treinou a equipe a ignorar a notificação.
+            const abertas = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'etl-falha', per_page: 100 });
+            const ja = abertas.data.find(i => i.title.startsWith(prefixo));
+            const titulo = `${prefixo} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`;
             const corpo = [
               '**ETL:** Preços Brasil (Notícias Agrícolas → Supabase `brasil_precos`)',
               `**Run:** https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
               '',
               'Causas mais comuns, em ordem de probabilidade:',
-              '1. A página da Notícias Agrícolas mudou de layout — o scraper devolve 0 registros.',
-              '2. Bloqueio por User-Agent ou rate limit (HTTP 403).',
+              '1. HTTP 403 — a Notícias Agrícolas está atrás de Cloudflare e recusa IP de',
+              '   datacenter. A resposta é a página "Just a moment..." com 403. Trocar',
+              '   User-Agent NÃO resolve: o desafio é por JS e por reputação de IP.',
+              '2. A página mudou de layout — aí o scraper devolve 0 registros, não 403.',
               '3. Secret `SUPABASE_KEY` expirado ou rotacionado.',
               '',
               'Para reproduzir local: `python etl_brasil_precos.py --dry-run`',
             ].join('\n');
+            if (ja) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: ja.number,
+                body: `Falhou de novo: https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              });
+              return;
+            }
             await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,

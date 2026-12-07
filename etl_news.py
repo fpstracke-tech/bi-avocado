@@ -29,6 +29,11 @@ de propósito:
      já presentes naquele (país, categoria, data) e descarta as conhecidas.
      A URL é o identificador estável da matéria; a manchete traduzida não é.
 
+     O inverso também acontece e precisa do seu próprio dedupe: matérias de
+     URLs DIFERENTES com a MESMA manchete (sindicalizadas), que colidem no
+     md5(texto) e fazem o Postgres recusar o lote inteiro. Ver
+     `sem_texto_repetido`.
+
   3. **Tradução opcional e não fatal.** Se `ANTHROPIC_API_KEY` não existir,
      a manchete entra no idioma original com aviso, em vez de o job falhar.
      Mesmo princípio do `etl_cirad_resumo.py`: job vermelho todo dia treina
@@ -257,6 +262,43 @@ def urls_existentes(pais: str, categoria: str, data: str) -> set[str]:
         return set()
 
 
+def sem_texto_repetido(linhas: list[dict]) -> list[dict]:
+    """
+    Descarta manchetes que repetem (pais, categoria, data, texto) no lote.
+
+    A constraint de `news` é UNIQUE (pais, categoria, data, md5(texto)), e o
+    dedupe por URL não cobre esse caso: duas matérias de veículos diferentes
+    podem ter a mesma manchete. Fica praticamente garantido quando a tradução
+    falha e todos os títulos ficam no idioma original — agências vendem a
+    mesma matéria para vários sites, com o mesmo título.
+
+    Duas linhas com o mesmo texto no mesmo INSERT fazem o Postgres recusar o
+    comando inteiro:
+
+        {"code":"21000","message":"ON CONFLICT DO UPDATE command cannot
+         affect row a second time"}
+
+    Em 04/12/2026 foi exatamente isso: 126 notícias coletadas, nenhuma
+    gravada, o job vermelho e a tabela parada no dia anterior.
+
+    O dedupe mora aqui, e não no helper de upsert, porque `texto_hash` é
+    coluna GERADA no banco e não vai no payload — de lá não dá para saber
+    que duas linhas vão colidir.
+    """
+    vistos: set[tuple] = set()
+    saida: list[dict] = []
+    for l in linhas:
+        k = (l["pais"], l["categoria"], l["data"], l["texto"])
+        if k in vistos:
+            continue
+        vistos.add(k)
+        saida.append(l)
+    if len(saida) < len(linhas):
+        aviso(f"{len(linhas) - len(saida)} manchete(s) repetida(s) no lote — "
+              f"mantida uma de cada")
+    return saida
+
+
 def coleta_pais(slug: str, categoria: str, data: str, serp: str,
                 anth: str | None, dry: bool, etapa: str = "") -> list[dict]:
     pais, gl = PAISES[slug]
@@ -406,6 +448,11 @@ def main() -> int:
             # upsert e idempotente, entao grava em vez de descartar
             print(f"\n  interrompido em {feito}/{total} — gravando o que já veio")
             sem_cambio = True
+
+    # duas materias com a mesma manchete colidem no md5(texto) e derrubam o
+    # INSERT inteiro — vale para o --dry-run tambem, para a contagem na tela
+    # ser a mesma que iria para o banco
+    linhas_news = sem_texto_repetido(linhas_news)
 
     linhas_cambio: list[dict] = []
     if not sem_cambio:

@@ -32,7 +32,7 @@ def _load_env():
             line = line.strip()
             if line and not line.startswith("#") and "=" in line:
                 k, v = line.split("=", 1)
-                v = v.strip().lstrip("\ufeff")
+                v = v.strip().lstrip("﻿")
                 # Aspas em volta do valor sao o erro classico de .env: em shell
                 # elas somem, num arquivo .env elas entram no valor e viram
                 # parte da URL ou da senha. Tira par casado, nao aspa solta.
@@ -90,6 +90,47 @@ def _safe_batch(batch: list[dict]) -> list[dict]:
     return result
 
 
+def _sem_duplicatas(records: list[dict], on_conflict: str | None) -> list[dict]:
+    """
+    Tira do lote as linhas que repetem a chave de conflito.
+
+    O Postgres recusa o comando INTEIRO quando duas linhas do mesmo INSERT
+    disputam a mesma chave de ON CONFLICT:
+
+        {"code":"21000","message":"ON CONFLICT DO UPDATE command cannot
+         affect row a second time"}
+
+    Aconteceu em 04/12/2026 no etl_news: a tradução falhou, as manchetes
+    ficaram no idioma original e duas matérias sindicalizadas com o mesmo
+    título viraram o mesmo md5(texto). O ETL deduplica por URL, que é o
+    identificador estável da matéria, mas a constraint é por hash do texto —
+    e as 126 notícias da rodada foram descartadas por causa de um par.
+
+    Vale a ÚLTIMA ocorrência: é o que o Postgres faria se as linhas fossem
+    enviadas em comandos separados, um depois do outro.
+
+    Só age quando TODAS as colunas da chave estão no payload. Chave que usa
+    coluna gerada no banco (`texto_hash` = md5(texto), que o ETL não envia)
+    não dá para conferir daqui, e descartar por uma chave parcial jogaria
+    fora linha boa — nesse caso o dedupe é responsabilidade de quem chama.
+    """
+    if not on_conflict or len(records) < 2:
+        return records
+
+    cols = [c.strip() for c in on_conflict.split(",") if c.strip()]
+    if not cols or any(c not in r for r in records for c in cols):
+        return records
+
+    unicos: dict[tuple, dict] = {}
+    for row in records:
+        unicos[tuple(str(row.get(c)) for c in cols)] = row
+
+    if len(unicos) < len(records):
+        print(f"    {len(records) - len(unicos)} linha(s) repetem a chave "
+              f"({on_conflict}) — mantida a última de cada", flush=True)
+    return list(unicos.values())
+
+
 # ── UPSERT ─────────────────────────────────────────────────────────────────────
 def upsert(table: str, records: list[dict], batch_size: int = 500,
            on_conflict: str | None = None) -> dict:
@@ -115,6 +156,8 @@ def upsert(table: str, records: list[dict], batch_size: int = 500,
             "  SUPABASE_KEY=eyJ..."
         )
 
+    records = _sem_duplicatas(records, on_conflict)
+
     base_url = f"{SUPABASE_URL}/rest/v1/{table}"
     params   = {"on_conflict": on_conflict} if on_conflict else {}
     headers  = _base_headers("resolution=merge-duplicates")
@@ -132,6 +175,12 @@ def upsert(table: str, records: list[dict], batch_size: int = 500,
     TRANSITORIOS = {408, 429, 500, 502, 503, 504}
 
     def _transitorio(resp) -> bool:
+        # 21000 (chave repetida dentro do lote) chega como 500, mas é
+        # determinístico: reenviar o MESMO lote dá exatamente o mesmo erro.
+        # Em 04/12/2026 isso custou 4 tentativas e 15s de espera para o
+        # etl_news falhar do mesmo jeito.
+        if '"code":"21000"' in (resp.text or ""):
+            return False
         if resp.status_code in TRANSITORIOS:
             return True
         if resp.status_code == 401 and "PGRST303" in (resp.text or ""):

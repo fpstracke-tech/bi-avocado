@@ -39,6 +39,10 @@ de propósito:
      não cotar é registrado como aviso e fica de fora — mas as notícias do dia
      entram. Câmbio é KPI de tela, não base de cálculo de preço.
 
+Uma exceção ao "não fatal": a SerpAPI. Se NENHUMA chamada a ela der certo
+(cota esgotada, chave recusada), o job falha dizendo a causa. Perda parcial e
+fonte sem novidade continuam não sendo falha.
+
 Uso:
     python etl_news.py                          # 7 países × 3 categorias + câmbio
     python etl_news.py --pais chile,peru        # só esses países
@@ -57,6 +61,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from datetime import datetime, timezone
 
 import requests
@@ -136,6 +141,12 @@ ANTHROPIC_MODELO = (os.environ.get("ANTHROPIC_MODELO") or "claude-sonnet-5-5").s
 
 AVISOS: list[str] = []
 
+# Chamadas à SerpAPI por status HTTP ("rede" = nem chegou a ter status).
+# Sem esta contagem, 429 (cota) e 401/403 (chave) viravam só aviso, as linhas
+# de notícia ficavam vazias, valia a regra "nada novo não é falha" e o job
+# saía verde com a tabela congelada: foi o que aconteceu de 26/11 a 07/12/2026.
+SERP_STATUS: Counter = Counter()
+
 
 def aviso(msg: str) -> None:
     """Aviso identico nao repete: o de chave ausente saia uma vez por
@@ -167,12 +178,40 @@ def busca(query: str, gl: str, chave: str) -> list[dict]:
             timeout=40,
         )
     except requests.RequestException as e:
+        SERP_STATUS["rede"] += 1
         aviso(f"query '{query}': {type(e).__name__}")
         return []
+    SERP_STATUS[r.status_code] += 1
     if r.status_code != 200:
         aviso(f"query '{query}': HTTP {r.status_code}")
         return []
-    return r.json().get("news_results", []) or []
+    try:
+        return r.json().get("news_results", []) or []
+    except ValueError:
+        aviso(f"query '{query}': resposta 200 que não é JSON")
+        return []
+
+
+def diagnostico_serpapi() -> str | None:
+    """
+    None se a SerpAPI funcionou (ao menos uma chamada deu 200) ou nem foi
+    usada. Caso contrário, a causa em uma frase.
+
+    Só falha quando NENHUMA chamada deu certo: perda parcial (uma query com
+    erro, um país sem resultado) continua sendo aviso, como antes.
+    """
+    total = sum(SERP_STATUS.values())
+    if total == 0 or SERP_STATUS[200] > 0:
+        return None
+    if SERP_STATUS[429]:
+        return (f"cota da SerpAPI esgotada — HTTP 429 em {SERP_STATUS[429]} de "
+                f"{total} chamadas (ver serpapi.com/dashboard)")
+    recusadas = SERP_STATUS[401] + SERP_STATUS[403]
+    if recusadas:
+        return (f"SERPAPI_KEY recusada — HTTP 401/403 em {recusadas} de "
+                f"{total} chamadas")
+    detalhe = ", ".join(f"{k}: {v}" for k, v in SERP_STATUS.items())
+    return f"nenhuma chamada à SerpAPI deu certo ({detalhe})"
 
 
 def classifica_tag(texto: str, categoria: str) -> str:
@@ -432,11 +471,18 @@ def main() -> int:
 
     print(f"\nTotal: {len(linhas_news)} notícias · {len(linhas_cambio)} cotações")
 
+    # Só vale se a coleta de notícias rodou e foi até o fim: interrompida pelo
+    # usuário (Ctrl+C) não é defeito da SerpAPI.
+    falha_serp = None if so_cambio or feito_incompleto(linhas_news, so_cambio) else diagnostico_serpapi()
+
     if dry:
         for l in linhas_news[:5]:
             print(f"  [{l['pais']}/{l['categoria']}] {l['texto'][:90]}")
         if len(linhas_news) > 5:
             print(f"  ... e {len(linhas_news) - 5} outras")
+        if falha_serp:
+            print(f"  ERRO: {falha_serp}")
+            return 1
         print("  --dry-run: nada foi gravado.")
         return 0
 
@@ -465,6 +511,12 @@ def main() -> int:
         for a in AVISOS:
             print(f"  - {a}")
 
+    # Depois de gravar o câmbio: ele não depende da SerpAPI e não faz sentido
+    # perdê-lo junto. Mas o job tem de ficar vermelho, senão a tabela de
+    # notícias congela sem ninguém saber.
+    if falha_serp:
+        erros.append(falha_serp)
+
     if erros:
         print(f"\nERROS ({len(erros)}):")
         for e in erros[:10]:
@@ -476,6 +528,13 @@ def main() -> int:
     if not linhas_news and not linhas_cambio and not so_cambio:
         print("\nNada novo nesta rodada.")
     return 0
+
+
+def feito_incompleto(linhas_news: list[dict], so_cambio: bool) -> bool:
+    """Sempre False: a interrupção por Ctrl+C já zera `sem_cambio` no main e
+    as chamadas feitas até ali continuam contadas em SERP_STATUS. Mantida como
+    ponto único para decidir isso, caso a regra mude."""
+    return False
 
 
 if __name__ == "__main__":

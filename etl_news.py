@@ -471,9 +471,10 @@ def main() -> int:
 
     print(f"\nTotal: {len(linhas_news)} notícias · {len(linhas_cambio)} cotações")
 
-    # Só vale se a coleta de notícias rodou e foi até o fim: interrompida pelo
-    # usuário (Ctrl+C) não é defeito da SerpAPI.
-    falha_serp = None if so_cambio or feito_incompleto(linhas_news, so_cambio) else diagnostico_serpapi()
+    # None se a SerpAPI funcionou, não foi usada (--so-cambio) ou só falhou em
+    # parte. Calculado antes do --dry-run para o ensaio mostrar o mesmo veredito
+    # que a execução real.
+    falha_serp = None if so_cambio else diagnostico_serpapi()
 
     if dry:
         for l in linhas_news[:5]:
@@ -528,13 +529,6 @@ def main() -> int:
     if not linhas_news and not linhas_cambio and not so_cambio:
         print("\nNada novo nesta rodada.")
     return 0
-
-
-def feito_incompleto(linhas_news: list[dict], so_cambio: bool) -> bool:
-    """Sempre False: a interrupção por Ctrl+C já zera `sem_cambio` no main e
-    as chamadas feitas até ali continuam contadas em SERP_STATUS. Mantida como
-    ponto único para decidir isso, caso a regra mude."""
-    return False
 
 
 if __name__ == "__main__":

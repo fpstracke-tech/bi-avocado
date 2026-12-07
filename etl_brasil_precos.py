@@ -1,64 +1,108 @@
 """
-etl_brasil_precos.py — Preço diário do abacate Hass no atacado brasileiro
-=========================================================================
+etl_brasil_precos.py — Preço do abacate Hass no atacado brasileiro (CEAGESP/SP)
+===============================================================================
 BI Avocado — TFruits
 
-Fonte:  noticiasagricolas.com.br/cotacoes/frutas/abacate-ceasas
+Fonte:  ceagesp.gov.br/cotacoes  (fonte primária da cotação do Ceagesp/SP)
 Alvo:   Supabase, tabela `brasil_precos` (upsert por data+mercado+produto)
         e, opcionalmente, um CSV local de backup.
 
-Adaptado do `abacate_brasil_hass_collector.py`. A lógica de scraping e o
-filtro de produto são os mesmos — o que muda é o destino.
+Por que a fonte mudou
+---------------------
+Até 11/11/2026 a coleta lia a Notícias Agrícolas, que republica a cotação do
+Ceagesp. Desde 12/11 o site passou a responder HTTP 403 com um desafio da
+Cloudflare ("Just a moment...") a qualquer requisição vinda de IP de
+datacenter, que é o que o runner do GitHub Actions tem. O parser nunca
+quebrou: o problema era de acesso. O Ceagesp responde HTTP 200 sem WAF, e é a
+origem do dado.
 
-Duas diferenças de comportamento em relação ao coletor antigo, ambas de
-propósito:
+A consulta é um POST em /cotacoes/ com `cot_grupo=FRUTAS` e
+`cot_data=dd/mm/aaaa`, e devolve a tabela
+    Produto | Classificação | Uni/Peso | Menor | Comum | Maior | Quilo
+Usamos a linha `ABACATE AVOCADO/HASS/FUERTE`, classificação `A`, e a coluna
+**Comum** como `preco_kg`. Os rótulos de `mercado` e `produto` são os mesmos
+de antes, então views e dashboard seguem valendo; só `fonte` muda.
 
-  1. Não é mais append-only com dedupe por chave. Agora é UPSERT. Se a fonte
-     corrigir o preço de um dia já gravado, a correção entra. O modelo antigo
-     ignorava qualquer alteração posterior — foi o que produziu a divergência
-     da S23/2026 (relatório com 6,52 quando o máximo real da semana é 6,60).
+Três coisas que o Ceagesp faz diferente da Notícias Agrícolas
+-------------------------------------------------------------
+  1. Não publica todo dia. Em dia sem publicação a página volta sem a linha do
+     abacate, e isso NÃO é falha: o script pula a data.
+  2. A data é a da própria publicação ("Data: dd/mm/aaaa" na página), e é ela
+     que vai para o banco. A Notícias Agrícolas atrasava: o preço de uma
+     publicação aparecia colado em datas posteriores.
+  3. Valor inteiro vem sem vírgula ("17", não "17,00"). O parser aceita os dois.
 
-  2. O caminho de saída não é mais absoluto na máquina do Phil. Roda no
-     GitHub Actions sem alteração.
+Como a publicação é irregular, cada execução olha uma janela de dias (padrão
+14) em vez de só "hoje". Assim um dia de atraso ou uma execução perdida se
+recupera sozinho, e o upsert é idempotente. Se NENHUMA cotação aparecer em
+toda a janela, o job falha: com publicação várias vezes por semana, 14 dias de
+silêncio significam fonte fora ou formato mudado.
 
 Uso:
-    python etl_brasil_precos.py              # scrape + upsert no Supabase
-    python etl_brasil_precos.py --csv        # também grava/atualiza o CSV local
-    python etl_brasil_precos.py --dry-run    # só mostra o que faria
+    python etl_brasil_precos.py                       # últimos 14 dias
+    python etl_brasil_precos.py --dias 30             # janela maior
+    python etl_brasil_precos.py --desde 2026-11-12    # backfill a partir de
+    python etl_brasil_precos.py --csv                 # também atualiza o CSV
+    python etl_brasil_precos.py --dry-run             # só mostra o que faria
+
+Cuidado com `--desde` anterior a 12/11/2026: as linhas dessas datas vieram da
+Notícias Agrícolas (defasadas) e seriam sobrescritas pelo valor do Ceagesp.
 """
 
 import csv
-import os
 import re
 import sys
-from datetime import datetime, timezone
+import time
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import requests
 from bs4 import BeautifulSoup
 
 import supabase_upsert
 
-URL = "https://www.noticiasagricolas.com.br/cotacoes/frutas/abacate-ceasas"
+URL = "https://ceagesp.gov.br/cotacoes/"
+GRUPO = "FRUTAS"
 
-BASE_DIR        = Path(__file__).parent
-CSV_PATH        = BASE_DIR / "abacate_preco_brasil_agrolink.csv"
-DEBUG_HTML_PATH = BASE_DIR / "_debug_noticias_agricolas_abacate.html"
+BASE_DIR = Path(__file__).parent
+CSV_PATH = BASE_DIR / "abacate_preco_brasil_agrolink.csv"
 
-TARGET_EXACT = "avocado/ hass/ fuerte a"     # comparação normalizada
+PRODUTO_FONTE = "abacate avocado/hass/fuerte"   # comparação normalizada
+CLASSE = "a"
+UNIDADE_FONTE = "kg"
+MERCADO = "Ceagesp/SP"
 PRODUTO_CANON = "Avocado/ Hass/ Fuerte A"
-FONTE = "noticiasagricolas.com.br"
+FONTE = "ceagesp.gov.br"
 TABELA = "brasil_precos"
 
+JANELA_PADRAO_DIAS = 14
+PRECO_MAX_PLAUSIVEL = 100.0   # R$/kg: acima disso é erro de parsing, não preço
 
-# ── PARSING (mesma lógica do coletor original) ────────────────────────────────
+HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/122.0 Safari/537.36"
+    ),
+    "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+}
+
+RE_DATA = re.compile(r"Data:\s*(\d{2}/\d{2}/\d{4})")
+
+
+class FonteIndisponivel(RuntimeError):
+    """O Ceagesp não respondeu. Não é defeito do ETL."""
+
+
+# ── PARSING ───────────────────────────────────────────────────────────────────
 def norm(s: str) -> str:
-    s = (s or "").replace(" ", " ").strip().lower()
+    s = (s or "").replace("\xa0", " ").strip().lower()
     return re.sub(r"\s+", " ", s)
 
 
 def parse_price_ptbr(x: str) -> Optional[float]:
+    """'1.234,56' -> 1234.56 ; '17' -> 17.0 ; '' -> None."""
     x = (x or "").strip()
     if not x:
         return None
@@ -69,93 +113,98 @@ def parse_price_ptbr(x: str) -> Optional[float]:
         return None
 
 
-def fetch_html() -> str:
-    headers = {
-        "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/122.0 Safari/537.36"
-        ),
-        "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
-    }
-    r = requests.get(URL, headers=headers, timeout=40)
-    r.raise_for_status()
-    return r.text
+def parse_pagina(html: str) -> Tuple[Optional[date], Optional[Dict]]:
+    """
+    Devolve (data da publicação, cotação do abacate Hass A ou None).
 
-
-def html_to_lines(html: str) -> List[str]:
+    A data vem do texto da página, não da data pedida: é a data da cotação.
+    Sem "Data: dd/mm/aaaa" a página não trouxe publicação; sem a linha do
+    abacate a publicação existe mas não cobre o produto. Nos dois casos o
+    segundo valor é None e quem chama pula a data.
+    """
     soup = BeautifulSoup(html, "lxml")
-    return [
-        ln.replace(" ", " ").strip()
-        for ln in soup.get_text("\n").splitlines()
-        if ln.replace(" ", " ").strip()
+    m = RE_DATA.search(soup.get_text(" ", strip=True))
+    if not m:
+        return None, None
+    pub = datetime.strptime(m.group(1), "%d/%m/%Y").date()
+
+    for tr in soup.find_all("tr"):
+        c = [td.get_text(" ", strip=True) for td in tr.find_all(["td", "th"])]
+        if len(c) < 6:
+            continue
+        if norm(c[0]) != PRODUTO_FONTE or norm(c[1]) != CLASSE:
+            continue
+        if norm(c[2]) != UNIDADE_FONTE:
+            print(f"    ! {pub}: unidade '{c[2]}' em vez de KG — ignorado")
+            return pub, None
+        menor, comum, maior = (parse_price_ptbr(c[i]) for i in (3, 4, 5))
+        if comum is None or not (0 < comum < PRECO_MAX_PLAUSIVEL):
+            print(f"    ! {pub}: preço comum inválido ({c[4]!r}) — ignorado")
+            return pub, None
+        if menor is not None and maior is not None and not (menor <= comum <= maior):
+            print(f"    ! {pub}: comum {comum} fora de [{menor}, {maior}] — "
+                  f"mantido, mas confira na fonte")
+        return pub, {"menor": menor, "comum": comum, "maior": maior}
+    return pub, None
+
+
+# ── COLETA ────────────────────────────────────────────────────────────────────
+def fetch(dia: date) -> str:
+    """Uma consulta ao Ceagesp. Insiste em erro de rede e 5xx/429."""
+    ultimo = None
+    for t in range(3):
+        try:
+            r = requests.post(
+                URL,
+                data={"cot_grupo": GRUPO, "cot_data": dia.strftime("%d/%m/%Y")},
+                headers=HEADERS,
+                timeout=40,
+            )
+            if r.status_code == 200:
+                return r.text
+            ultimo = f"HTTP {r.status_code}"
+            if r.status_code < 500 and r.status_code != 429:
+                break                      # 4xx real: insistir não ajuda
+        except requests.RequestException as e:
+            ultimo = type(e).__name__
+        time.sleep(2 ** t)
+    raise FonteIndisponivel(f"Ceagesp {dia}: {ultimo}")
+
+
+def coletar(desde: date, ate: date) -> Tuple[List[Dict], int, int]:
+    """
+    Percorre as datas de `desde` a `ate` e devolve (registros, consultas,
+    falhas). Uma data por consulta; a página diz a que publicação pertence.
+    """
+    por_data: Dict[date, Dict] = {}
+    consultas = falhas = 0
+    dia = desde
+    while dia <= ate:
+        consultas += 1
+        try:
+            pub, cot = parse_pagina(fetch(dia))
+        except FonteIndisponivel as e:
+            falhas += 1
+            print(f"    ! {e}")
+        else:
+            if cot is not None and pub is not None and pub <= ate:
+                por_data[pub] = cot
+        dia += timedelta(days=1)
+        time.sleep(0.4)
+
+    registros = [
+        {"data_br": d.strftime("%d/%m/%Y"), "data": d, "mercado": MERCADO,
+         "preco": c["comum"]}
+        for d, c in sorted(por_data.items())
     ]
-
-
-def extract_records(lines: List[str]) -> List[Dict]:
-    """
-    Captura SOMENTE Avocado/ Hass/ Fuerte A. Suporta os dois layouts da página:
-      A) "Produto<TAB>13,14"
-      B) "Produto" numa linha e "13,14" na linha seguinte
-    """
-    records: List[Dict] = []
-    current_date: Optional[str] = None
-    current_ceasa: Optional[str] = None
-
-    re_fech        = re.compile(r"^Fechamento:\s*(\d{2}/\d{2}/\d{4})\s*$", re.I)
-    re_ceasa       = re.compile(r"^(Ceasa\s+.+\/[A-Z]{2}|Ceagesp\/[A-Z]{2})\b", re.I)
-    re_price_inline = re.compile(r"(\d{1,3}(?:\.\d{3})*,\d{2})")
-    re_price_only   = re.compile(r"^\s*(\d{1,3}(?:\.\d{3})*,\d{2})\s*$")
-
-    i = 0
-    while i < len(lines):
-        ln = lines[i]
-
-        m = re_fech.match(ln)
-        if m:
-            current_date, current_ceasa = m.group(1), None
-            i += 1
-            continue
-
-        if re_ceasa.match(ln):
-            current_ceasa = ln.replace("*", "").strip()
-            i += 1
-            continue
-
-        if not current_date or not current_ceasa or "s/ cotação" in ln.lower():
-            i += 1
-            continue
-
-        # Caso A
-        mp = re_price_inline.search(ln)
-        if mp:
-            produto = ln[: mp.start(1)].strip()
-            preco = parse_price_ptbr(mp.group(1))
-            if preco is not None and norm(produto) == TARGET_EXACT:
-                records.append({"data_br": current_date, "mercado": current_ceasa, "preco": preco})
-                i += 1
-                continue
-
-        # Caso B
-        if norm(ln) == TARGET_EXACT and i + 1 < len(lines):
-            mp2 = re_price_only.match(lines[i + 1])
-            if mp2:
-                preco = parse_price_ptbr(mp2.group(1))
-                if preco is not None:
-                    records.append({"data_br": current_date, "mercado": current_ceasa, "preco": preco})
-                    i += 2
-                    continue
-
-        i += 1
-
-    return records
+    return registros, consultas, falhas
 
 
 # ── CSV DE BACKUP (opcional) ──────────────────────────────────────────────────
 def sync_csv(rows: List[Dict], agora: str) -> int:
     """
     Mantém o CSV histórico no mesmo formato de sempre
-    (Data, CEASA, Produto, Unidade, Preco, DataColeta), mas com semântica de
+    (Data, CEASA, Produto, Unidade, Preco, DataColeta), com semântica de
     upsert: uma chave já existente tem o preço ATUALIZADO em vez de ignorada.
     """
     campos = ["Data", "CEASA", "Produto", "Unidade", "Preco", "DataColeta"]
@@ -197,20 +246,48 @@ def sync_csv(rows: List[Dict], agora: str) -> int:
 
 
 # ── MAIN ──────────────────────────────────────────────────────────────────────
+def arg(nome: str) -> Optional[str]:
+    for i, a in enumerate(sys.argv[1:], 1):
+        if a.startswith(nome + "="):
+            return a.split("=", 1)[1]
+        if a == nome and i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return None
+
+
 def main() -> int:
     dry = "--dry-run" in sys.argv
     com_csv = "--csv" in sys.argv
 
+    hoje = datetime.now(timezone.utc).date()
+    try:
+        if arg("--desde"):
+            desde = datetime.strptime(arg("--desde"), "%Y-%m-%d").date()
+        else:
+            desde = hoje - timedelta(days=int(arg("--dias") or JANELA_PADRAO_DIAS))
+    except ValueError as e:
+        print(f"ERRO: argumento inválido ({e}). Use --desde AAAA-MM-DD ou --dias N.")
+        return 2
+    if desde > hoje:
+        print(f"ERRO: --desde {desde} é no futuro.")
+        return 2
+
     print(f"ETL Preços Brasil — {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
+    print(f"  Fonte: {URL}  ·  janela {desde} a {hoje} ({(hoje - desde).days + 1} dias)")
 
-    html = fetch_html()
-    if os.environ.get("SALVAR_DEBUG_HTML"):
-        DEBUG_HTML_PATH.write_text(html, encoding="utf-8")
+    scraped, consultas, falhas = coletar(desde, hoje)
 
-    scraped = extract_records(html_to_lines(html))
-    print(f"  Hass/Fuerte A encontrados na página: {len(scraped)}")
+    if falhas == consultas:
+        print(f"  ERRO: o Ceagesp não respondeu em nenhuma das {consultas} consultas.")
+        return 1
+    if falhas:
+        print(f"  Aviso: {falhas} de {consultas} consultas falharam; segue com o que veio.")
+
+    print(f"  Cotações de Hass/Fuerte A na janela: {len(scraped)}")
     if not scraped:
-        print("  ERRO: nenhum registro. A página provavelmente mudou de layout.")
+        print(f"  ERRO: nenhuma cotação do abacate em {consultas} dias. "
+              f"O Ceagesp publica várias vezes por semana: a fonte está fora "
+              f"do ar ou a página mudou de formato.")
         return 1
 
     # extracted_at vai NO PAYLOAD de propósito. Sem ele, o upsert
@@ -219,26 +296,22 @@ def main() -> int:
     # e um cron morto fica indistinguível de um cron que rodou sem novidade.
     agora = datetime.now(timezone.utc).isoformat()
 
-    registros = []
-    for r in scraped:
-        d, m, a = r["data_br"].split("/")
-        registros.append({
-            "data":         f"{a}-{m}-{d}",
-            "mercado":      r["mercado"],
-            "produto":      PRODUTO_CANON,
-            "unidade":      "kg",
-            "preco_kg":     r["preco"],
-            "fonte":        FONTE,
-            "extracted_at": agora,
-        })
+    registros = [{
+        "data":         r["data"].isoformat(),
+        "mercado":      r["mercado"],
+        "produto":      PRODUTO_CANON,
+        "unidade":      "kg",
+        "preco_kg":     r["preco"],
+        "fonte":        FONTE,
+        "extracted_at": agora,
+    } for r in scraped]
 
-    datas = sorted({x["data"] for x in registros})
-    print(f"  Datas cobertas: {datas[0]} a {datas[-1]} ({len(datas)} dias)")
-    print(f"  Mercados: {', '.join(sorted({x['mercado'] for x in registros}))}")
+    print(f"  Datas cobertas: {registros[0]['data']} a {registros[-1]['data']} "
+          f"({len(registros)} cotações)")
 
     if dry:
         for x in registros:
-            print(f"    {x['data']}  {x['mercado']:26s}  R$ {x['preco_kg']:.2f}")
+            print(f"    {x['data']}  {x['mercado']:12s}  R$ {x['preco_kg']:.2f}")
         print("  --dry-run: nada foi gravado.")
         return 0
 

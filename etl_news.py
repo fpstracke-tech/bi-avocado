@@ -39,6 +39,10 @@ de propósito:
      não cotar é registrado como aviso e fica de fora — mas as notícias do dia
      entram. Câmbio é KPI de tela, não base de cálculo de preço.
 
+Uma exceção ao "não fatal": a SerpAPI. Se NENHUMA chamada a ela der certo
+(cota esgotada, chave recusada), o job falha dizendo a causa. Perda parcial e
+fonte sem novidade continuam não sendo falha.
+
 Uso:
     python etl_news.py                          # 7 países × 3 categorias + câmbio
     python etl_news.py --pais chile,peru        # só esses países
@@ -49,12 +53,15 @@ Uso:
     python etl_news.py --dry-run                # mostra o que faria, não grava
 """
 
+import hashlib
 import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from datetime import datetime, timezone
 
 import requests
@@ -125,9 +132,20 @@ MAX_TOPICOS = 6
 MAX_CHARS = 180
 SERP_ENDPOINT = "https://serpapi.com/search.json"
 ANTHROPIC_ENDPOINT = "https://api.anthropic.com/v1/messages"
-ANTHROPIC_MODELO = os.environ.get("ANTHROPIC_MODELO", "claude-sonnet-5")
+# `os.environ.get(x, default)` só usa o default quando a variável NÃO EXISTE.
+# No workflow ela existe e vem vazia — `ANTHROPIC_MODELO: ${{ vars.ANTHROPIC_MODELO }}`
+# com a variável de repositório não cadastrada vira string vazia, não ausente.
+# Resultado: {"model": ""} na chamada e "tradução falhou (HTTPError)" em todo
+# log. O `or` é o conserto: vazio também cai no default.
+ANTHROPIC_MODELO = (os.environ.get("ANTHROPIC_MODELO") or "claude-sonnet-5-5").strip()
 
 AVISOS: list[str] = []
+
+# Chamadas à SerpAPI por status HTTP ("rede" = nem chegou a ter status).
+# Sem esta contagem, 429 (cota) e 401/403 (chave) viravam só aviso, as linhas
+# de notícia ficavam vazias, valia a regra "nada novo não é falha" e o job
+# saía verde com a tabela congelada: foi o que aconteceu de 26/11 a 07/12/2026.
+SERP_STATUS: Counter = Counter()
 
 
 def aviso(msg: str) -> None:
@@ -160,12 +178,40 @@ def busca(query: str, gl: str, chave: str) -> list[dict]:
             timeout=40,
         )
     except requests.RequestException as e:
+        SERP_STATUS["rede"] += 1
         aviso(f"query '{query}': {type(e).__name__}")
         return []
+    SERP_STATUS[r.status_code] += 1
     if r.status_code != 200:
         aviso(f"query '{query}': HTTP {r.status_code}")
         return []
-    return r.json().get("news_results", []) or []
+    try:
+        return r.json().get("news_results", []) or []
+    except ValueError:
+        aviso(f"query '{query}': resposta 200 que não é JSON")
+        return []
+
+
+def diagnostico_serpapi() -> str | None:
+    """
+    None se a SerpAPI funcionou (ao menos uma chamada deu 200) ou nem foi
+    usada. Caso contrário, a causa em uma frase.
+
+    Só falha quando NENHUMA chamada deu certo: perda parcial (uma query com
+    erro, um país sem resultado) continua sendo aviso, como antes.
+    """
+    total = sum(SERP_STATUS.values())
+    if total == 0 or SERP_STATUS[200] > 0:
+        return None
+    if SERP_STATUS[429]:
+        return (f"cota da SerpAPI esgotada — HTTP 429 em {SERP_STATUS[429]} de "
+                f"{total} chamadas (ver serpapi.com/dashboard)")
+    recusadas = SERP_STATUS[401] + SERP_STATUS[403]
+    if recusadas:
+        return (f"SERPAPI_KEY recusada — HTTP 401/403 em {recusadas} de "
+                f"{total} chamadas")
+    detalhe = ", ".join(f"{k}: {v}" for k, v in SERP_STATUS.items())
+    return f"nenhuma chamada à SerpAPI deu certo ({detalhe})"
 
 
 def classifica_tag(texto: str, categoria: str) -> str:
@@ -226,8 +272,19 @@ def traduz(titulos: list[str], chave: str | None) -> list[str]:
             aviso(f"tradução devolveu {len(out)} itens para {len(titulos)} títulos — mantive os originais")
             return titulos
         return [str(x).strip() or titulos[k] for k, x in enumerate(out)]
+    except urllib.error.HTTPError as e:
+        # O tipo da exceção sozinho não diz nada: modelo errado, chave sem
+        # crédito e rate limit viram todos "HTTPError". O corpo diz qual é.
+        try:
+            detalhe = e.read().decode("utf-8", "replace")[:200]
+        except Exception:
+            detalhe = ""
+        aviso(f"tradução falhou (HTTP {e.code} · modelo {ANTHROPIC_MODELO!r}) "
+              f"{detalhe} — manchetes no idioma original")
+        return titulos
     except Exception as e:
-        aviso(f"tradução falhou ({type(e).__name__}) — manchetes no idioma original")
+        aviso(f"tradução falhou ({type(e).__name__}: {str(e)[:120]}) "
+              f"— manchetes no idioma original")
         return titulos
 
 
@@ -414,18 +471,35 @@ def main() -> int:
 
     print(f"\nTotal: {len(linhas_news)} notícias · {len(linhas_cambio)} cotações")
 
+    # None se a SerpAPI funcionou, não foi usada (--so-cambio) ou só falhou em
+    # parte. Calculado antes do --dry-run para o ensaio mostrar o mesmo veredito
+    # que a execução real.
+    falha_serp = None if so_cambio else diagnostico_serpapi()
+
     if dry:
         for l in linhas_news[:5]:
             print(f"  [{l['pais']}/{l['categoria']}] {l['texto'][:90]}")
         if len(linhas_news) > 5:
             print(f"  ... e {len(linhas_news) - 5} outras")
+        if falha_serp:
+            print(f"  ERRO: {falha_serp}")
+            return 1
         print("  --dry-run: nada foi gravado.")
         return 0
 
     erros = []
     if linhas_news:
+        # texto_hash é GENERATED ALWAYS AS (md5(texto)): não vem no payload,
+        # então o supabase_upsert não consegue adivinhar a chave sozinho. Sem
+        # isto, duas manchetes idênticas do mesmo país/categoria/dia (mesma
+        # matéria em dois veículos, ou duas queries trazendo o mesmo link
+        # canônico) derrubam o lote inteiro com SQLSTATE 21000 — foi o que
+        # perdeu as rodadas de 01/12 e 04/12 de 2026.
         r = supabase_upsert.upsert("news", linhas_news,
-                                   on_conflict="pais,categoria,data,texto_hash")
+                                   on_conflict="pais,categoria,data,texto_hash",
+                                   dedupe_key=lambda l: (
+                                       l["pais"], l["categoria"], l["data"],
+                                       hashlib.md5(l["texto"].encode("utf-8")).hexdigest()))
         print(f"news:   {r['inserted']} registros")
         erros += r.get("errors", [])
     if linhas_cambio:
@@ -437,6 +511,12 @@ def main() -> int:
         print(f"\nAvisos ({len(AVISOS)}):")
         for a in AVISOS:
             print(f"  - {a}")
+
+    # Depois de gravar o câmbio: ele não depende da SerpAPI e não faz sentido
+    # perdê-lo junto. Mas o job tem de ficar vermelho, senão a tabela de
+    # notícias congela sem ninguém saber.
+    if falha_serp:
+        erros.append(falha_serp)
 
     if erros:
         print(f"\nERROS ({len(erros)}):")

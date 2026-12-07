@@ -41,7 +41,9 @@ from datetime import date, datetime, timezone
 
 import requests
 
+import comexstat_api
 import supabase_upsert
+from comexstat_api import FonteIndisponivel
 
 COMEX_API = "https://api-comexstat.mdic.gov.br/general"
 NCM = "08044000"
@@ -72,32 +74,10 @@ VIAS = {"MARITIMA": "FOB", "AEREA": "FOB", "RODOVIARIA": "FOT"}
 
 # ── BRASIL · COMEXSTAT ───────────────────────────────────────────────────────
 
-def comex_ano(ano: int, tentativas: int = 6) -> list[dict]:
-    corpo = {
-        "flow": "export", "monthDetail": True,
-        "period": {"from": f"{ano}-01", "to": f"{ano}-12"},
-        "filters": [{"filter": "ncm", "values": [NCM]}],
-        "details": ["via"],
-        "metrics": ["metricKG", "metricFOB"],
-    }
-    ultimo = None
-    for t in range(tentativas):
-        try:
-            r = requests.post(COMEX_API, json=corpo, timeout=120)
-            j = r.json() if r.headers.get("Content-Type", "").startswith("application/json") else {}
-            if r.status_code == 200 and isinstance(j.get("data"), dict):
-                return j["data"].get("list") or []
-            ultimo = f"HTTP {r.status_code}: {(j.get('reason') or r.text)[:160]}"
-        except (requests.RequestException, ValueError) as e:
-            ultimo = str(e)[:160]
-        time.sleep(10 * (t + 1))
-    raise RuntimeError(f"Comexstat {ano}: {ultimo}")
-
-
 def linhas_brasil(desde: int, ate: int, agora: str) -> list[dict]:
     saida = []
     for ano in range(desde, ate + 1):
-        bruto = comex_ano(ano)
+        bruto = comexstat_api.consulta(ano, details=["via"])
         total: dict[int, list[float]] = {}
         for x in bruto:
             mes = int(x["monthNumber"])
@@ -212,7 +192,13 @@ def main() -> int:
     print(f"ETL FOB/FOT — {desde} a {hoje.year} · "
           f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}", flush=True)
 
-    linhas = linhas_brasil(desde, hoje.year, agora)
+    try:
+        linhas = linhas_brasil(desde, hoje.year, agora)
+    except FonteIndisponivel as e:
+        # Mesmo tratamento do etl_comexstat.py: os dois bebem da mesma API e
+        # em 27/11/2026 caíram juntos, abrindo duas issues para um incidente só.
+        return comexstat_api.tratar_fonte_fora(e, "fob_mensal")
+
     if hoje.month > 2 and not any(l["ano"] == hoje.year for l in linhas):
         print(f"  ERRO: Comexstat sem nenhum mês de {hoje.year}")
         return 1

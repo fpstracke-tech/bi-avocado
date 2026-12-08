@@ -2334,7 +2334,9 @@ RENDER.projecao = function(){
   const soma = (m, a, b) => { let t=0; for(let s=a;s<=b;s++) t += (m[s]&&m[s].cx)||0; return t; };
   const somaEst = (m, a, b) => { let t=0, ok=false; for(let s=a;s<=b;s++) if(m[s]&&m[s].temEst){ t+=m[s].est; ok=true; } return ok?t:null; };
   const d = (a,b) => b ? (a-b)/b : null;
-  const ytd = soma(atual,1,uReal), ytdAnt = soma(passado,1,uReal);
+  // 'Realizado no ano' soma so o volume confirmado (cxReal); cx inclui projecao
+  const somaReal = (m, a, b) => { let t=0; for(let s=a;s<=b;s++) t += (m[s]&&m[s].cxReal)||0; return t; };
+  const ytd = somaReal(atual,1,uReal), ytdAnt = somaReal(passado,1,uReal);
   const prox = soma(atual,semHoje,semHoje+3), proxAnt = soma(passado,semHoje,semHoje+3);
   const ano26 = soma(atual,1,52), ano25 = soma(passado,1,52);
   const estYtd = somaEst(atual,1,uReal);
@@ -2437,7 +2439,7 @@ RENDER.volume = function(){
     const k = o => {
       const rows = S.rows.filter(r=>r.origem===o && r.variedade==='Hass');
       const a = saagaSoma(rows, ano), b = saagaSoma(rows, ant), u = ultimaReal(rows, ano);
-      let ytd=0, ytdA=0; for(let s=1;s<=u;s++){ ytd += (a[s]&&a[s].cx)||0; ytdA += (b[s]&&b[s].cx)||0; }
+      let ytd=0, ytdA=0; for(let s=1;s<=u;s++){ ytd += (a[s]&&a[s].cxReal)||0; ytdA += (b[s]&&b[s].cxReal)||0; }
       return {a, b, u, ytd, ytdA, ult: a[u] ? a[u].cx : null};
     };
     const pe = k('Peru'), br = k('Brasil');

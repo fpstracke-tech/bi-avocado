@@ -2336,7 +2336,10 @@ RENDER.projecao = function(){
   const d = (a,b) => b ? (a-b)/b : null;
   // 'Realizado no ano' soma so o volume confirmado (cxReal); cx inclui projecao
   const somaReal = (m, a, b) => { let t=0; for(let s=a;s<=b;s++) t += (m[s]&&m[s].cxReal)||0; return t; };
-  const ytd = somaReal(atual,1,uReal), ytdAnt = somaReal(passado,1,uReal);
+  // Realizado no ano: todo volume confirmado ate a semana anterior a atual (inclui semanas parciais)
+  let uYtd = 0; SEMANAS.forEach(s => { if(s<semHoje && atual[s] && atual[s].cxReal>0) uYtd = s; });
+  const ytd = somaReal(atual,1,uYtd), ytdAnt = somaReal(passado,1,uYtd);
+  const ytdEst = somaReal(atual,1,uReal);
   const prox = soma(atual,semHoje,semHoje+3), proxAnt = soma(passado,semHoje,semHoje+3);
   const ano26 = soma(atual,1,52), ano25 = soma(passado,1,52);
   const estYtd = somaEst(atual,1,uReal);
@@ -2384,9 +2387,9 @@ RENDER.projecao = function(){
     '<div class="filter-bar chip-row" id="chips-proj">'+chips+'</div>'+
     '<div class="kpi-grid">'+
       kpi('Pr&oacute;ximas 4 semanas', cxTx(prox), 'mil cx &middot; S'+semHoje+' a S'+Math.min(52,semHoje+3)+' de '+ano, trendTag(d(prox,proxAnt)))+
-      kpi('Realizado no ano', cxTx(ytd), 'mil cx &middot; S1 a S'+uReal+' &middot; vs '+ant, trendTag(d(ytd,ytdAnt)))+
+      kpi('Realizado no ano', cxTx(ytd), 'mil cx &middot; S1 a S'+uYtd+' &middot; vs '+ant, trendTag(d(ytd,ytdAnt)))+
       kpi('Projetado no ano', cxTx(ano26), 'mil cx &middot; '+ano+' fechado, vs '+nf(ano25,0)+' em '+ant, trendTag(d(ano26,ano25)))+
-      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas', estYtd?trendTag(d(ytd,estReal)):null)+
+      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas', estYtd?trendTag(d(ytdEst,estReal)):null)+
       kpi('Edi&ccedil;&atilde;o SAAGA', 'S'+(S.meta.edicao_semana||'?'), 'atualizada em '+dtBR(S.meta.atualizado_em))+
     '</div>'+
     chartCard('Chegadas semanais na Europa por origem, '+ano+' (mil caixas de 4 kg)', 'chartProj',

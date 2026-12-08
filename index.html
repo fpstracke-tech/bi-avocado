@@ -2340,6 +2340,8 @@ RENDER.projecao = function(){
   const prox = soma(atual,semHoje,semHoje+3), proxAnt = soma(passado,semHoje,semHoje+3);
   const ano26 = soma(atual,1,52), ano25 = soma(passado,1,52);
   const estYtd = somaEst(atual,1,uReal);
+  // desvio so sobre as linhas ja realizadas: estimativa de semanas ainda projetadas nao entra
+  const estReal = rows.filter(r=>r.ano===ano && r.semana<=uReal && r.real && r.est!=null).reduce((t,r)=>t+r.est,0);
 
   const chips = ['Hass','Green','Total'].map(v=>'<button class="filter-chip'+(v===projVar?' active':'')+'" data-var="'+v+'">'+(v==='Green'?'Green (G/Sk)':v)+'</button>').join('');
 
@@ -2366,7 +2368,7 @@ RENDER.projecao = function(){
 
   // estimativa inicial x realizado, por origem, ate a ultima semana realizada
   const estO = {};
-  rows.filter(r=>r.ano===ano && r.semana<=uReal).forEach(r => {
+  rows.filter(r=>r.ano===ano && r.semana<=uReal && r.real).forEach(r => {
     const e = estO[r.origem] = estO[r.origem] || {real:0, est:0, temEst:false};
     e.real += r.cx||0; if(r.est!=null){ e.est += r.est; e.temEst = true; } });
   const tabEst = '<table class="pano-tab"><thead><tr><th>Origem</th><th style="text-align:right">Estimativa inicial</th>'+
@@ -2384,7 +2386,7 @@ RENDER.projecao = function(){
       kpi('Pr&oacute;ximas 4 semanas', cxTx(prox), 'mil cx &middot; S'+semHoje+' a S'+Math.min(52,semHoje+3)+' de '+ano, trendTag(d(prox,proxAnt)))+
       kpi('Realizado no ano', cxTx(ytd), 'mil cx &middot; S1 a S'+uReal+' &middot; vs '+ant, trendTag(d(ytd,ytdAnt)))+
       kpi('Projetado no ano', cxTx(ano26), 'mil cx &middot; '+ano+' fechado, vs '+nf(ano25,0)+' em '+ant, trendTag(d(ano26,ano25)))+
-      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), 'mil cx &middot; S1 a S'+uReal+' &middot; realizado vs estimado', estYtd?trendTag(d(ytd,estYtd)):null)+
+      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas', estYtd?trendTag(d(ytd,estReal)):null)+
       kpi('Edi&ccedil;&atilde;o SAAGA', 'S'+(S.meta.edicao_semana||'?'), 'atualizada em '+dtBR(S.meta.atualizado_em))+
     '</div>'+
     chartCard('Chegadas semanais na Europa por origem, '+ano+' (mil caixas de 4 kg)', 'chartProj',

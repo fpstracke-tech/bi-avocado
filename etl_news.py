@@ -50,7 +50,9 @@ Uso:
     python etl_news.py --sem-cambio             # pula as cotações
     python etl_news.py --so-cambio              # só as cotações
     python etl_news.py --sem-traducao           # mantém o título original
-    python etl_news.py --dry-run                # mostra o que faria, não grava
+    python etl_news.py --dry-run                # mostra o que faria, não grava;
+                                                # só Brasil (13 buscas) se não vier --pais
+    python etl_news.py --dry-run --todos-paises # dry-run com os 7 países (91 buscas)
 """
 
 import hashlib
@@ -414,6 +416,14 @@ def main() -> int:
 
     slugs = list(PAISES)
     p = arg("--pais")
+    # O dry-run gasta a mesma cota da SerpAPI que a rodada real: só não grava.
+    # Sete países são 91 buscas de um plano de 1.000/mês, e testes assim
+    # ajudaram a esgotar a cota em 12/2026. Sem --pais, o teste vai só no
+    # Brasil (13 buscas); --todos-paises força a rodada completa.
+    if dry and not p and "--todos-paises" not in sys.argv:
+        slugs = ["brasil"]
+        print("  --dry-run: só Brasil para poupar a cota da SerpAPI "
+              "(--pais ou --todos-paises para mais)")
     if p:
         slugs = [s.strip().lower() for s in p.split(",")]
         ruins = [s for s in slugs if s not in PAISES]
@@ -448,7 +458,8 @@ def main() -> int:
             print("ERRO: SERPAPI_KEY não configurada — sem ela não há coleta de notícias.")
             return 1
         total = len(slugs) * len(cats)
-        print(f"\nNotícias ({total} coletas, ~{total * 5} chamadas à SerpAPI — "
+        chamadas = len(slugs) * sum(len(QUERIES[c]) for c in cats)
+        print(f"\nNotícias ({total} coletas, {chamadas} chamadas à SerpAPI — "
               f"conte alguns minutos):")
         feito = 0
         try:

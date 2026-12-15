@@ -799,6 +799,15 @@ def main() -> int:
     def edicao(r):
         return (r.get("relatorio_ano") or 0, r.get("relatorio_semana") or 0)
 
+    # Edições que trouxeram a Hass 18, medido ANTES da fusão abaixo: quando a
+    # edição N+1 revisa o preço da semana N, a linha da edição N sai do lote e,
+    # medido depois, a edição N parecia "sem Hass 18" (falso alarme da S47/2026
+    # revisada pela S48 em 15/12/2026).
+    edicoes_todas = {(r["relatorio_ano"], r["relatorio_semana"])
+                     for r in precos if r.get("relatorio_semana") is not None}
+    edicoes_hass18 = {(r["relatorio_ano"], r["relatorio_semana"])
+                      for r in precos if r["grade"] == "Hass 18"}
+
     porchave, revisoes = {}, 0
     for r in sorted(precos, key=edicao):
         k = (r["ano"], r["semana"], r["grade"])
@@ -856,10 +865,7 @@ def main() -> int:
     # vermelho era o job do resumo, na etapa seguinte, com mensagem que
     # apontava para o lugar errado (17/08/2026, edição 33). Agora quem falhou
     # é quem reclama.
-    sem_ref = sorted({(r["relatorio_ano"], r["relatorio_semana"])
-                      for r in precos if r.get("relatorio_semana") is not None}
-                     - {(r["relatorio_ano"], r["relatorio_semana"])
-                        for r in precos if r["grade"] == "Hass 18"})
+    sem_ref = sorted(edicoes_todas - edicoes_hass18)
     if sem_ref:
         print("\n  ATENÇÃO: edição(ões) sem a grade Hass 18: "
               + ", ".join(f"S{w}/{a}" for a, w in sem_ref))

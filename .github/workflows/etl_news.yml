@@ -3,11 +3,12 @@ name: ETL Notícias e Câmbio
 on:
   schedule:
     # Câmbio: todo dia útil, 11:45 UTC (só Yahoo, sem custo).
-    # Notícias: segunda e quinta, 12:15 UTC. Cada rodada gasta 91 buscas da
-    # SerpAPI (13 queries × 7 países); o plano Starter tem 1.000/mês, então
-    # duas rodadas por semana (~790/mês) cabem com folga para rodadas manuais.
+    # Notícias: uma rodada por semana, segunda 12:15 UTC. Cada rodada gasta 91
+    # buscas da SerpAPI (13 queries × 7 países), ~15% da cota mensal; duas por
+    # semana mais as manuais esgotaram a cota em 12/2026 (HTTP 429 a partir de
+    # 11/12). Semanal fica em ~400/mês. Rodada manual: workflow_dispatch.
     - cron: '45 11 * * 1-5'
-    - cron: '15 12 * * 1,4'
+    - cron: '15 12 * * 1'
   workflow_dispatch:
     inputs:
       dry_run:

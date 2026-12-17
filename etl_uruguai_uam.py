@@ -248,16 +248,47 @@ def _coletar_com_navegador(sync_playwright, espera_s: int):
         pagina.goto(URL_LISTA, wait_until="domcontentloaded", timeout=60_000)
         # O desafio seta o cookie e recarrega sozinho. Espero o site de verdade
         # aparecer em vez de dormir um tempo fixo, que ora sobra ora falta.
+        # O content() pode cair justo no recarregamento ("page is navigating",
+        # falha de 16/12/2026, issue #90): isso é sinal de que o desafio
+        # resolveu, não erro. Espero a carga terminar e leio de novo.
         for _ in range(espera_s):
-            if not parece_bloqueio(pagina.content()):
+            html_atual = _conteudo_estavel(pagina)
+            if html_atual is not None and not parece_bloqueio(html_atual):
                 break
             pagina.wait_for_timeout(1000)
         else:
             print(f"    o desafio não liberou em {espera_s}s — seguindo assim mesmo",
                   flush=True)
-        html, biscoitos = pagina.content(), ctx.cookies()
+        try:
+            pagina.wait_for_load_state("load", timeout=15_000)
+        except Exception:                              # noqa: BLE001
+            pass
+        html = _conteudo_estavel(pagina, tentativas=10)
+        if html is None:
+            raise RuntimeError("página não parou de navegar para leitura do HTML")
+        biscoitos = ctx.cookies()
         navegador.close()
     return html, biscoitos
+
+
+def _conteudo_estavel(pagina, tentativas: int = 1) -> str | None:
+    """
+    pagina.content() tolerante a navegação em curso.
+
+    Devolve None se a página ainda estava trocando de documento depois de
+    `tentativas` leituras. Qualquer outro erro sobe, porque aí não é o desafio.
+    """
+    for _ in range(max(1, tentativas)):
+        try:
+            return pagina.content()
+        except Exception as e:                         # noqa: BLE001
+            if "navigating" not in str(e).lower():
+                raise
+            try:
+                pagina.wait_for_load_state("domcontentloaded", timeout=10_000)
+            except Exception:                          # noqa: BLE001
+                pagina.wait_for_timeout(1000)
+    return None
 
 
 def desbloquear_com_navegador(espera_s: int = 45) -> str | None:
@@ -280,7 +311,7 @@ def desbloquear_com_navegador(espera_s: int = 45) -> str | None:
     print("  bloqueio detectado — abrindo navegador para resolver o desafio...",
           flush=True)
     html = biscoitos = None
-    for tentativa in (1, 2):
+    for tentativa in (1, 2, 3):
         try:
             html, biscoitos = _coletar_com_navegador(sync_playwright, espera_s)
             break
@@ -288,7 +319,14 @@ def desbloquear_com_navegador(espera_s: int = 45) -> str | None:
             msg = str(e)
             falta_binario = ("executable doesn't exist" in msg.lower()
                              or "playwright install" in msg.lower())
-            if tentativa == 1 and falta_binario and _garantir_chromium():
+            if tentativa < 3 and falta_binario and _garantir_chromium():
+                continue
+            # Erro passageiro (navegação, timeout) ganha mais uma chance com
+            # navegador novo; só binário ausente pedia instalação.
+            if tentativa < 3 and not falta_binario:
+                print(f"    navegador falhou na tentativa {tentativa} "
+                      f"({msg.splitlines()[0] if msg else e}) — tentando de novo",
+                      flush=True)
                 continue
             print(f"    navegador falhou ({msg.splitlines()[0] if msg else e})",
                   flush=True)

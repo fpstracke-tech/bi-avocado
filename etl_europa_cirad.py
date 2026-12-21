@@ -53,8 +53,8 @@ a grade calibre × origem.
 FONTES DE ENTRADA
     --arquivo a.pdf [b.pdf ...]   PDFs locais
     --pasta   ./PDF               recursivo, pega subpastas por ano
-    (padrão)                      ownCloud via WebDAV
-    --recentes N                  quantos do WebDAV processar (padrão 5)
+    (padrão)                      pasta do SharePoint (fonte_boletins.py)
+    --recentes N                  quantos do SharePoint processar (padrão 5)
     --todos                       a pasta inteira (backfill)
     --sem-ocr                     só texto, sem OCR (mais rápido no histórico)
 
@@ -63,8 +63,6 @@ este ETL lê pelo Graph (fonte_boletins.py). Nenhuma credencial de e-mail entra 
 
     M365_TENANT_ID / M365_CLIENT_ID / M365_CLIENT_SECRET / M365_SITE / M365_PASTA
                                     pasta do SharePoint onde o flow grava o anexo
-    OWNCLOUD_URL / OWNCLOUD_PASTA / OWNCLOUD_USER / OWNCLOUD_PASS
-                                    acervo antigo (opcional se houver SharePoint)
 
 OCR exige tesseract-ocr no sistema (apt-get install tesseract-ocr).
 """
@@ -681,61 +679,6 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True) -> tuple[list, list]:
     return precos, calibres
 
 
-# ── ENTRADA: WEBDAV ───────────────────────────────────────────────────────
-def webdav_config():
-    url = os.environ.get("OWNCLOUD_URL", "").rstrip("/")
-    pasta = os.environ.get("OWNCLOUD_PASTA", "").strip("/")
-    user = os.environ.get("OWNCLOUD_USER", "")
-    senha = os.environ.get("OWNCLOUD_PASS", "")
-    faltando = [k for k, v in (("OWNCLOUD_URL", url), ("OWNCLOUD_PASTA", pasta),
-                               ("OWNCLOUD_USER", user), ("OWNCLOUD_PASS", senha))
-                if not v]
-    if faltando:
-        raise EnvironmentError("WebDAV não configurado. Faltando: "
-                               + ", ".join(faltando)
-                               + "\nUse senha de APLICATIVO do ownCloud.")
-    return url, pasta, (user, senha)
-
-
-def webdav_listar_pdfs():
-    url, pasta, auth = webdav_config()
-    alvo = f"{url}/{requests.utils.quote(pasta)}/"
-    corpo = ('<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
-             '<d:prop><d:getlastmodified/></d:prop></d:propfind>')
-    r = requests.request("PROPFIND", alvo, auth=auth, data=corpo, timeout=120,
-                         headers={"Depth": "1", "Content-Type": "application/xml"})
-    r.raise_for_status()
-    raiz = ElementTree.fromstring(r.content)
-    achados = []
-    for resp in raiz.findall("{DAV:}response"):
-        href = resp.findtext("{DAV:}href") or ""
-        if not href.lower().endswith(".pdf"):
-            continue
-        mod = resp.find(".//{DAV:}getlastmodified")
-        achados.append((requests.utils.unquote(href),
-                        mod.text if mod is not None else ""))
-
-    def quando(par):
-        try:
-            from email.utils import parsedate_to_datetime
-            return parsedate_to_datetime(par[1])
-        except Exception:                              # noqa: BLE001
-            return None
-    if achados and all(quando(a) for a in achados):
-        achados.sort(key=quando, reverse=True)
-    else:
-        achados.sort(key=lambda a: a[0], reverse=True)
-    print(f"  WebDAV: {len(achados)} PDFs na pasta")
-    return alvo, auth, achados
-
-
-def webdav_baixar(base_url, auth, href):
-    nome = href.split("/")[-1]
-    r = requests.get(f"{base_url}{requests.utils.quote(nome)}", auth=auth, timeout=300)
-    r.raise_for_status()
-    return nome, io.BytesIO(r.content)
-
-
 def main() -> int:
     argv = sys.argv
     dry = "--dry-run" in argv
@@ -757,7 +700,7 @@ def main() -> int:
         entradas = [(p.name, str(p)) for p in sorted(d.rglob("*.pdf"))]
         print(f"  pasta {d}: {len(entradas)} PDFs (incluindo subpastas)")
     else:
-        # SharePoint (flow do Power Automate) e/ou ownCloud (acervo antigo)
+        # SharePoint, onde o flow do Power Automate grava o anexo
         import fonte_boletins
         achados = fonte_boletins.listar_boletins()
         limite = None if "--todos" in argv else 5

@@ -9,13 +9,12 @@ módulo lê essa pasta pelo Microsoft Graph com um app do Entra que só enxerga
 aquele site (permissão Sites.Selected), então o job do Actions não depende de
 nenhuma conta de usuário nem de token que expira quando a senha muda.
 
-Ordem das fontes:
-  1. SharePoint (Graph)  se M365_TENANT_ID / M365_CLIENT_ID / M365_CLIENT_SECRET
-                         / M365_SITE / M365_PASTA estiverem no ambiente
-  2. ownCloud (WebDAV)   se OWNCLOUD_* estiverem — é onde está o acervo antigo
+Fonte única: SharePoint (Graph), com M365_TENANT_ID / M365_CLIENT_ID /
+M365_CLIENT_SECRET / M365_SITE / M365_PASTA no ambiente. O ownCloud foi
+desativado em dez/2026 e não é mais lido.
 
-As duas devolvem a mesma coisa: lista de Boletim(nome, quando, baixar), do
-mais novo para o mais velho. `baixar()` devolve (nome, BytesIO).
+Devolve uma lista de Boletim(nome, quando, baixar), do mais novo para o mais
+velho. `baixar()` devolve (nome, BytesIO).
 
     M365_SITE   "tfruitscombr.sharepoint.com:/sites/TFruits"   (host:/caminho do site)
     M365_PASTA  "TFruits PowerBI:/BI Avocado/CIRAD"            (biblioteca:/caminho)
@@ -29,7 +28,6 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Callable
-from xml.etree import ElementTree
 
 import requests
 
@@ -163,86 +161,12 @@ def listar_sharepoint() -> list[Boletim]:
     return saida
 
 
-# ── OWNCLOUD VIA WEBDAV ───────────────────────────────────────────────────────
-
-OC_VARS = ("OWNCLOUD_URL", "OWNCLOUD_PASTA", "OWNCLOUD_USER", "OWNCLOUD_PASS")
-
-
-def owncloud_configurado() -> bool:
-    return all(_env(*OC_VARS).values())
-
-
-def listar_owncloud() -> list[Boletim]:
-    from email.utils import parsedate_to_datetime
-
-    cfg = _env(*OC_VARS)
-    auth = (cfg["OWNCLOUD_USER"], cfg["OWNCLOUD_PASS"])
-    alvo = f"{cfg['OWNCLOUD_URL'].rstrip('/')}/{requests.utils.quote(cfg['OWNCLOUD_PASTA'].strip('/'))}/"
-    corpo = ('<?xml version="1.0"?><d:propfind xmlns:d="DAV:">'
-             '<d:prop><d:getlastmodified/></d:prop></d:propfind>')
-    r = _req("PROPFIND", alvo, auth=auth, data=corpo,
-             headers={"Depth": "1", "Content-Type": "application/xml"})
-    raiz = ElementTree.fromstring(r.content)
-
-    saida = []
-    for resp in raiz.findall("{DAV:}response"):
-        href = requests.utils.unquote(resp.findtext("{DAV:}href") or "")
-        if not href.lower().endswith(".pdf"):
-            continue
-        nome = href.rstrip("/").split("/")[-1]
-        mod = resp.findtext(".//{DAV:}getlastmodified")
-        try:
-            quando = parsedate_to_datetime(mod) if mod else None
-        except (TypeError, ValueError):
-            quando = None
-
-        def baixar(nome=nome):
-            rr = _req("GET", f"{alvo}{requests.utils.quote(nome)}", auth=auth,
-                      timeout=300)
-            return nome, io.BytesIO(rr.content)
-
-        saida.append(Boletim(nome, quando, baixar, "ownCloud"))
-
-    saida.sort(key=lambda b: (b.quando or datetime.min.replace(tzinfo=timezone.utc),
-                              b.nome), reverse=True)
-    print(f"  ownCloud: {len(saida)} PDFs na pasta", flush=True)
-    return saida
-
-
 # ── ORQUESTRAÇÃO ──────────────────────────────────────────────────────────────
 
 def listar_boletins() -> list[Boletim]:
-    """
-    SharePoint primeiro (onde o flow grava as edições novas); ownCloud entra
-    junto se estiver configurado, porque lá está o acervo 2023–S36/2026.
-    Mesmo nome nas duas: vale o do SharePoint.
-    """
-    fontes = []
-    if sharepoint_configurado():
-        fontes.append(listar_sharepoint)
-    if owncloud_configurado():
-        fontes.append(listar_owncloud)
-    if not fontes:
+    """SharePoint, onde o flow do Power Automate grava cada edição."""
+    if not sharepoint_configurado():
+        faltando = [k for k, v in _env(*M365_VARS).items() if not v]
         raise EnvironmentError(
-            "Nenhuma fonte de boletim configurada. Defina M365_* (SharePoint) "
-            "ou OWNCLOUD_* (WebDAV).")
-
-    vistos, saida, erros = set(), [], []
-    for f in fontes:
-        try:
-            lote = f()
-        except Exception as e:                       # noqa: BLE001
-            erros.append(f"{f.__name__}: {str(e)[:200]}")
-            print(f"  AVISO: {f.__name__} falhou: {str(e)[:200]}", flush=True)
-            continue
-        for b in lote:
-            chave = b.nome.lower()
-            if chave not in vistos:
-                vistos.add(chave)
-                saida.append(b)
-
-    if not saida and erros:
-        raise RuntimeError("todas as fontes de boletim falharam: " + " | ".join(erros))
-    saida.sort(key=lambda b: (b.quando or datetime.min.replace(tzinfo=timezone.utc),
-                              b.nome), reverse=True)
-    return saida
+            "SharePoint não configurado. Faltando: " + ", ".join(faltando))
+    return listar_sharepoint()

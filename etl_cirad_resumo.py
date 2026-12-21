@@ -30,7 +30,7 @@ resultado, não só o lugar de execução:
    gravado e o job falha. É o que impede o resumo de discordar do dashboard.
 
 Uso:
-    python etl_cirad_resumo.py                    # PDF mais novo do ownCloud
+    python etl_cirad_resumo.py                    # PDF mais novo do SharePoint
     python etl_cirad_resumo.py --arquivo x.pdf
     python etl_cirad_resumo.py --pasta ./PDF      # o mais novo da pasta
     python etl_cirad_resumo.py --dry-run          # mostra, não grava
@@ -41,7 +41,7 @@ Ambiente:
     SUPABASE_URL, SUPABASE_KEY      obrigatórios (KEY = chave secreta)
     ANTHROPIC_API_KEY               obrigatório, salvo com --sem-modelo
     ANTHROPIC_MODELO                opcional, default claude-sonnet-5
-    OWNCLOUD_URL / OWNCLOUD_PASTA / OWNCLOUD_USER / OWNCLOUD_PASS
+    M365_TENANT_ID / M365_CLIENT_ID / M365_CLIENT_SECRET / M365_SITE / M365_PASTA
                                     só quando não se passa --arquivo/--pasta
 """
 
@@ -62,8 +62,7 @@ except ImportError:                                    # pragma: no cover
     print("ERRO: falta o pdfplumber (pip install pdfplumber).")
     raise
 
-# reaproveita o extrator do boletim: mesma detecção de semana/ano e o mesmo
-# acesso WebDAV. Duas cópias dessas regras divergiriam na primeira mudança de
+# reaproveita o extrator do boletim: mesma detecção de semana/ano. Duas cópias dessas regras divergiriam na primeira mudança de
 # layout, e aí resumo e preço passariam a falar de semanas diferentes.
 import etl_europa_cirad as boletim
 from supabase_upsert import upsert

@@ -25,8 +25,11 @@ name: ETL Preços Europa — CIRAD
 
 on:
   schedule:
-    # 13:30 UTC = 10:30 BRT, de segunda a sexta.
-    - cron: '30 13 * * 1-5'
+    # Rede de segurança: quem dispara de verdade é o flow do Power Automate, logo
+    # depois de gravar o PDF. O agendamento do GitHub chegou a atrasar 17 horas
+    # em dez/2026, por isso dois horários, em minuto quebrado (11:17 e 17:47 BRT).
+    - cron: '17 14 * * 1-5'
+    - cron: '47 20 * * 1-5'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -108,41 +111,7 @@ jobs:
           if [ "${{ inputs.todos }}" = "true" ]; then args="$args --todos"; fi
           python etl_europa_cirad.py $args
 
-      # Job verde não prova boletim novo: se a CIRAD parar de mandar, o ETL
-      # reprocessa a edição velha todo dia sem erro (foi o que aconteceu de
-      # S37 a S42/2026). Aqui a distância entre o último preço e a semana
-      # corrente vira alarme, com uma issue só (sem duplicar a cada dia).
-      - name: Conferir atraso do boletim
-        id: atraso
-        if: inputs.dry_run != true
-        continue-on-error: true
-        run: python checa_atraso_boletim.py
-
-      - name: Abrir issue de boletim atrasado
-        if: steps.atraso.outcome == 'failure'
-        uses: actions/github-script@v8
-        with:
-          script: |
-            const abertas = await github.rest.issues.listForRepo({
-              owner: context.repo.owner, repo: context.repo.repo,
-              state: 'open', labels: 'boletim-atrasado' });
-            if (abertas.data.length) { core.info('issue de atraso já aberta'); return; }
-            await github.rest.issues.create({
-              owner: context.repo.owner, repo: context.repo.repo,
-              title: `Boletim CIRAD atrasado: último preço ${'${{ steps.atraso.outputs.ultima }}'}`,
-              labels: ['boletim-atrasado'],
-              body: [
-                `Faz ${'${{ steps.atraso.outputs.atraso }}'} semanas sem preço novo em \`europa_cirad_precos\`.`,
-                `**Run:** https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
-                '',
-                'Conferir nesta ordem:',
-                '1. A CIRAD enviou? Procurar "Cirad avocado report" na caixa de entrada.',
-                '2. Se chegou: o flow do Power Automate rodou? (histórico de execuções)',
-                '3. O PDF está na pasta do SharePoint (variável M365_PASTA)?',
-                '',
-                'Fecha sozinho na prática: quando o preço novo entrar, feche esta issue.',
-              ].join('\n'),
-            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));
+      # O alarme de boletim atrasado fica no monitor_boletim.yml.
 
       - name: Resumo
         if: always()

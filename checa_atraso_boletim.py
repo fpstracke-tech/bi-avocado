@@ -1,72 +1,99 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Alarme de boletim CIRAD atrasado.
+Alarme do boletim CIRAD. Roda no monitor_boletim.yml, separado do ETL, para
+continuar avisando quando o próprio ETL não roda.
 
-O ETL Europa só sabe falhar quando um PDF existe e não dá para ler. Quando o
-boletim simplesmente PARA de chegar (aconteceu de S37 a S42/2026: a CIRAD
-deixou de enviar e ninguém percebeu por seis semanas), o job continua verde
-todo dia, processando a mesma edição velha. Este script fecha esse buraco.
+Dois casos, porque o boletim pode se perder em dois trechos:
 
-Compara a última semana em europa_cirad_precos com a semana corrente
-(weeknum Excel, domingo como início, a mesma convenção do banco). O boletim
-da semana N sai na sexta da semana N com o preço de N ou N-1, então até 2
-semanas de distância é normal. A partir de 3, exit 2 e o workflow abre issue.
+  1. PDF parado: há na pasta do SharePoint um boletim de semana mais nova que
+     o último preço do banco, gravado há mais de 6 horas. O ETL não rodou ou
+     não conseguiu ler.
+  2. Boletim não chegou: o último preço está 2 semanas ou mais atrás da semana
+     corrente. O boletim da semana N sai na sexta da semana N, então na
+     segunda seguinte a distância normal é 1. Em 21/12/2026 o flow vigiava a
+     pasta errada do Outlook e o PDF nem chegou ao SharePoint: é este caso.
 
-    python checa_atraso_boletim.py            # exit 0 ok, 2 atrasado, 1 erro
-    python checa_atraso_boletim.py --limite 3
+A semana é a ISO, a da numeração europeia da CIRAD. O WEEKNUM do Excel coincide
+em 2026 mas fica uma semana adiantado em 2027 e daria alarme falso toda segunda.
+
+    python checa_atraso_boletim.py            # exit 0 ok, 2 alarme, 1 erro
+    python checa_atraso_boletim.py --limite 2 --horas 6
 """
 from __future__ import annotations
 
 import os
+import re
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
-import supabase_upsert
+RE_NOME = re.compile(r"week\s*0?(\d{1,2})\s*-\s*(20\d{2})", re.I)
 
 
-def weeknum_excel(d: date) -> tuple[int, int]:
-    """WEEKNUM(d, 1): semana 1 contém 1º de janeiro, semana começa no domingo."""
-    jan1 = date(d.year, 1, 1)
-    inicio = jan1 - timedelta(days=(jan1.weekday() + 1) % 7)   # domingo anterior
-    return d.year, (d - inicio).days // 7 + 1
+def segunda(ano: int, sem: int) -> date:
+    """Segunda-feira da semana ISO; tolera S53 em ano de 52 semanas."""
+    return date.fromisocalendar(ano, 1, 1) + timedelta(weeks=sem - 1)
 
 
 def semanas_entre(a: tuple[int, int], b: tuple[int, int]) -> int:
-    """Distância em semanas de (ano, sem) a até b, cruzando virada de ano."""
-    def domingo(ano, sem):
-        jan1 = date(ano, 1, 1)
-        return jan1 - timedelta(days=(jan1.weekday() + 1) % 7) + timedelta(weeks=sem - 1)
-    return (domingo(*b) - domingo(*a)).days // 7
+    return (segunda(*b) - segunda(*a)).days // 7
+
+
+def semana_do_nome(nome: str) -> tuple[int, int] | None:
+    m = RE_NOME.search(nome)
+    return (int(m.group(2)), int(m.group(1))) if m else None
+
+
+def avalia(ultima: tuple[int, int], boletins, agora: datetime,
+           limite: int = 2, horas: int = 6) -> list[str]:
+    """Motivos de alarme (lista vazia = tudo certo). Sem rede, para testar."""
+    motivos = []
+    for b in boletins:
+        sem = semana_do_nome(b.nome)
+        if not sem or not b.quando or semanas_entre(ultima, sem) <= 0:
+            continue
+        idade = (agora - b.quando).total_seconds() / 3600
+        if idade > horas:
+            motivos.append(f"PDF parado na pasta há {idade:.0f} horas sem entrar no "
+                           f"banco: {b.nome}. Ver o workflow ETL Preços Europa.")
+    iso = agora.date().isocalendar()
+    atraso = semanas_entre(ultima, (iso[0], iso[1]))
+    if atraso >= limite and not motivos:
+        motivos.append(f"Último preço está {atraso} semanas atrás da semana corrente e não "
+                       "há PDF novo na pasta. Ver se a CIRAD enviou e se o flow do Power "
+                       "Automate rodou.")
+    return motivos
 
 
 def main() -> int:
-    limite = 3
-    if "--limite" in sys.argv:
-        limite = int(sys.argv[sys.argv.index("--limite") + 1])
+    import fonte_boletins
+    import supabase_upsert
+
+    def opcao(nome, padrao):
+        return int(sys.argv[sys.argv.index(nome) + 1]) if nome in sys.argv else padrao
 
     st = supabase_upsert.select("v_europa_cirad_status", {"select": "*"})
     if not st or not st[0].get("ultima"):
         print("  ERRO: não consegui ler v_europa_cirad_status")
         return 1
+    n = int(st[0]["ultima"])                         # ex. 202651
+    ultima = (n // 100, n % 100)
+    rotulo = f"S{ultima[1]:02d}/{ultima[0]}"
 
-    ultima = int(st[0]["ultima"])                    # ex. 202636
-    u = (ultima // 100, ultima % 100)
-    hoje = weeknum_excel(date.today())
-    atraso = semanas_entre(u, hoje)
-
-    print(f"  último preço no banco: S{u[1]:02d}/{u[0]} · semana corrente: "
-          f"S{hoje[1]:02d}/{hoje[0]} · distância: {atraso} semana(s)")
+    motivos = avalia(ultima, fonte_boletins.listar_boletins(), datetime.now(timezone.utc),
+                     opcao("--limite", 2), opcao("--horas", 6))
+    print(f"  último preço no banco: {rotulo}")
+    for m in motivos:
+        print(f"  ALARME: {m}")
 
     saida = os.environ.get("GITHUB_OUTPUT")
     if saida:
         with open(saida, "a", encoding="utf-8") as f:
-            f.write(f"ultima=S{u[1]:02d}/{u[0]}\natraso={atraso}\n")
-
-    if atraso >= limite:
-        print(f"  ATRASADO: {atraso} semanas sem boletim novo (limite {limite}).")
-        return 2
-    return 0
+            f.write(f"ultima={rotulo}\nalarme={'sim' if motivos else 'nao'}\n"
+                    f"motivo={' '.join(motivos)}\n")
+    if not motivos:
+        print("  ok")
+    return 2 if motivos else 0
 
 
 if __name__ == "__main__":

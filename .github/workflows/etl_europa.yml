@@ -162,7 +162,7 @@ jobs:
     # Não roda no backfill: --todos processa a pasta inteira, e gerar resumo de
     # 119 boletins antigos custa dinheiro e não serve a ninguém — a tela mostra
     # só a semana corrente.
-    if: needs.europa.result == 'success' && inputs.todos != 'true' && inputs.dry_run != 'true'
+    if: needs.europa.result == 'success' && !inputs.todos && !inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

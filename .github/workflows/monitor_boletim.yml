@@ -1,0 +1,108 @@
+name: Monitor — boletim CIRAD
+
+# Avisa no mesmo dia quando o boletim se perde entre o e-mail e o banco. Fica
+# fora do etl_europa.yml de propósito: se o ETL não rodar, este ainda roda.
+# Um alarme abre UMA issue e manda UM e-mail (Resend, pela edge function
+# notificar-fluxo). Quando o preço novo entra, a issue fecha sozinha.
+
+on:
+  schedule:
+    # 13:23 e 20:23 BRT, dias úteis. Minuto quebrado: menos fila no GitHub.
+    - cron: '23 16 * * 1-5'
+    - cron: '23 23 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      testar_email:
+        description: 'Só mandar um e-mail de teste'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: monitor-boletim
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: Boletim chegou ao banco?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      contents: read
+
+    env:
+      SUPABASE_URL:       ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY:       ${{ secrets.SUPABASE_KEY }}
+      M365_TENANT_ID:     ${{ secrets.M365_TENANT_ID }}
+      M365_CLIENT_ID:     ${{ secrets.M365_CLIENT_ID }}
+      M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
+      M365_SITE:          ${{ vars.M365_SITE }}
+      M365_PASTA:         ${{ vars.M365_PASTA }}
+      PYTHONIOENCODING: utf-8
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: pip install requests
+
+      # exit 2 = alarme (não é falha do job); qualquer outro código diferente
+      # de 0 derruba o job.
+      - name: Conferir
+        id: checa
+        run: |
+          python checa_atraso_boletim.py || { c=$?; [ $c -eq 2 ] || exit $c; }
+
+      - name: Abrir ou fechar issue
+        id: issue
+        uses: actions/github-script@v8
+        env:
+          ALARME: ${{ steps.checa.outputs.alarme }}
+          ULTIMA: ${{ steps.checa.outputs.ultima }}
+          MOTIVO: ${{ steps.checa.outputs.motivo }}
+        with:
+          script: |
+            const repo = { owner: context.repo.owner, repo: context.repo.repo };
+            const { data: abertas } = await github.rest.issues.listForRepo({
+              ...repo, state: 'open', labels: 'boletim-atrasado' });
+            if (process.env.ALARME !== 'sim') {
+              for (const i of abertas) {
+                await github.rest.issues.createComment({ ...repo, issue_number: i.number,
+                  body: `Resolvido: último preço no banco é ${process.env.ULTIMA}.` });
+                await github.rest.issues.update({ ...repo, issue_number: i.number,
+                  state: 'closed', state_reason: 'completed' });
+              }
+              return;
+            }
+            if (abertas.length) { core.info('issue já aberta, sem novo e-mail'); return; }
+            const { data: nova } = await github.rest.issues.create({ ...repo,
+              title: `Boletim CIRAD atrasado: último preço ${process.env.ULTIMA}`,
+              labels: ['boletim-atrasado'],
+              body: `${process.env.MOTIVO}\n\n**Run:** https://github.com/${repo.owner}/${repo.repo}/actions/runs/${context.runId}\n\nFecha sozinha quando o preço novo entrar.` });
+            core.setOutput('nova', nova.html_url);
+            await github.rest.issues.addAssignees({ ...repo, issue_number: nova.number,
+              assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Não atribuiu: ' + e.message));
+
+      - name: Avisar por e-mail
+        if: steps.issue.outputs.nova != '' || inputs.testar_email
+        env:
+          NOTIFY_URL:   https://xymydqqqbvrymtghyuba.supabase.co/functions/v1/notificar-fluxo
+          NOTIFY_TOKEN: ${{ secrets.NOTIFY_TOKEN }}
+          ULTIMA:       ${{ steps.checa.outputs.ultima }}
+          MOTIVO:       ${{ steps.checa.outputs.motivo }}
+          ISSUE:        ${{ steps.issue.outputs.nova }}
+        run: |
+          if [ -z "$NOTIFY_TOKEN" ]; then
+            echo "::error::secret NOTIFY_TOKEN não configurado: e-mail não enviado"; exit 1
+          fi
+          jq -n --arg d "${MOTIVO:-Teste do alarme, sem problema real.} Último preço no banco: $ULTIMA. $ISSUE" \
+            '{fluxo:"BI Avocado: boletim CIRAD", status:"alerta", detalhe:$d}' |
+          curl -sS --fail-with-body -X POST "$NOTIFY_URL" \
+            -H "Content-Type: application/json" -H "x-notify-token: $NOTIFY_TOKEN" -d @-

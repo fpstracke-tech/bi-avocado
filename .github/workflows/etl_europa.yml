@@ -2,8 +2,8 @@ name: ETL Preços Europa — CIRAD
 
 # O relatório da CIRAD chega por e-mail (Microsoft 365) e não tem API — já
 # perguntado ao fornecedor. Um flow do Power Automate grava o anexo numa pasta
-# do SharePoint e este job lê pelo Graph (fonte_boletins.py). O acervo antigo
-# segue no ownCloud e é lido por WebDAV.
+# do SharePoint e este job lê pelo Graph (fonte_boletins.py). O ownCloud foi
+# desativado em dez/2026 e não é mais fonte.
 #
 # Nenhuma credencial de e-mail entra aqui: o app do Entra só tem Sites.Selected.
 #
@@ -61,10 +61,6 @@ jobs:
     env:
       SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY:     ${{ secrets.SUPABASE_KEY }}
-      OWNCLOUD_URL:     ${{ secrets.OWNCLOUD_URL }}
-      OWNCLOUD_PASTA:   ${{ secrets.OWNCLOUD_PASTA }}
-      OWNCLOUD_USER:    ${{ secrets.OWNCLOUD_USER }}
-      OWNCLOUD_PASS:    ${{ secrets.OWNCLOUD_PASS }}
       M365_TENANT_ID:   ${{ secrets.M365_TENANT_ID }}
       M365_CLIENT_ID:   ${{ secrets.M365_CLIENT_ID }}
       M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
@@ -94,24 +90,15 @@ jobs:
 
       - name: Conferir secrets
         run: |
-          # Supabase é obrigatório. Fonte de PDF: SharePoint (M365_*, onde o
-          # flow grava) e/ou ownCloud (OWNCLOUD_*, acervo antigo) — basta uma.
+          # Supabase e SharePoint (M365_*, onde o flow grava o PDF) são obrigatórios.
           faltando=""
-          for v in SUPABASE_URL SUPABASE_KEY; do
+          for v in SUPABASE_URL SUPABASE_KEY M365_TENANT_ID M365_CLIENT_ID M365_CLIENT_SECRET M365_SITE M365_PASTA; do
             if [ -z "${!v}" ]; then faltando="$faltando $v"; fi
           done
           if [ -n "$faltando" ]; then
-            echo "::error::secrets não configurados:$faltando"
+            echo "::error::secrets/variables não configurados:$faltando"
             exit 1
           fi
-          sp=1; for v in M365_TENANT_ID M365_CLIENT_ID M365_CLIENT_SECRET M365_SITE M365_PASTA; do [ -z "${!v}" ] && sp=0; done
-          oc=1; for v in OWNCLOUD_URL OWNCLOUD_PASTA OWNCLOUD_USER OWNCLOUD_PASS; do [ -z "${!v}" ] && oc=0; done
-          if [ $sp = 0 ] && [ $oc = 0 ]; then
-            echo "::error::nenhuma fonte de PDF configurada (M365_* ou OWNCLOUD_*)"
-            exit 1
-          fi
-          [ $sp = 0 ] && echo "::warning::SharePoint (M365_*) não configurado: lendo só o ownCloud."
-          true
 
       - name: ETL Europa CIRAD
         id: etl
@@ -175,7 +162,7 @@ jobs:
               `**Run:** https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
               '',
               'Causas mais comuns, em ordem de probabilidade:',
-              '1. Credencial expirada: segredo do app M365 (M365_CLIENT_SECRET) ou senha de aplicativo do ownCloud.',
+              '1. Credencial expirada: segredo do app M365 (M365_CLIENT_SECRET).',
               '2. App do Entra sem acesso ao site (Sites.Selected não concedido ao site certo).',
               '3. A CIRAD mudou o layout. O log diz qual etapa falhou:',
               '   "não achei AVOCADO REPORT WEEK", "gráfico de X não localizado",',
@@ -216,10 +203,6 @@ jobs:
     env:
       SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY:     ${{ secrets.SUPABASE_KEY }}
-      OWNCLOUD_URL:     ${{ secrets.OWNCLOUD_URL }}
-      OWNCLOUD_PASTA:   ${{ secrets.OWNCLOUD_PASTA }}
-      OWNCLOUD_USER:    ${{ secrets.OWNCLOUD_USER }}
-      OWNCLOUD_PASS:    ${{ secrets.OWNCLOUD_PASS }}
       M365_TENANT_ID:   ${{ secrets.M365_TENANT_ID }}
       M365_CLIENT_ID:   ${{ secrets.M365_CLIENT_ID }}
       M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}

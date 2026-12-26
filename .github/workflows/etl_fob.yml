@@ -59,8 +59,20 @@ jobs:
           args=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
           python etl_fob.py $args
+
+      # Independente do passo acima: a API do MDIC fora do ar não pode segurar
+      # os países da Europa. Na 1ª semana do mês recarrega 36 meses, porque o
+      # Eurostat revisa mês antigo.
+      - name: Destinos na Europa (Eurostat + HMRC)
+        if: always()
+        run: |
+          args=""
+          if [ "$(date +%-d)" -le 7 ]; then args="--meses 36"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="--meses 36 --dry-run"; fi
+          python etl_destinos.py $args
+
       - name: Abrir issue em caso de falha
-        if: failure()
+        if: failure() && !inputs.dry_run
         uses: actions/github-script@v8
         with:
           script: |

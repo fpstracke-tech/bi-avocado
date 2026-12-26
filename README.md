@@ -107,6 +107,26 @@ self-contained — não tem build.
 
 ---
 
+## V2 (safra 2027)
+
+| Fase | O que entra | Coleta | Falta ligar |
+|---|---|---|---|
+| 2. Resumo CIRAD | semáforo, comparativo por ano, calibre x origem, previsão, link do boletim | `etl_europa_cirad.py` + `cirad_boletim.py` | `supabase_schema_v8.sql` |
+| 3. Panorama | EUA e sete países da Europa, importação mensal | `etl_destinos.py` (roda junto do FOB) | nada |
+| 4. Conta preditiva | preço esperado por mercado, com o erro medido | `etl_qeneto.py` | schema v8, `M365_PASTA_QENETO` |
+| 5. Volume Brasil | containers por semana, no formato do BI Limão | `etl_containers.py` | schema v8, secrets `ASCHENBERG_USER` e `ASCHENBERG_PASS` |
+| 6. Preço do Peru | FOB por semana e mercado | `etl_qeneto.py` | schema v8, `M365_PASTA_QENETO`, base de 2026 |
+
+Ordem para publicar:
+
+1. Rodar `supabase_schema_v8.sql`. Só cria tabelas, fechadas para o público.
+2. Fazer o merge. A Vercel publica o painel e os ETLs novos entram na agenda.
+3. Rodar `supabase_correcao_cirad_s46_s50.sql`, que acerta duas semanas gravadas errado.
+4. Rodar `supabase_schema_v8_publicar.sql`, bloco a bloco, se a TFruits decidir abrir
+   os dados de assinatura num painel sem login.
+
+Testes: `python -m unittest discover tests`
+
 ## Arquivos
 
 | Arquivo | O que faz |

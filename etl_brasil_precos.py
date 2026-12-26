@@ -42,6 +42,8 @@ Uso:
     python etl_brasil_precos.py                       # últimos 14 dias
     python etl_brasil_precos.py --dias 30             # janela maior
     python etl_brasil_precos.py --desde 2026-11-12    # backfill a partir de
+    python etl_brasil_precos.py --desde 2026-01-01 --ate 2026-02-02 --dry-run
+                                                      # confere um intervalo antigo
     python etl_brasil_precos.py --csv                 # também atualiza o CSV
     python etl_brasil_precos.py --dry-run             # só mostra o que faria
 
@@ -187,7 +189,7 @@ def coletar(desde: date, ate: date) -> Tuple[List[Dict], int, int]:
             falhas += 1
             print(f"    ! {e}")
         else:
-            if cot is not None and pub is not None and pub <= ate:
+            if cot is not None and pub is not None and desde <= pub <= ate:
                 por_data[pub] = cot
         dia += timedelta(days=1)
         time.sleep(0.4)
@@ -265,17 +267,22 @@ def main() -> int:
             desde = datetime.strptime(arg("--desde"), "%Y-%m-%d").date()
         else:
             desde = hoje - timedelta(days=int(arg("--dias") or JANELA_PADRAO_DIAS))
+        ate = (min(hoje, datetime.strptime(arg("--ate"), "%Y-%m-%d").date())
+               if arg("--ate") else hoje)
     except ValueError as e:
-        print(f"ERRO: argumento inválido ({e}). Use --desde AAAA-MM-DD ou --dias N.")
+        print(f"ERRO: argumento inválido ({e}). Use --desde/--ate AAAA-MM-DD ou --dias N.")
         return 2
     if desde > hoje:
         print(f"ERRO: --desde {desde} é no futuro.")
         return 2
+    if desde > ate:
+        print(f"ERRO: --desde {desde} é depois de --ate {ate}.")
+        return 2
 
     print(f"ETL Preços Brasil — {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
-    print(f"  Fonte: {URL}  ·  janela {desde} a {hoje} ({(hoje - desde).days + 1} dias)")
+    print(f"  Fonte: {URL}  ·  janela {desde} a {ate} ({(ate - desde).days + 1} dias)")
 
-    scraped, consultas, falhas = coletar(desde, hoje)
+    scraped, consultas, falhas = coletar(desde, ate)
 
     if falhas == consultas:
         print(f"  ERRO: o Ceagesp não respondeu em nenhuma das {consultas} consultas.")

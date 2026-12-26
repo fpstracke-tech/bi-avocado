@@ -57,9 +57,10 @@ pip install -r requirements.txt
 python import_historico_brasil.py --arquivo /caminho/Brasil_historico.xlsx
 ```
 
-O script confere quatro âncoras da auditoria antes de gravar (R$ 23,33 em
-10/11/2024, R$ 21,64 em 07/04/2025, R$ 18,57 em 05/12 e R$ 16,81 em 10/12). Se
-alguma não fechar, ele aborta em vez de gravar dado errado. Rode uma vez só.
+O script confere três âncoras da auditoria antes de gravar (R$ 23,33 em
+10/11/2024, R$ 18,57 em 05/12 e R$ 16,81 em 10/12). Se alguma não fechar, ele
+aborta em vez de gravar dado errado. O dia 07/04/2025 fica de fora: a planilha
+traz R$ 21,64, quatro vezes os dias vizinhos. Rode uma vez só.
 
 ### 4. Primeira coleta de 2026
 
@@ -74,7 +75,7 @@ python etl_brasil_precos.py              # grava
 SELECT ano, semana, preco_max FROM v_brasil_precos_semanal
  WHERE (ano, semana) IN ((2024,1),(2024,46),(2024,49),(2025,15),(2026,6))
  ORDER BY ano, semana;
--- esperado: 6.54 | 23.33 | 18.57 | 21.64 | 12.51
+-- esperado: 6.54 | 23.33 | 18.57 | 5.47 | 12.51
 ```
 
 ### 6. Automatizar

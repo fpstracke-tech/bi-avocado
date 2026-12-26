@@ -193,7 +193,10 @@ def semana_ano(p1: str, nome: str, rotulo: str):
         if m:
             sem = int(m.group(1))
             break
-    m = re.search(r"\b(20\d{2})\b", p1)
+    # Só o ano do selo: linha própria, no alto da página. O corpo do texto e o cabeçalho da tabela
+    # ("2025/Av23-24") citam outros anos: nas edições 9 a 12 de 2026 o selo saiu sem
+    # ano, o ETL pegou o "2025" da tabela e gravaria 2026 por cima de 2025.
+    m = re.search(r"^\s*(20\d{2})\s*$", p1[:200], re.M)
     if m:
         ano = int(m.group(1))
 
@@ -211,6 +214,9 @@ def semana_ano(p1: str, nome: str, rotulo: str):
               f"arquivo ({sem_f}) — uso a do documento")
     if ano and ano_f and ano != ano_f:
         print(f"    {rotulo}: ano do documento ({ano}) difere do nome ({ano_f})")
+    if not ano and not ano_f:
+        m = re.search(r"\b(20\d{2})\b", p1)          # último recurso
+        ano = int(m.group(1)) if m else None
     return (sem or sem_f), (ano or ano_f)
 
 
@@ -236,6 +242,63 @@ def semana_por_maioria(sem_doc: int, rotulo_tabela: int | None, nome: str,
               f"o nome do arquivo dizem {sem_arq}; vale {sem_arq}")
         return sem_arq
     return sem_doc
+
+
+def referencia_atrasada(serie: dict, sem_rel: int, casam: list, nome: str) -> bool:
+    """
+    A caixa de referência ficou com o número da semana anterior?
+
+    A edição 19/2026 trocou tudo (selo, calibres, gráfico até a w19) e esqueceu a
+    caixa da página 1, que repetiu a da semana 18. O ETL seguiu a caixa
+    e gravou os calibres da S19 como se fossem da S18.
+
+    Só vale quando selo e nome do arquivo concordam e o gráfico já tem a barra dessa
+    semana, com outro valor. No Avocado 18-25.pdf quem erra é o selo (17), e o nome
+    do arquivo (18) discorda dele: continua valendo a semana do gráfico.
+    """
+    m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome)
+    return bool(m and int(m.group(1)) == sem_rel and sem_rel in serie
+                and sem_rel not in casam and (sem_rel - 1) in casam)
+
+
+def tira_barras_copiadas(precos: list[dict]) -> list[dict]:
+    """
+    Tira a barra de semana passada que só copiou o valor da semana corrente.
+
+    Da edição 24 à 28 de 2026 o gráfico da Hass 18 trouxe w23 e w24 sempre iguais à
+    semana do boletim, diferente do que as próprias edições 23 e 24 publicaram. Como
+    vale a edição mais nova, a S23 e a S24 ficariam com preço de outra semana.
+
+    A barra sai quando repete o valor corrente da edição e outra edição publicou
+    valor diferente para a mesma semana sem essa coincidência, ou é a edição da
+    própria semana. Revisão de verdade aparece de novo nas edições seguintes, já com
+    outro valor corrente, e aí entra.
+    """
+    def ed(r):
+        return (r["relatorio_ano"], r["relatorio_semana"])
+
+    def propria(r):
+        return ed(r) == (r["ano"], r["semana"])
+
+    corrente = {(ed(r), r["grade"]): r["preco_eur"] for r in precos if propria(r)}
+    por_semana = {}
+    for r in precos:
+        por_semana.setdefault((r["ano"], r["semana"], r["grade"]), []).append(r)
+    fora = set()
+    for (ano, sem, grade), rs in por_semana.items():
+        def copiada(r):
+            c = corrente.get((ed(r), grade))
+            return not propria(r) and c is not None and abs(c - r["preco_eur"]) < 0.005
+        firmes = [r for r in rs if not copiada(r)]
+        if not firmes:
+            continue
+        vale = max(firmes, key=ed)["preco_eur"]
+        for r in rs:
+            if copiada(r) and abs(r["preco_eur"] - vale) > 0.005:
+                fora.add(id(r))
+                print(f"  {grade} S{sem}/{ano}: a edição S{r['relatorio_semana']} repete "
+                      f"nela o preço da própria semana ({r['preco_eur']:.2f}); fica {vale:.2f}")
+    return [r for r in precos if id(r) not in fora]
 
 
 def tira_grades_repetidas(precos: list[dict], anteriores: list[dict] | None = None,
@@ -367,6 +430,21 @@ def _agrupa(marcas, folga=60):
     return grupos
 
 
+def _linha_do_eixo(marcas, folga=6):
+    """
+    Só as semanas que estão na linha do eixo dos gráficos.
+
+    O texto corrido também escreve "W15" ("the W15/16 arrivals"), e uma dessas
+    solta no alto da página puxava o eixo para cima e apagava as barras. Foi o que
+    aconteceu nas edições 4, 7, 8, 13 e 15 a 18 de 2026.
+    """
+    if not marcas:
+        return marcas
+    eixo = max((m["y"] for m in marcas),
+               key=lambda y: (sum(abs(m["y"] - y) <= folga for m in marcas), y))
+    return [m for m in marcas if abs(m["y"] - eixo) <= folga]
+
+
 def _casa(grupo, valores):
     """Casa cada semana com o valor decimal alinhado no mesmo x."""
     x0 = min(g["x"] for g in grupo) - 12
@@ -429,7 +507,7 @@ def graficos_texto(pg) -> list[dict]:
         if m:
             valores.append({"v": float(f"{m.group(1)}.{m.group(2)}"), "x": xm, "y": ym})
     saida = []
-    for g in _agrupa(marcas):
+    for g in _agrupa(_linha_do_eixo(marcas)):
         s = _casa(g, valores)
         if s:
             saida.append((s, identifica_por_titulo(g, ws)))
@@ -671,7 +749,12 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
             # 52 e contaminou a S52. Então: candidato mais PRÓXIMO do cabeçalho,
             # e só aceito se a distância for de no máximo 2 semanas — erro de
             # digitação é de 1, coincidência de valor costuma estar a 40+.
-            if casam:
+            if casam and referencia_atrasada(serie_h, sem_rel, casam, rotulo):
+                print(f"    {rotulo}: a caixa de referência repete a semana "
+                      f"{max(w for w in casam if w < sem_rel)} ({ref[0]:.2f}); o "
+                      f"gráfico já traz a {sem_rel} ({serie_h[sem_rel]:.2f}), e é essa que vale")
+                ref = None
+            elif casam:
                 sem_graf = min(casam, key=lambda w: (abs(w - sem_rel), w))
                 dist = abs(sem_graf - sem_rel)
                 empate = sum(1 for w in casam if abs(w - sem_rel) == dist) > 1
@@ -849,6 +932,7 @@ def main() -> int:
             "grade": "neq.Hass 18", "variacao_eur": "not.is.null",
             "ano": f"gte.{max(r['relatorio_ano'] for r in precos) - 1}", "limit": "2000"})
     precos = tira_grades_repetidas(precos, gravadas)
+    precos = tira_barras_copiadas(precos)
 
     porchave, revisoes = {}, 0
     for r in sorted(precos, key=edicao):

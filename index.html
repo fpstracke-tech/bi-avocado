@@ -1099,17 +1099,20 @@ const AUDITORIA = {
   brasil: {
     status: 'validado', em: '11/08/2026',
     fontes: [
-      ['2024&ndash;2025', 'Brasil_historico.xlsx', 'Hass / Fuerte A no Ceagesp/SP &mdash; 680 dias, 02/01/2024 a 31/12/2025 (326 dias em 2024, 354 em 2025)'],
-      ['2026', 'abacate_preco_brasil_agrolink.csv', '129 registros de <b>Avocado/ Hass/ Fuerte A</b> no Ceagesp/SP, de 03/02 a 07/08/2026 &mdash; a s&eacute;rie come&ccedil;a na S6']
+      ['2024&ndash;2025', 'Brasil_historico.xlsx', 'Hass / Fuerte A, pre&ccedil;o <b>m&eacute;dio</b> di&aacute;rio, 02/01/2024 a 31/12/2025'],
+      ['2026, fev a out', 'Not&iacute;cias Agr&iacute;colas', '<b>Avocado/ Hass/ Fuerte A</b> no Ceagesp/SP, de 03/02 a 30/10/2026 &mdash; a s&eacute;rie come&ccedil;a na S6'],
+      ['2026, desde nov', 'ceagesp.gov.br', 'A mesma cota&ccedil;&atilde;o, direto do Ceagesp, coluna Comum']
     ],
     agg: 'M&aacute;ximo do pre&ccedil;o por (ano, semana), com semana no padr&atilde;o <b>WEEKNUM do Excel</b> &mdash; come&ccedil;a no domingo, ano com 53 semanas.',
     provas: [
       'R$ 23,33 &rarr; 10/11/2024 &rarr; S46 no WEEKNUM (ISO daria S45, e o relat&oacute;rio mostra S46)',
       'S1/2024 = R$ 6,54 no WEEKNUM (ISO daria 11,22, valor que n&atilde;o aparece no relat&oacute;rio)',
-      'R$ 18,57 &rarr; S49/2024 e R$ 16,81 &rarr; S50/2024, ambos conferem',
-      'R$ 21,64 &rarr; 07/04/2025 &rarr; S15 nas duas conven&ccedil;&otilde;es'
+      'R$ 18,57 &rarr; S49/2024 e R$ 16,81 &rarr; S50/2024, ambos conferem'
     ],
     ressalvas: [
+      '<b>07/04/2025 saiu da s&eacute;rie:</b> a planilha trazia R$ 21,64 nesse dia, entre R$ 4,77 na v&eacute;spera e R$ 5,47 no dia seguinte. Sem fonte que confirme, o dia fica vazio e a S15/2025 passa a R$ 5,47.',
+      '<b>2025 e 2026 n&atilde;o medem o mesmo pre&ccedil;o:</b> at&eacute; 2025 a planilha traz a m&eacute;dia do dia; em 2026 entra a cota&ccedil;&atilde;o comum do Ceagesp. Parte da alta entre os dois anos pode vir dessa troca.',
+      '<b>Janeiro de 2026 est&aacute; vazio:</b> n&atilde;o h&aacute; Hass coletado entre 01/01 e 02/02.',
       '<b>S23/2026:</b> o Power BI mostra R$ 6,52 e o m&aacute;ximo real da semana &eacute; R$ 6,60. Os dias s&atilde;o 01/06 = 6,25 &middot; 02/06 = 6,60 &middot; 03/06 = 6,60 &middot; 05/06 = 6,52. As quatro linhas foram coletadas juntas em 08/06 e o PDF saiu em 15/06, ent&atilde;o n&atilde;o &eacute; quest&atilde;o de snapshot. S21, S22 e S24 batem no centavo.',
       'As 23 linhas legadas de janeiro t&ecirc;m <code>CEASA</code> e <code>Produto</code> <b>invertidas</b> (produto em <code>CEASA</code>, mercado em <code>Produto</code>). Nas 129 linhas do coletor atual est&aacute; correto: <code>CEASA</code> = mercado, <code>Produto</code> = produto.',
       'A partir de 11/08/2026 a s&eacute;rie vem da tabela <code>brasil_precos</code> no Supabase, alimentada por <code>etl_brasil_precos.py</code> no GitHub Actions. O ETL faz <b>upsert</b> por (data, mercado, produto), ent&atilde;o um pre&ccedil;o corrigido na fonte passa a entrar &mdash; o coletor antigo era append-only e nunca atualizava, o que provavelmente explica a divergência da S23.',
@@ -1124,7 +1127,7 @@ const AUDITORIA = {
    sobre o dado. `fonteViva` e a fonte real que alimenta o Supabase. */
 const ORIGENS = [
   {key:'brasil',    label:'Brasil',    moeda:'R$',  unid:'R$/kg',  agg:'m&aacute;ximo',
-   fonteViva:'Notícias Agrícolas (Ceagesp/SP)'},
+   fonteViva:'Ceagesp/SP (ceagesp.gov.br)'},
   {key:'chile',     label:'Chile',     moeda:'US$', unid:'USD/kg', agg:'m&aacute;ximo',
    fonteViva:'ODEPA — precios mayoristas (datos.odepa.gob.cl)'},
   {key:'uruguai',   label:'Uruguai',   moeda:'US$', unid:'USD/kg', agg:'m&aacute;ximo',
@@ -2221,26 +2224,23 @@ RENDER.shareCharts = function(){
 
 /* ══ FONTES & LACUNAS ════════════════════════════════════════ */
 const DEPARA = [
-  ['Pre&ccedil;os Brasil','brasil_consolidado','Semana, Ano, M&aacute;ximo de Preco','Brasil_historico.xlsx (Hass Ceagesp/SP, 2024&ndash;25) + abacate_preco_brasil_agrolink.csv (Hass Ceagesp/SP, 2026)','validado'],
+  ['Pre&ccedil;os Brasil','brasil_consolidado','Semana, Ano, M&aacute;ximo de Preco','brasil_precos no Supabase &mdash; <code>etl_brasil_precos.py</code> (Ceagesp/SP, desde nov/2026; Not&iacute;cias Agr&iacute;colas de fev a out/2026). Brasil_historico.xlsx para 2024&ndash;2025. <b>Sem dado em janeiro de 2026.</b>','parcial'],
   ['Pre&ccedil;os Chile','chile_consolidado','Semana, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_chile_odepa.py</code> (2026). Preco_historico.xlsx para 2023&ndash;2025.','validado'],
-  ['Pre&ccedil;os Uruguai','uruguai_consolidado','Semana, Ano, M&aacute;ximo de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_uruguai_uam.py</code> sobre o boletim da UAM (acervo de 189 boletins desde out/2024). Consolidado_forecast.xlsx para 2023&ndash;2024 &mdash; o <b>2025 da planilha era c&oacute;pia de 2023</b> em 48 das 52 semanas e foi removido.','parcial'],
+  ['Pre&ccedil;os Uruguai','uruguai_consolidado','Semana, Ano, M&aacute;ximo de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_uruguai_uam.py</code> sobre o boletim da UAM (desde out/2024). Consolidado_forecast.xlsx para 2023&ndash;2024 &mdash; o <b>2025 da planilha era c&oacute;pia de 2023</b> em 48 das 52 semanas e foi trocado pelo boletim.','ok'],
   ['Pre&ccedil;os Argentina','argentina_consolidado, palta_buenosaires_precos','Semana do Ano, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_argentina_mcba.py</code> (2026). Consolidado_forecast.xlsx para 2024&ndash;2025.','validado'],
-  ['Pre&ccedil;os Europa','&mdash; (no PBI, 3 imagens sem binding)','&mdash;','europa_cirad_precos no Supabase &mdash; <code>etl_europa_cirad.py</code> sobre os PDFs do boletim CIRAD (2023&ndash;2026)','validado'],
-  ['Tropisens CIRAD','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; carga <b>&uacute;nica</b> a partir do resumo do boletim, sem coletor semanal. O <code>etl_europa_cirad.py</code> j&aacute; abre o mesmo PDF: falta extrair as se&ccedil;&otilde;es de texto.','parcial'],
-  ['Transit Time (global)','logistica','Pa&iacute;s, Pa&iacute;s Destino, Mediana / TT M&eacute;dio','TFRUITS Estudo de rotas.xlsx','ok'],
-  ['Transit Time (Brasil)','logistica_brasil','Modal, Porto, M&eacute;dia de Transit time','TFRUITS Estudo de rotas Brasil_v2.xlsx','ok'],
-  ['Produ&ccedil;&atilde;o Global','janela_avocado_ordenada_produca + DimMes','Pa&iacute;s, MesNome, Soma de N&iacute;velProdu&ccedil;&atilde;o','janela_avocado_ordenada_producao_ordempais.csv (13 de 15 pa&iacute;ses)','parcial'],
+  ['Pre&ccedil;os Europa (CIRAD)','&mdash; (no PBI, 3 imagens sem binding)','&mdash;','europa_cirad_precos no Supabase &mdash; <code>etl_europa_cirad.py</code> sobre os PDFs do boletim (2023&ndash;2026). <b>Sem boletim da S47 &agrave; S50 de 2025.</b>','parcial'],
+  ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Faltam S37 a S40, S43, S44, S46 e S48 de 2026.','parcial'],
+  ['Proje&ccedil;&atilde;o Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],
+  ['Panorama, pre&ccedil;o de exporta&ccedil;&atilde;o e importa&ccedil;&atilde;o','&mdash; (novo na V2)','US$/kg por pa&iacute;s e m&ecirc;s','fob_mensal no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_destinos.py</code> (bases oficiais de com&eacute;rcio exterior)','ok'],
+  ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Espera o acesso da coleta.','parcial'],
+  ['Conta Preditiva e pre&ccedil;o do Peru','&mdash; (novo na V2)','Pre&ccedil;o por mercado e semana','conta_preditiva e peru_fob_semanal no Supabase &mdash; <code>etl_qeneto.py</code> (Qeneto). Base at&eacute; 2025; falta a de 2026.','parcial'],
+  ['Logcomex','&mdash; (novo na V2)','Exportador, cliente, modal','Export mensal do Logcomex. Falta a amostra para fixar o layout.','falta'],
+  ['Janela Global','janela_avocado_ordenada_produca + DimMes','Pa&iacute;s, MesNome, Soma de N&iacute;velProdu&ccedil;&atilde;o','janela_avocado_ordenada_producao_ordempais.csv (13 de 15 pa&iacute;ses)','parcial'],
   ['Share Brasil','Comexstat','Pa&iacute;s, M&ecirc;s, Containers, %','comexstat no Supabase &mdash; <code>etl_comexstat.py</code> (API MDIC, NCM 0804.40.00), mesma conta de containers do DAX','validado'],
-  ['Newsletter Brasil','historico_brasil, historico_brasil_cambio','Data, Tag, Impacto, Descri&ccedil;&atilde;o, Fonte','news_brasil.csv + news_brasil_cambio.csv','ok'],
-  ['Newsletter Chile','historico_chile (+ regulacao, logistica, cambio)','idem','news_chile.csv + regulacao_chile.csv + logistica_chile.csv + news_chile_cambio.csv','ok'],
-  ['Newsletter Marrocos','historico_marrocos*','idem','news + cambio no Supabase &mdash; <code>etl_news.py</code> (SerpAPI 2x/semana, c&acirc;mbio di&aacute;rio)','ok'],
-  ['Newsletter Israel','historico_israel*','idem','news + cambio no Supabase &mdash; <code>etl_news.py</code> (SerpAPI 2x/semana, c&acirc;mbio di&aacute;rio)','ok'],
-  ['Newsletter Col&ocirc;mbia','historico_colombia*','idem','news + cambio no Supabase &mdash; <code>etl_news.py</code> (SerpAPI 2x/semana, c&acirc;mbio di&aacute;rio)','ok'],
-  ['Newsletter Espanha','historico_espanha*','idem','news + cambio no Supabase &mdash; <code>etl_news.py</code> (SerpAPI 2x/semana, c&acirc;mbio di&aacute;rio)','ok'],
-  ['Newsletter Peru','historico_peru*','idem','news + cambio no Supabase &mdash; <code>etl_news.py</code> (SerpAPI 2x/semana, c&acirc;mbio di&aacute;rio)','ok'],
-  ['Clima (todas as newsletters)','Weather_Avocado, Weather_Local','Cidade, Temp, Chuva, Acumulado 7 dias','clima no Supabase &mdash; <code>etl_clima.py</code> (Open-Meteo, mesmas 47 regi&otilde;es e r&oacute;tulos do PBI)','ok']
+  ['Not&iacute;cias e c&acirc;mbio, 7 pa&iacute;ses','historico_* e *_cambio','Data, Tag, Impacto, Descri&ccedil;&atilde;o, Fonte','news e cambio no Supabase &mdash; <code>etl_news.py</code> (not&iacute;cias por semana, c&acirc;mbio di&aacute;rio)','ok'],
+  ['Clima','Weather_Avocado, Weather_Local','Cidade, Temp, Chuva, Acumulado 7 dias','clima no Supabase &mdash; <code>etl_clima.py</code> (Open-Meteo, mesmas 47 regi&otilde;es e r&oacute;tulos do PBI)','ok']
 ];
-const ST = {validado:['ntag val','Validado'], ok:['ntag','Fonte no projeto'], parcial:['ntag medio','Parcial'], falta:['ntag alto','Sem fonte']};
+const ST = {validado:['ntag val','Validado'], ok:['ntag','Fonte no projeto'], parcial:['ntag medio','Parcial'], falta:['ntag alto','Falta a fonte']};
 
 RENDER.fontes = function(){
   const va = DEPARA.filter(r=>r[4]==='validado').length;
@@ -2249,15 +2249,15 @@ RENDER.fontes = function(){
 
   $('page-fontes').innerHTML =
     pageHeader('Sistema &middot; Rastreabilidade', 'Fontes &amp; Lacunas',
-               'De/Para entre cada visual do Power BI e o arquivo ou coletor que o alimenta neste projeto.')+
+               'De onde vem cada bloco do painel e o que ainda falta em cada fonte.')+
     '<div class="kpi-grid">'+
       kpi('Fonte validada', String(va), 'auditada contra o Power BI')+
       kpi('Fonte identificada', String(ok), 'de '+DEPARA.length+' blocos, revis&atilde;o pendente')+
       kpi('Parciais', String(pa), 'fonte existe, cobertura incompleta')+
-      kpi('Sem fonte', String(fa), 'dependem de snapshot do PBI')+
+      kpi('Falta a fonte', String(fa), 'espera arquivo ou acesso')+
     '</div>'+
-    card('<div class="chart-header"><span class="chart-title">De/Para &mdash; visual do Power BI &rarr; fonte</span></div>'+
-      '<div class="table-wrap"><table><thead><tr><th>P&aacute;gina / visual</th><th>Tabela do modelo</th><th>Campos</th><th>Fonte no projeto</th><th>Status</th></tr></thead><tbody>'+
+    card('<div class="chart-header"><span class="chart-title">Fonte de cada bloco</span></div>'+
+      '<div class="table-wrap"><table><thead><tr><th>P&aacute;gina / visual</th><th>Tabela no Power BI</th><th>Campos</th><th>Fonte no projeto</th><th>Status</th></tr></thead><tbody>'+
       DEPARA.map(r=>'<tr><td style="color:var(--text);font-weight:500">'+r[0]+'</td><td><code style="font-size:.68rem;color:var(--green)">'+r[1]+'</code></td>'+
         '<td class="txt" style="min-width:12rem">'+r[2]+'</td><td class="txt" style="min-width:16rem">'+r[3]+'</td>'+
         '<td><span class="'+ST[r[4]][0]+'">'+ST[r[4]][1]+'</span></td></tr>').join('')+
@@ -2266,9 +2266,9 @@ RENDER.fontes = function(){
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximos passos sugeridos</span></div>'+
         '<div class="cirad-sec"><h4>1. Coletores</h4><ul>'+
         '<li>Clima, Comexstat, not&iacute;cias e c&acirc;mbio passaram a ter coletor autom&aacute;tico (out/2026).</li></ul></div>'+
-        '<div class="cirad-sec"><h4>2. Produ&ccedil;&atilde;o e Uruguai</h4><ul>'+
+        '<div class="cirad-sec"><h4>2. Janela de produ&ccedil;&atilde;o</h4><ul>'+
         '<li>Acrescentar Chile e EUA (Canad&aacute;) ao CSV da janela de produ&ccedil;&atilde;o.</li>'+
-        '<li>Estender a s&eacute;rie do Uruguai para 2025&ndash;2026.</li></ul></div>', 'chart-card')+
+        '</ul></div>', 'chart-card')+
       card('<div class="chart-header"><span class="chart-title">Arquivos lidos nesta vers&atilde;o</span></div>'+
         '<div class="fontes-list">'+arqs.map(a=>'<code>'+esc(a)+'</code>').join('<br>')+'</div>'+
         aviso('O snapshot do export PDF (15/06/2026) s&oacute; aparece quando uma tabela do Supabase n&atilde;o responde.'), 'chart-card')+
@@ -2368,8 +2368,15 @@ RENDER.projecao = function(){
   const somaReal = (m, a, b) => { let t=0; for(let s=a;s<=b;s++) t += (m[s]&&m[s].cxReal)||0; return t; };
   // Realizado no ano: todo volume confirmado ate a semana anterior a atual (inclui semanas parciais)
   let uYtd = 0; SEMANAS.forEach(s => { if(s<semHoje && atual[s] && atual[s].cxReal>0) uYtd = s; });
-  const ytd = somaReal(atual,1,uYtd), ytdAnt = somaReal(passado,1,uYtd);
+  const ytd = somaReal(atual,1,uYtd);
+  // Mesma base nos dois anos: no ano passado contam so as linhas (origem, variedade,
+  // semana) ja confirmadas neste. Em 2026 a SAAGA nao confirmou Marrocos,
+  // Quenia e Tanzania nem a Espanha da S15 em diante: comparar com 2025 inteiro mostrava queda que nao houve.
+  const chaveSaaga = r => r.origem+'|'+r.variedade+'|'+r.semana;
+  const confirmadas = new Set(rows.filter(r=>r.ano===ano && r.real && r.cx!=null && r.semana<=uYtd).map(chaveSaaga));
+  const ytdAnt = rows.filter(r=>r.ano===ant && r.cx!=null && confirmadas.has(chaveSaaga(r))).reduce((t,r)=>t+r.cx,0);
   const ytdEst = somaReal(atual,1,uReal);
+  const fimProx = Math.min(52, semHoje+3), nProx = fimProx-semHoje+1;
   const prox = soma(atual,semHoje,semHoje+3), proxAnt = soma(passado,semHoje,semHoje+3);
   const ano26 = soma(atual,1,52), ano25 = soma(passado,1,52);
   const estYtd = somaEst(atual,1,uReal);
@@ -2416,8 +2423,8 @@ RENDER.projecao = function(){
       'Chegadas semanais de abacate por origem, projetadas e confirmadas. A cada edi&ccedil;&atilde;o semanal da SAAGA, a proje&ccedil;&atilde;o vira realizado.')+
     '<div class="filter-bar chip-row" id="chips-proj">'+chips+'</div>'+
     '<div class="kpi-grid">'+
-      kpi('Pr&oacute;ximas 4 semanas', cxTx(prox), 'mil cx &middot; S'+semHoje+' a S'+Math.min(52,semHoje+3)+' de '+ano, trendTag(d(prox,proxAnt)))+
-      kpi('Realizado no ano', cxTx(ytd), 'mil cx &middot; S1 a S'+uYtd+' &middot; vs '+ant, trendTag(d(ytd,ytdAnt)))+
+      kpi(nProx>1 ? 'Pr&oacute;ximas '+nProx+' semanas' : 'Semana atual', cxTx(prox), 'mil cx &middot; S'+semHoje+(nProx>1 ? ' a S'+fimProx : '')+' de '+ano, trendTag(d(prox,proxAnt)))+
+      kpi('Realizado no ano', cxTx(ytd), 'mil cx confirmadas &middot; S1 a S'+uYtd+' &middot; vs as mesmas origens e semanas de '+ant, trendTag(d(ytd,ytdAnt)))+
       kpi('Projetado no ano', cxTx(ano26), 'mil cx &middot; '+ano+' fechado, vs '+nf(ano25,0)+' em '+ant, trendTag(d(ano26,ano25)))+
       kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas', estYtd?trendTag(d(ytdEst,estReal)):null)+
       kpi('Edi&ccedil;&atilde;o SAAGA', 'S'+(S.meta.edicao_semana||'?'), 'atualizada em '+dtBR(S.meta.atualizado_em))+

@@ -138,5 +138,5 @@ FROM brasil_precos;
 --   esperado:  2024 S1  ->  6.5400
 --              2024 S46 -> 23.3300
 --              2024 S49 -> 18.5700
---              2025 S15 -> 21.6400
+--              2025 S15 ->  5.4742 (07/04/2025 fora: ver import_historico_brasil.py)
 --              2026 S6  -> 12.5100

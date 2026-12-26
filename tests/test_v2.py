@@ -32,6 +32,47 @@ class Semana(unittest.TestCase):
         self.assertEqual(cirad.semana_por_maioria(47, 12, "Report Week 12-2030.pdf"), 47)
 
 
+    def test_ano_do_selo_e_nao_o_da_tabela(self):
+        # sem ano no selo, vale o do nome; o "2029/Av27-28" é da tabela
+        p1 = "REPORT WEEK\n10\nfruit@x.fr\nWeek 10 Week 09 2029/Av27-28\nmore than in 2029"
+        self.assertEqual(cirad.semana_ano(p1, "Report Week 10-2030.pdf", "x"), (10, 2030))
+        p1 = "REPORT WEEK\n10\nfruit@x.fr\n2030\nWeek 10 Week 09 2029/Av27-28"
+        self.assertEqual(cirad.semana_ano(p1, "Report Week 10-2030.pdf", "x"), (10, 2030))
+
+    def test_semana_solta_no_texto_nao_mexe_no_eixo(self):
+        eixo = [{"s": w, "x": 70 + 45 * i, "y": 750} for i, w in enumerate((9, 10, 11, 12, 13))]
+        self.assertEqual(cirad._linha_do_eixo(eixo + [{"s": 11, "x": 160, "y": 400}]), eixo)
+        self.assertEqual(cirad._linha_do_eixo([]), [])
+
+    def test_caixa_de_referencia_que_ficou_para_tras(self):
+        serie = {17: 9.0, 18: 8.0, 19: 7.0}
+        self.assertTrue(cirad.referencia_atrasada(serie, 19, [18], "Report Week 19-2030.pdf"))
+        # selo errado (17) e arquivo certo (18): quem manda é o gráfico
+        self.assertFalse(cirad.referencia_atrasada({17: 9.0, 18: 8.0}, 17, [18], "Avocado 18-30.pdf"))
+
+
+class BarraCopiada(unittest.TestCase):
+    @staticmethod
+    def barra(ed, sem, preco):
+        return {"grade": "Hass 18", "relatorio_ano": 2030, "relatorio_semana": ed,
+                "ano": 2030, "semana": sem, "preco_eur": preco}
+
+    def test_barra_que_segue_a_semana_corrente_sai(self):
+        l = [self.barra(23, 23, 8.6), self.barra(24, 23, 7.9), self.barra(24, 24, 7.9),
+             self.barra(25, 23, 8.2), self.barra(25, 24, 8.2), self.barra(25, 25, 8.2)]
+        fica = {(r["relatorio_semana"], r["semana"]) for r in cirad.tira_barras_copiadas(l)}
+        self.assertEqual(fica, {(23, 23), (24, 24), (25, 25)})
+
+    def test_revisao_confirmada_depois_fica(self):
+        l = [self.barra(2, 2, 9.5), self.barra(3, 2, 10.5), self.barra(3, 3, 10.5),
+             self.barra(4, 2, 10.5), self.barra(4, 3, 10.5), self.barra(4, 4, 10.0)]
+        self.assertEqual(len(cirad.tira_barras_copiadas(l)), len(l))
+
+    def test_mercado_parado_fica(self):
+        l = [self.barra(10, 10, 9.0), self.barra(11, 10, 9.0), self.barra(11, 11, 9.0)]
+        self.assertEqual(len(cirad.tira_barras_copiadas(l)), 3)
+
+
 class CaixaRepetida(unittest.TestCase):
     def test_tira_copia_e_guarda_original(self):
         l = [caixa(10, 9.0, .5, 3.0), caixa(12, 9.0, .5, 3.0)]

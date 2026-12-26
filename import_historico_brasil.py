@@ -40,10 +40,13 @@ FONTE    = "Brasil_historico.xlsx"
 # Se alguma não fechar, a planilha mudou ou está sendo lida errado.
 ANCORAS = [
     ("2024-11-10", 23.33, "pico de 2024, S46 no relatório"),
-    ("2025-04-07", 21.64, "pico de 2025, S15"),
     ("2024-12-05", 18.57, "S49/2024"),
     ("2024-12-10", 16.81, "S50/2024"),
 ]
+
+# Dias que a planilha traz errado e que não podem voltar numa recarga.
+# 07/04/2025 = R$ 21,64, com R$ 4,77 na véspera e R$ 5,47 no dia seguinte.
+FORA = {"2025-04-07"}
 
 
 def weeknum_excel(d: pd.Timestamp) -> int:
@@ -145,6 +148,7 @@ def main() -> int:
         print("  Âncoras não fecharam. Abortando para não gravar dado errado.")
         return 1
 
+    df = df[~df["dt"].dt.strftime("%Y-%m-%d").isin(FORA)]
     registros = [
         {"data": r.dt.strftime("%Y-%m-%d"), "mercado": MERCADO, "produto": PRODUTO,
          "unidade": "kg", "preco_kg": round(float(r.Preco_Medio_Diario), 4), "fonte": FONTE}
@@ -173,7 +177,7 @@ def main() -> int:
     print("\n  Confira no SQL Editor:")
     print("    SELECT ano, semana, preco_max FROM v_brasil_precos_semanal")
     print("     WHERE (ano, semana) IN ((2024,1),(2024,46),(2024,49),(2025,15)) ORDER BY ano, semana;")
-    print("    esperado: 6.54 | 23.33 | 18.57 | 21.64")
+    print("    esperado: 6.54 | 23.33 | 18.57 | 5.47")
     return 0
 
 

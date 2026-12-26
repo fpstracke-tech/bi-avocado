@@ -595,6 +595,7 @@ const ANO_COR = {'2021':'#9B59B6','2022':'#1ABC9C','2023':'#3498DB','2024':'#F0C
 
 const HAS_CHART = (typeof Chart !== 'undefined');
 if(HAS_CHART){
+  Chart.defaults.locale = 'pt-BR';
   Chart.defaults.color = '#ADADAD';
   Chart.defaults.borderColor = 'rgba(255,255,255,.06)';
   Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
@@ -654,7 +655,9 @@ const kpi   = (label, val, unit, trend, vcls) => card(
   '<div class="kpi-value'+(vcls?' '+vcls:'')+'">'+val+'</div>'+
   (unit?'<div class="kpi-unit">'+unit+'</div>':'')+
   (trend?trend:''));
+const zero1 = d => Math.abs(d)*100 < .05;   // na tela sairia 0,0%
 const trendTag = d => (d==null||isNaN(d)) ? '' :
+  zero1(d) ? '<span class="kpi-trend">0,0%</span>' :
   '<span class="kpi-trend '+(d>=0?'up':'down')+'">'+(d>=0?'&uarr;':'&darr;')+' '+nf(Math.abs(d)*100,1)+'%</span>';
 const chartCard = (titulo, canvasId, filtros, nota, wrapCls) => card(
   '<div class="chart-header"><span class="chart-title">'+titulo+'</span>'+(filtros?'<div class="filter-bar">'+filtros+'</div>':'')+'</div>'+
@@ -1327,7 +1330,7 @@ function corpoPreco(key){
     options:{layout:{padding:{top:18}},
       plugins:{legend:{display:false}, barLabels:{prefix:m.moeda+' ', dec:2, destaque:u4.valores.length-1},
                tooltip:{callbacks:{label:c=>m.moeda+' '+nf(c.parsed.y)}}},
-      scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>m.moeda+' '+v}}}}});
+      scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>m.moeda+' '+ni(v)}}}}});
 
   const semanas = Array.from({length:53},(_,i)=>i+1);
   const proj = projecaoDe(key);
@@ -1343,7 +1346,7 @@ function corpoPreco(key){
     options:{interaction:{mode:'index',intersect:false},
       plugins:{legend:{display:false}, tooltip:{callbacks:{title:c=>'Semana '+c[0].label, label:c=>c.dataset.label+': '+m.moeda+' '+nf(c.parsed.y)}}},
       scales:{x:{grid:NOGRID, title:{display:true,text:'Semanas',color:'#909090',font:{size:10}}, ticks:{maxTicksLimit:27}},
-              y:{grid:GRID, ticks:{callback:v=>m.moeda+' '+v}}}}});
+              y:{grid:GRID, ticks:{callback:v=>m.moeda+' '+ni(v)}}}}});
 }
 
 function tblSerie(o, anos, m, proj){
@@ -1477,7 +1480,7 @@ function chartEuropaLive(){
     options:{layout:{padding:{top:18}},
       plugins:{legend:{display:false}, barLabels:{prefix:EU_TXT+' ', dec:2, destaque:u4.length-1},
                tooltip:{callbacks:{label:c=>EU_TXT+' '+nf(c.parsed.y)}}},
-      scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>EU_TXT+' '+v}}}}});
+      scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>EU_TXT+' '+ni(v)}}}}});
 
   const semanas = Array.from({length:53},(_,i)=>i+1);
   const anosVis = sel ? [sel] : anos;
@@ -1494,7 +1497,7 @@ function chartEuropaLive(){
                tooltip:{callbacks:{title:c=>'Semana '+c[0].label,
                                    label:c=>c.dataset.label+': '+EU_TXT+' '+nf(c.parsed.y)}}},
       scales:{x:{grid:NOGRID, title:{display:true,text:'Semanas',color:'#909090',font:{size:10}}, ticks:{maxTicksLimit:27}},
-              y:{grid:GRID, ticks:{callback:v=>EU_TXT+' '+v}}}}});
+              y:{grid:GRID, ticks:{callback:v=>EU_TXT+' '+ni(v)}}}}});
 }
 
 function chartEuropa(){
@@ -1662,11 +1665,19 @@ function climaDe(pais, snap){
   return {chuva: snap?snap.chuva7d:null, clima: snap?snap.clima:null};
 }
 
+/* a busca semanal devolve a mesma materia varias vezes: fica so a coleta mais
+   recente de cada endereco (o banco guarda todas) */
+function semRepetir(linhas){
+  const vistos = new Set();
+  return (linhas||[]).slice().sort((a,b)=>String(b.data).localeCompare(String(a.data)))
+    .filter(l => { const k = l.fonte || l.texto; if(vistos.has(k)) return false; vistos.add(k); return true; });
+}
+
 function blocoNL(pais){
   const k = pais.toLowerCase().replace(/ô/g,'o').replace(/[^a-z]/g,'');
   const vivo = DATA.news[k], snap = SNAP.newsletters[pais];
   if(vivo) return {origem:'coletor', dataRef:vivo.cambio.data, cambio:vivo.cambio,
-    tabelas:[{titulo:'Vis&atilde;o geral',linhas:vivo.geral||[]},{titulo:'Regula&ccedil;&atilde;o',linhas:vivo.regulacao||[]},{titulo:'Log&iacute;stica',linhas:vivo.logistica||[]}],
+    tabelas:[{titulo:'Vis&atilde;o geral',linhas:semRepetir(vivo.geral)},{titulo:'Regula&ccedil;&atilde;o',linhas:semRepetir(vivo.regulacao)},{titulo:'Log&iacute;stica',linhas:semRepetir(vivo.logistica)}],
     chuva: climaDe(pais, snap).chuva, clima: climaDe(pais, snap).clima};
   return {origem:'pbi', dataRef:SNAP.meta.exportado_em, cambio:snap.cambio,
     tabelas:(snap.tabelas||[]).map(t=>({titulo:esc(t.titulo),linhas:t.linhas})),
@@ -2015,6 +2026,7 @@ function panoSemanal(){
 const MES_CURTO = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const panoMes = r => MES_CURTO[r.mes-1]+'/'+String(r.ano).slice(2);
 const panoDelta = d => d==null ? '<span style="color:var(--text-3)">&ndash;</span>'
+  : zero1(d) ? '<span>0,0%</span>'
   : '<span class="'+(d>=0?'pano-up':'pano-down')+'">'+(d>=0?'+':'')+nf(d*100,1)+'%</span>';
 
 function panoFobSeries(){
@@ -2097,7 +2109,7 @@ RENDER.panorama = function(){
     pageHeader('Mercados &middot; Vis&atilde;o r&aacute;pida', 'Panorama Mundial',
       'Pre&ccedil;o de todos os mercados em US$/kg, na semana mais recente de cada fonte, e pre&ccedil;o de exporta&ccedil;&atilde;o FOB/FOT mensal.')+subPano('panorama')+
     '<div class="kpi-grid">'+
-      ord.map(x=>kpi(x.label, 'US$ '+nf(x.usd,2), 'por kg &middot; S'+x.ult.semana+'/'+x.ult.ano+'<br>'+PANO_ESTAGIO[x.estagio], x.d1==null ? null : '<span class="kpi-trend '+(x.d1>=0?'up':'down')+'">'+(x.d1>=0?'&uarr; ':'&darr; ')+nf(Math.abs(x.d1)*100,1)+'% na semana</span>', 'kpi-value-sm')).join('')+
+      ord.map(x=>kpi(x.label, 'US$ '+nf(x.usd,2), 'por kg &middot; S'+x.ult.semana+'/'+x.ult.ano+'<br>'+PANO_ESTAGIO[x.estagio], x.d1==null ? null : zero1(x.d1) ? '<span class="kpi-trend">0,0% na semana</span>' : '<span class="kpi-trend '+(x.d1>=0?'up':'down')+'">'+(x.d1>=0?'&uarr; ':'&darr; ')+nf(Math.abs(x.d1)*100,1)+'% na semana</span>', 'kpi-value-sm')).join('')+
     '</div>'+
     '<div class="region-title">Pre&ccedil;o semanal de mercado</div>'+
     '<div>'+
@@ -2125,7 +2137,7 @@ RENDER.panorama = function(){
        backgroundColor:'rgba(255,255,255,.28)', borderRadius:6, maxBarThickness:30}]},
     options:{indexAxis:'x', plugins:{legend:{display:true, position:'bottom'}, barLabels:{prefix:'', dec:2},
       tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
-      layout:{padding:{top:18}}, scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>'US$ '+v}}}}});
+      layout:{padding:{top:18}}, scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>'US$ '+ni(v)}}}}});
 
   chartImport();
   ligaAtacado();
@@ -2146,7 +2158,7 @@ RENDER.panorama = function(){
           borderWidth:i<2?2.5:1.8, borderDash:i===1?[5,4]:[], pointRadius:2.5, tension:.3, spanGaps:false};
       })},
       options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
-        scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>'US$ '+v}}}}});
+        scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>'US$ '+ni(v)}}}}});
   }
 };
 
@@ -2169,13 +2181,13 @@ RENDER.share = function(){
     tbl += '<tr><td class="col-pais"><span class="pais-rank">'+(idx+1)+'</span>'+esc(p.pais)+'</td>';
     S.meses.forEach((m,i)=>{ const c = cel(p.por_mes,m), z = i%2?' col-zebra':'';
       tbl += '<td class="col-mes'+z+'">'+(c.containers!=null?ni(c.containers):'<span class="col-mes-vazio">—</span>')+'</td>';
-      tbl += '<td class="col-mes'+z+(m%3===0?' col-tri':'')+'">'+(c.pct!=null?nf(c.pct,2):'<span class="col-mes-vazio">—</span>')+'</td>'; });
-    tbl += '<td class="col-total">'+ni(p.total.containers)+'</td><td class="col-total">'+nf(p.total.pct,2)+'</td></tr>';
+      tbl += '<td class="col-mes'+z+(m%3===0?' col-tri':'')+'">'+(c.pct!=null?nf(c.pct*100,1):'<span class="col-mes-vazio">—</span>')+'</td>'; });
+    tbl += '<td class="col-total">'+ni(p.total.containers)+'</td><td class="col-total">'+nf(p.total.pct*100,1)+'</td></tr>';
   });
   tbl += '</tbody><tfoot><tr><td class="col-pais">Total</td>';
   S.meses.forEach((m,i)=>{ const c = cel(tg.por_mes,m), z = i%2?' col-zebra':'';
-    tbl += '<td class="col-mes'+z+'">'+ni(c.containers)+'</td><td class="col-mes'+z+(m%3===0?' col-tri':'')+'">'+nf(c.pct,2)+'</td>'; });
-  tbl += '<td class="col-total">'+ni(tg.total.containers)+'</td><td class="col-total">'+nf(tg.total.pct,2)+'</td></tr></tfoot></table>';
+    tbl += '<td class="col-mes'+z+'">'+ni(c.containers)+'</td><td class="col-mes'+z+(m%3===0?' col-tri':'')+'">'+nf(c.pct*100,1)+'</td>'; });
+  tbl += '<td class="col-total">'+ni(tg.total.containers)+'</td><td class="col-total">'+nf(tg.total.pct*100,1)+'</td></tr></tfoot></table>';
 
   $('page-share').innerHTML =
     pageHeader('Log&iacute;stica &middot; Comexstat', 'Share Brasil',
@@ -2191,7 +2203,8 @@ RENDER.share = function(){
       chartCard('Share por destino', 'chartShareDest', '<span class="badge">acumulado</span>')+
     '</div>'+
     card('<div class="chart-header"><span class="chart-title">Containers e % por pa&iacute;s de destino &times; m&ecirc;s</span></div>'+
-      '<div class="table-wrap">'+tbl+'</div>', 'chart-card')+
+      '<div class="table-wrap">'+tbl+'</div>'+
+      '<div class="chart-note">% = parte do pa&iacute;s no total do m&ecirc;s. Cada n&uacute;mero &eacute; o peso dividido por 23.760 kg e arredondado para cima, ent&atilde;o a soma dos meses ou dos pa&iacute;ses passa do total.</div>', 'chart-card')+
     '<div class="two-col">'+
       card('<div class="chart-header"><span class="chart-title">% m&ecirc;s anterior</span>'+(S.vivo&&S.ant?'<span class="badge">'+MESA[S.ult]+' vs '+MESA[S.ant]+'</span>':'')+'</div>'+
         '<div class="table-wrap"><table class="table-compacta"><thead><tr><th>Pa&iacute;s</th><th style="text-align:right">% m&ecirc;s anterior</th></tr></thead><tbody>'+
@@ -2246,7 +2259,10 @@ const ST = {validado:['ntag val','Validado'], ok:['ntag','Fonte no projeto'], pa
 RENDER.fontes = function(){
   const va = DEPARA.filter(r=>r[4]==='validado').length;
   const ok = DEPARA.filter(r=>r[4]==='ok').length, pa = DEPARA.filter(r=>r[4]==='parcial').length, fa = DEPARA.filter(r=>r[4]==='falta').length;
-  const arqs = Array.from(new Set([].concat.apply([], Object.keys(DATA.meta.fontes).map(k=>DATA.meta.fontes[k])))).sort();
+  const arqs = ['Preco_historico.xlsx (Chile, 2023 a 2025)', 'Consolidado_forecast.xlsx (Argentina, 2024 e 2025; Uruguai, 2023 e 2024)',
+    'janela_avocado_ordenada_producao_ordempais.csv (Janela Global)'];
+  const sg = DATA.saaga && DATA.saaga.meta && DATA.saaga.meta.arquivo;
+  if(sg) arqs.push(sg+' (SAAGA, Projeção Europa)');
 
   $('page-fontes').innerHTML =
     pageHeader('Sistema &middot; Rastreabilidade', 'Fontes &amp; Lacunas',
@@ -2260,17 +2276,17 @@ RENDER.fontes = function(){
     card('<div class="chart-header"><span class="chart-title">Fonte de cada bloco</span></div>'+
       '<div class="table-wrap"><table><thead><tr><th>P&aacute;gina / visual</th><th>Tabela no Power BI</th><th>Campos</th><th>Fonte no projeto</th><th>Status</th></tr></thead><tbody>'+
       DEPARA.map(r=>'<tr><td style="color:var(--text);font-weight:500">'+r[0]+'</td><td><code style="font-size:.68rem;color:var(--green)">'+r[1]+'</code></td>'+
-        '<td class="txt" style="min-width:12rem">'+r[2]+'</td><td class="txt" style="min-width:16rem">'+r[3]+'</td>'+
+        '<td class="txt" style="min-width:9rem">'+r[2]+'</td><td class="txt" style="min-width:16rem">'+r[3]+'</td>'+
         '<td><span class="'+ST[r[4]][0]+'">'+ST[r[4]][1]+'</span></td></tr>').join('')+
       '</tbody></table></div>', 'chart-card')+
     '<div class="two-col">'+
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximos passos sugeridos</span></div>'+
-        '<div class="cirad-sec"><h4>1. Coletores</h4><ul>'+
-        '<li>Clima, Comexstat, not&iacute;cias e c&acirc;mbio passaram a ter coletor autom&aacute;tico (out/2026).</li></ul></div>'+
-        '<div class="cirad-sec"><h4>2. Janela de produ&ccedil;&atilde;o</h4><ul>'+
-        '<li>Acrescentar Chile e EUA (Canad&aacute;) ao CSV da janela de produ&ccedil;&atilde;o.</li>'+
+        '<div class="cirad-sec"><ul>'+
+        '<li>Logcomex: um export de amostra para montar a p&aacute;gina.</li>'+
+        '<li>Janela Global: incluir Chile e EUA.</li>'+
+        '<li>Resumo CIRAD: textos das semanas que faltam em 2026.</li>'+
         '</ul></div>', 'chart-card')+
-      card('<div class="chart-header"><span class="chart-title">Arquivos lidos nesta vers&atilde;o</span></div>'+
+      card('<div class="chart-header"><span class="chart-title">Planilhas que ainda entram no painel</span></div>'+
         '<div class="fontes-list">'+arqs.map(a=>'<code>'+esc(a)+'</code>').join('<br>')+'</div>'+
         aviso('O snapshot do export PDF (15/06/2026) s&oacute; aparece quando uma tabela do Supabase n&atilde;o responde.'), 'chart-card')+
     '</div>';
@@ -2412,7 +2428,7 @@ RENDER.projecao = function(){
   rows.filter(r=>r.ano===ano && r.semana<=uReal && r.real).forEach(r => {
     const e = estO[r.origem] = estO[r.origem] || {real:0, est:0, temEst:false};
     e.real += r.cx||0; if(r.est!=null){ e.est += r.est; e.temEst = true; } });
-  const tabEst = '<table class="pano-tab"><thead><tr><th>Origem</th><th style="text-align:right">Estimativa inicial</th>'+
+  const tabEst = '<table class="pano-tab"><thead><tr><th>Origem</th><th style="text-align:right">Estimativa</th>'+
     '<th style="text-align:right">Realizado</th><th style="text-align:right">Desvio</th></tr></thead><tbody>'+
     Object.entries(estO).filter(([,e])=>e.temEst && (e.real>0||e.est>0)).sort((a,b)=>b[1].real-a[1].real).map(([o,e]) =>
       '<tr><td style="color:var(--text);font-weight:600"><span class="dot-or" style="background:'+corOrigem(o)+'"></span>'+esc(o)+'</td>'+

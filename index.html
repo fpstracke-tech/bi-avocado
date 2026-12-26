@@ -1559,7 +1559,7 @@ RENDER.resumo = function(){
   $('page-resumo').innerHTML =
     pageHeader('Mercados &middot; Boletim CIRAD / Tropisens', 'Resumo Executivo',
       'Leitura da semana para o produtor brasileiro. O texto &eacute; redigido a partir do '+
-      'boletim, e os pre&ccedil;os citados vêm do banco do projeto &mdash; os mesmos da aba Pre&ccedil;os.') +
+      'boletim, e os pre&ccedil;os citados vêm do banco do projeto &mdash; os mesmos da p&aacute;gina Panorama.') +
     '<div class="kpi-grid">'+
       kpi('Semana do resumo', 'S'+c.semana+'/'+c.ano,
           meta.relatorio_semana == null
@@ -1569,7 +1569,7 @@ RENDER.resumo = function(){
                 : 'edi&ccedil;&atilde;o da mesma semana'))+
       kpi('Refer&ecirc;ncia Hass 18',
           ponto ? '&euro;&nbsp;'+nf(ponto.valor) : '&mdash;',
-          ponto ? '&euro;/caixa 4kg &middot; da aba Pre&ccedil;os' : 'sem pre&ccedil;o desta semana no banco',
+          ponto ? '&euro;/caixa 4kg &middot; o mesmo do Panorama' : 'sem pre&ccedil;o desta semana no banco',
           (ref && ref.semana === c.semana && ref.anterior && ref.anterior.valor)
             ? trendTag((ref.valor - ref.anterior.valor)/ref.anterior.valor) : '')+
       kpi('vs. m&eacute;dia 2 safras',
@@ -1613,7 +1613,7 @@ RENDER.resumo = function(){
             'Ver a aba <b>Pre&ccedil;os &rarr; Europa</b>.</div>')+
         '<div class="chart-note"><b>Fonte dos n&uacute;meros:</b> <code>europa_cirad_precos</code> e '+
         '<code>europa_cirad_calibre</code>, boletim CIRAD / FruiTrop. '+
-        'S&atilde;o os mesmos valores da aba Pre&ccedil;os &mdash; por constru&ccedil;&atilde;o, n&atilde;o por coincidência.</div>')+
+        'S&atilde;o os mesmos valores da p&aacute;gina Panorama.</div>')+
       card('<div class="chart-header"><span class="chart-title">Como este texto foi feito</span></div>'+
         selo+
         '<div class="chart-note">'+
@@ -2081,7 +2081,7 @@ RENDER.panorama = function(){
   const nota = card('<div class="chart-header"><span class="chart-title">Como ler este panorama</span></div><div class="pano-nota">'+
     '<h4>Pre&ccedil;o semanal</h4><ul>'+
     '<li><b>Mesma moeda e mesma unidade.</b> Todos os pre&ccedil;os aparecem em d&oacute;lar por quilo. Brasil e Europa s&atilde;o convertidos pela cota&ccedil;&atilde;o mais recente do BI'+(fxTx?': '+fxTx:'')+'. Chile, Argentina e Uruguai j&aacute; s&atilde;o gravados em US$/kg com o c&acirc;mbio do dia de cada boletim.</li>'+
-    '<li><b>Crit&eacute;rio do pre&ccedil;o.</b> Nos mercados de atacado vale o pre&ccedil;o m&aacute;ximo da semana, o mesmo da aba Pre&ccedil;os e do relat&oacute;rio Power BI. Na Europa vale o pre&ccedil;o de refer&ecirc;ncia CIRAD do Hass calibre 18, cotado por caixa de 4 kg e dividido por 4.</li>'+
+    '<li><b>Crit&eacute;rio do pre&ccedil;o.</b> Nos mercados de atacado vale o pre&ccedil;o m&aacute;ximo da semana, o mesmo da vis&atilde;o Pre&ccedil;os por mercado e do relat&oacute;rio Power BI. Na Europa vale o pre&ccedil;o de refer&ecirc;ncia CIRAD do Hass calibre 18, cotado por caixa de 4 kg e dividido por 4.</li>'+
     '<li><b>Varia&ccedil;&otilde;es.</b> O &Delta; de 1 e 4 semanas &eacute; calculado na moeda em que cada s&eacute;rie &eacute; publicada (real no Brasil, euro na Europa, d&oacute;lar nos demais). Assim a varia&ccedil;&atilde;o mostra o movimento do mercado, sem misturar o efeito do c&acirc;mbio.</li>'+
     '<li><b>Est&aacute;gio da cadeia.</b> <i>Atacado interno</i> &eacute; o pre&ccedil;o de venda dentro do pa&iacute;s, j&aacute; com frete interno, margens e impostos locais. N&atilde;o &eacute; pre&ccedil;o de exporta&ccedil;&atilde;o. <i>Importa&ccedil;&atilde;o</i> &eacute; o pre&ccedil;o do produto j&aacute; no mercado europeu, desembara&ccedil;ado, na venda do importador. Compare mercados do mesmo est&aacute;gio; entre est&aacute;gios diferentes a dist&acirc;ncia inclui log&iacute;stica e margens.</li>'+
     '<li><b>Por que o semanal n&atilde;o est&aacute; em FOB.</b> As fontes semanais dispon&iacute;veis s&atilde;o de atacado e de importa&ccedil;&atilde;o. Convert&ecirc;-las em FOB exigiria estimar frete, margem e embalagem de cada mercado, e o n&uacute;mero pareceria preciso sem ser. Por isso o FOB aparece separado, sempre com dado oficial de exporta&ccedil;&atilde;o.</li>'+

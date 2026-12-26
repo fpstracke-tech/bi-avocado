@@ -34,7 +34,7 @@ jobs:
   brasil:
     name: Preços Brasil (Notícias Agrícolas → Supabase)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       issues: write
       contents: read

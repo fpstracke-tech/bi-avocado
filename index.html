@@ -2796,7 +2796,7 @@ function chartConta(){
       {label:'Faixa', data:F.map(r=>r.b), borderWidth:0, pointRadius:0, backgroundColor:'rgba(141,198,63,.14)', fill:'+1', tension:.25},
       {label:'min', data:F.map(r=>r.a), borderWidth:0, pointRadius:0, tension:.25},
       {label:'Esperado', data:F.map(r=>+r.p.toFixed(2)), borderColor:'#8DC63F', backgroundColor:'#8DC63F', borderWidth:2.6, pointRadius:0, tension:.25}]
-      .concat(aR ? [{label:'Real '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:ANO_COR[aR], backgroundColor:ANO_COR[aR], borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
+      .concat(aR ? [{label:'Real '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:'#E8E8E8', backgroundColor:'#E8E8E8', borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom', labels:{filter:i=>i.text!=='min'}},
       tooltip:{filter:i=>i.dataset.label!=='min' && i.dataset.label!=='Faixa', callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
       scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'US$ '+nf(v,1)}}}}});

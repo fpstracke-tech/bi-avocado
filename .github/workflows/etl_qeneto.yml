@@ -54,7 +54,7 @@ jobs:
         run: |
           args=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
-          python etl_qeneto.py $args
+          python espia.py; python etl_qeneto.py $args
 
       - name: Abrir issue em caso de falha
         if: failure() && !inputs.dry_run

@@ -140,9 +140,22 @@ class Qeneto(unittest.TestCase):
 
     def test_ano_repetido_em_dois_arquivos_nao_soma(self):
         import pandas as pd
-        novo = pd.DataFrame({"ano": [2, 3], "kg": [5, 5]})
-        velho = pd.DataFrame({"ano": [1, 2], "kg": [9, 9]})
+        novo = pd.DataFrame({"ano": [2, 3], "semana": [1, 1], "kg": [5, 5]})
+        velho = pd.DataFrame({"ano": [1, 2], "semana": [1, 1], "kg": [9, 9]})
         self.assertEqual(qen.junta([novo, velho]).kg.sum(), 19)
+
+    def test_recorte_de_um_mes_nao_toma_o_lugar_do_ano(self):
+        import pandas as pd
+        mes = pd.DataFrame({"ano": [2, 2], "semana": [22, 23], "kg": [1, 1]})
+        ano = pd.DataFrame({"ano": [2] * 40, "semana": range(1, 41), "kg": [9] * 40})
+        self.assertEqual(qen.junta([mes, ano]).kg.sum(), 360)
+
+    def test_relatorio_de_todos_os_produtos_so_fica_palta_hass(self):
+        cab = ["AÑO", "SEMANA", "PRODUCTO", "VARIEDAD", "PESO NETO", "FOB TOTAL", "EMBARCADOR", "PAIS DESTINO"]
+        d = qen.filtra([["", "titulo"], cab, [2026, 30, "PALTA FRESCO", "HASS", 60, 90, "x", "CHILE"],
+                        [2026, 30, "PALTA FRESCO ORGANICO", "HASS", 40, 60, "x", "CHILE"], [2026, 30, "PALTA CONGELADO", "HASS", 1, 3, "x", "CHILE"],
+                        [2026, 30, "MANGO", "KENT", 1, 1, "x", "CHILE"], [2026, 30, "PALTA FRESCO", "FUERTE", 1, 1, "x", "CHILE"]], "t")
+        self.assertEqual((len(d), d.fob.sum(), list(d.columns)), (2, 150, list(qen.COLUNAS.values())))
 
 
 class Atacado(unittest.TestCase):
@@ -171,6 +184,17 @@ class AtacadoEUA(unittest.TestCase):
     def test_meio_da_faixa(self):
         l = eua.linhas([self.base, dict(self.base, organic="Yes"), dict(self.base, item_size="70s")], "x")
         self.assertEqual([(x["data"], x["origem"], x["calibre"], x["preco"]) for x in l], [("2026-12-18", "México", "48", 43.0)])
+
+    def test_linha_com_ressalva_fica_fora_e_correcao_vale(self):
+        b = dict(self.base, appearance="N/A", published_date="12/18/2026 12:00:00")
+        l = eua.linhas([b, dict(b, appearance="Fine Appearance", mostly_low_price="50", mostly_high_price="52"),
+                        dict(b, quality="Fair Quality", mostly_low_price="20", mostly_high_price="22"),
+                        dict(b, published_date="12/18/2026 15:00:00", mostly_low_price="41", mostly_high_price="43")], "x")
+        self.assertEqual([x["preco"] for x in l], [42.0])
+
+    def test_mostly_com_um_valor_so(self):
+        l = eua.linhas([dict(self.base, low_price="38", high_price="42", mostly_low_price="40", mostly_high_price=None)], "x")
+        self.assertEqual(l[0]["preco"], 40.0)
 
     def test_campo_com_outro_nome_para(self):
         with self.assertRaises(RuntimeError):

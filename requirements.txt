@@ -1,6 +1,7 @@
 requests
 pandas
 openpyxl
+python-calamine
 beautifulsoup4
 lxml
 xlrd

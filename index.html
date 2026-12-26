@@ -493,6 +493,7 @@
   .sema { display: flex; gap: 1.2rem; align-items: flex-start; }
   .sema-luz { display: flex; flex-direction: column; gap: .4rem; padding: .55rem; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid var(--border); flex-shrink: 0; }
   .sema-luz i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.08); display: block; }
+  .two-col > *, .tres-col > *, .col-2 > *, .col-2-1 > *, .col-1-2 > * { min-width: 0; }  /* o grafico encolhe ao virar o celular */
   .sema-txt { font-size: .84rem; line-height: 1.6; color: var(--text-2); min-width: 0; }
   .sema-txt p { margin: .35rem 0 0; } .sema-com { color: var(--text); font-weight: 600; }
   .btn-boletim { display: inline-flex; align-items: center; gap: .35rem; color: var(--green); font-weight: 600; text-decoration: none; font-size: .76rem; }
@@ -1558,7 +1559,7 @@ RENDER.resumo = function(){
   $('page-resumo').innerHTML =
     pageHeader('Mercados &middot; Boletim CIRAD / Tropisens', 'Resumo Executivo',
       'Leitura da semana para o produtor brasileiro. O texto &eacute; redigido a partir do '+
-      'boletim, e os pre&ccedil;os citados vêm do banco do projeto &mdash; os mesmos da aba Pre&ccedil;os.') +
+      'boletim, e os pre&ccedil;os citados vêm do banco do projeto &mdash; os mesmos da p&aacute;gina Panorama.') +
     '<div class="kpi-grid">'+
       kpi('Semana do resumo', 'S'+c.semana+'/'+c.ano,
           meta.relatorio_semana == null
@@ -1568,7 +1569,7 @@ RENDER.resumo = function(){
                 : 'edi&ccedil;&atilde;o da mesma semana'))+
       kpi('Refer&ecirc;ncia Hass 18',
           ponto ? '&euro;&nbsp;'+nf(ponto.valor) : '&mdash;',
-          ponto ? '&euro;/caixa 4kg &middot; da aba Pre&ccedil;os' : 'sem pre&ccedil;o desta semana no banco',
+          ponto ? '&euro;/caixa 4kg &middot; o mesmo do Panorama' : 'sem pre&ccedil;o desta semana no banco',
           (ref && ref.semana === c.semana && ref.anterior && ref.anterior.valor)
             ? trendTag((ref.valor - ref.anterior.valor)/ref.anterior.valor) : '')+
       kpi('vs. m&eacute;dia 2 safras',
@@ -1612,7 +1613,7 @@ RENDER.resumo = function(){
             'Ver a aba <b>Pre&ccedil;os &rarr; Europa</b>.</div>')+
         '<div class="chart-note"><b>Fonte dos n&uacute;meros:</b> <code>europa_cirad_precos</code> e '+
         '<code>europa_cirad_calibre</code>, boletim CIRAD / FruiTrop. '+
-        'S&atilde;o os mesmos valores da aba Pre&ccedil;os &mdash; por constru&ccedil;&atilde;o, n&atilde;o por coincidência.</div>')+
+        'S&atilde;o os mesmos valores da p&aacute;gina Panorama.</div>')+
       card('<div class="chart-header"><span class="chart-title">Como este texto foi feito</span></div>'+
         selo+
         '<div class="chart-note">'+
@@ -2080,7 +2081,7 @@ RENDER.panorama = function(){
   const nota = card('<div class="chart-header"><span class="chart-title">Como ler este panorama</span></div><div class="pano-nota">'+
     '<h4>Pre&ccedil;o semanal</h4><ul>'+
     '<li><b>Mesma moeda e mesma unidade.</b> Todos os pre&ccedil;os aparecem em d&oacute;lar por quilo. Brasil e Europa s&atilde;o convertidos pela cota&ccedil;&atilde;o mais recente do BI'+(fxTx?': '+fxTx:'')+'. Chile, Argentina e Uruguai j&aacute; s&atilde;o gravados em US$/kg com o c&acirc;mbio do dia de cada boletim.</li>'+
-    '<li><b>Crit&eacute;rio do pre&ccedil;o.</b> Nos mercados de atacado vale o pre&ccedil;o m&aacute;ximo da semana, o mesmo da aba Pre&ccedil;os e do relat&oacute;rio Power BI. Na Europa vale o pre&ccedil;o de refer&ecirc;ncia CIRAD do Hass calibre 18, cotado por caixa de 4 kg e dividido por 4.</li>'+
+    '<li><b>Crit&eacute;rio do pre&ccedil;o.</b> Nos mercados de atacado vale o pre&ccedil;o m&aacute;ximo da semana, o mesmo da vis&atilde;o Pre&ccedil;os por mercado e do relat&oacute;rio Power BI. Na Europa vale o pre&ccedil;o de refer&ecirc;ncia CIRAD do Hass calibre 18, cotado por caixa de 4 kg e dividido por 4.</li>'+
     '<li><b>Varia&ccedil;&otilde;es.</b> O &Delta; de 1 e 4 semanas &eacute; calculado na moeda em que cada s&eacute;rie &eacute; publicada (real no Brasil, euro na Europa, d&oacute;lar nos demais). Assim a varia&ccedil;&atilde;o mostra o movimento do mercado, sem misturar o efeito do c&acirc;mbio.</li>'+
     '<li><b>Est&aacute;gio da cadeia.</b> <i>Atacado interno</i> &eacute; o pre&ccedil;o de venda dentro do pa&iacute;s, j&aacute; com frete interno, margens e impostos locais. N&atilde;o &eacute; pre&ccedil;o de exporta&ccedil;&atilde;o. <i>Importa&ccedil;&atilde;o</i> &eacute; o pre&ccedil;o do produto j&aacute; no mercado europeu, desembara&ccedil;ado, na venda do importador. Compare mercados do mesmo est&aacute;gio; entre est&aacute;gios diferentes a dist&acirc;ncia inclui log&iacute;stica e margens.</li>'+
     '<li><b>Por que o semanal n&atilde;o est&aacute; em FOB.</b> As fontes semanais dispon&iacute;veis s&atilde;o de atacado e de importa&ccedil;&atilde;o. Convert&ecirc;-las em FOB exigiria estimar frete, margem e embalagem de cada mercado, e o n&uacute;mero pareceria preciso sem ser. Por isso o FOB aparece separado, sempre com dado oficial de exporta&ccedil;&atilde;o.</li>'+
@@ -2231,9 +2232,9 @@ const DEPARA = [
   ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Faltam S37 a S40, S43, S44, S46 e S48 de 2026.','parcial'],
   ['Proje&ccedil;&atilde;o Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],
   ['Panorama, pre&ccedil;o de exporta&ccedil;&atilde;o e importa&ccedil;&atilde;o','&mdash; (novo na V2)','US$/kg por pa&iacute;s e m&ecirc;s','fob_mensal no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_destinos.py</code> (bases oficiais de com&eacute;rcio exterior)','ok'],
-  ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA; espera a chave gratuita)','parcial'],
-  ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Espera o acesso da coleta.','parcial'],
-  ['Conta Preditiva e pre&ccedil;o do Peru','&mdash; (novo na V2)','Pre&ccedil;o por mercado e semana','conta_preditiva e peru_fob_semanal no Supabase &mdash; <code>etl_qeneto.py</code> (Qeneto). Base at&eacute; 2025; falta a de 2026.','parcial'],
+  ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA)','ok'],
+  ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Total do ano e semanas a partir da S37/2026; a safra 2027 entra semana a semana.','parcial'],
+  ['Conta Preditiva e pre&ccedil;o do Peru','&mdash; (novo na V2)','Pre&ccedil;o por mercado e semana','conta_preditiva e peru_fob_semanal no Supabase &mdash; <code>etl_qeneto.py</code> (Qeneto). Reino Unido, Chile, Argentina e Uruguai desde 2021; os demais mercados desde 2025. S&oacute; palta Hass fresca, por mar.','ok'],
   ['Logcomex','&mdash; (novo na V2)','Exportador, cliente, modal','Export mensal do Logcomex. Falta a amostra para fixar o layout.','falta'],
   ['Janela Global','janela_avocado_ordenada_produca + DimMes','Pa&iacute;s, MesNome, Soma de N&iacute;velProdu&ccedil;&atilde;o','janela_avocado_ordenada_producao_ordempais.csv (13 de 15 pa&iacute;ses)','parcial'],
   ['Share Brasil','Comexstat','Pa&iacute;s, M&ecirc;s, Containers, %','comexstat no Supabase &mdash; <code>etl_comexstat.py</code> (API MDIC, NCM 0804.40.00), mesma conta de containers do DAX','validado'],
@@ -2468,16 +2469,18 @@ RENDER.projecao = function(){
 };
 
 /* ══ V2 (safra 2027) ═════════════════════════════════════════
-   Dados de assinatura (CIRAD, Aschenberger, Qeneto) ficam em tabelas SEM
-   leitura publica. Enquanto a TFruits nao libera, a leitura volta 401 e o
-   bloco diz isso na tela, em vez de sumir. Ver supabase_schema_v8*.sql. */
+   Dados de assinatura (CIRAD, Aschenberger, Qeneto) nao vao no embutido: ate a
+   leitura do banco voltar, o bloco diz que esta carregando, em vez de sumir.
+   Quem pode ler esta em supabase_schema_v8*.sql. */
 const PASTA_CIRAD = 'https://tfruitscombr.sharepoint.com/sites/TFruits/TFruitsPowerBI/BI%20Avocado/CIRAD/';
+const CARREGANDO = 'Lendo do banco. Se este aviso n&atilde;o sair em alguns segundos, o banco n&atilde;o respondeu: recarregue a p&aacute;gina.';
 const naoLiberado = (titulo, txt, selo) => card('<div class="chart-header"><span class="chart-title">'+titulo+
-  '</span><span class="ntag orange">'+(selo||'aguardando libera&ccedil;&atilde;o')+'</span></div><div class="pano-nota"><p>'+txt+'</p></div>', 'chart-card');
+  '</span><span class="ntag orange">'+(selo||'carregando')+'</span></div><div class="pano-nota"><p>'+txt+'</p></div>', 'chart-card');
 const chipsDe = (id, itens, ativo) => '<div class="filter-bar chip-row" id="'+id+'">'+itens.map(([k,l]) =>
   '<button type="button" class="filter-chip'+(k===ativo?' active':'')+'" data-k="'+esc(k)+'">'+l+'</button>').join('')+'</div>';
 const ouveChips = (id, fn) => { const el = $(id); if(el) el.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-k]'); if(b) fn(b.dataset.k); }); };
+  const b = ev.target.closest('[data-k]'); if(!b) return;
+  el.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active', x===b)); fn(b.dataset.k); }); };
 
 async function carregaBoletim(){
   const l = await sbFetch('cirad_boletim', {select:'ano,semana,semaforo,semaforo_texto,abertura,previsao,arquivo', order:'ano.desc,semana.desc'});
@@ -2535,7 +2538,7 @@ const GRADES_COMP = ['Hass 18','Green 18','Hass 12/14','Hass 16/18/20','Hass 22/
 function blocoSemaforo(){
   const b = (DATA.boletim||[])[0], arq = b ? b.arquivo : ((SNAP.cirad||{}).meta||{}).arquivo;
   if(!b) return naoLiberado('Sem&aacute;foro dos estoques e abertura do boletim',
-    'A leitura j&aacute; est&aacute; pronta. O texto &eacute; do boletim da CIRAD, que &eacute; de assinatura, e entra quando a TFruits liberar a publica&ccedil;&atilde;o no painel.')+
+    CARREGANDO)+
     (arq ? '<div style="margin:-.4rem 0 1rem">'+linkBoletim(arq)+'</div>' : '');
   const s = SEMAFORO[b.semaforo];
   const luz = k => '<i style="'+(b.semaforo===k?'background:'+SEMAFORO[k][0]+';box-shadow:0 0 14px '+SEMAFORO[k][0]:'')+'"></i>';
@@ -2550,7 +2553,7 @@ function blocoSemaforo(){
 function blocoPrevisao(){
   const b = (DATA.boletim||[]).find(x => x.previsao);
   if(!b) return DATA.boletim ? card(vazio('Nenhuma edi&ccedil;&atilde;o recente trouxe a tabela de previs&atilde;o.'),'chart-card')
-    : naoLiberado('Previs&atilde;o da CIRAD: volume e pre&ccedil;o', 'Tend&ecirc;ncia de oferta na Europa e de pre&ccedil;o de importa&ccedil;&atilde;o (FOT), Green e Hass. Entra junto com o sem&aacute;foro.');
+    : naoLiberado('Previs&atilde;o da CIRAD: volume e pre&ccedil;o', CARREGANDO);
   const novo = DATA.boletim[0], velha = b.semana!==novo.semana || b.ano!==novo.ano;
   const tab = (t, o) => card('<div class="chart-header"><span class="chart-title">'+t+'</span><span class="badge">edi&ccedil;&atilde;o S'+b.semana+'/'+b.ano+'</span></div>'+
     '<div class="table-wrap"><table class="pano-tab"><thead><tr><th></th><th>Tend&ecirc;ncia</th><th>Observa&ccedil;&atilde;o do boletim</th></tr></thead><tbody>'+
@@ -2673,7 +2676,7 @@ const ATA = [
      'Caixa de 16 ou de 20 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 4 kg. Semana sem ponto &eacute; origem sem cota&ccedil;&atilde;o. '+
      'Alemanha, Espanha e Reino Unido n&atilde;o t&ecirc;m cota&ccedil;&atilde;o semanal de atacado com uso liberado: para eles vale o pre&ccedil;o mensal acima. Fonte: FranceAgriMer, RNM, via Cotavista.'},
   {id:'ny', m:'Nova York', t:'Atacado semanal nos Estados Unidos (Nova York)', s:'US$', cx:'caixa de 11,3 kg', cal:['48','60'],
-   nota:'Meio da faixa em que saiu a maioria das vendas do atacadista, fruta convencional. Caixa de 48 ou de 60 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 25 libras. Fonte: USDA Market News.'}
+   nota:'Meio da faixa em que saiu a maioria das vendas do atacadista, fruta convencional de qualidade normal; lotes selecionados, mais caros, e com defeito ficam de fora. Caixa de 48 ou de 60 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 25 libras. Fonte: USDA Market News.'}
 ];
 const ataCal = {ru:'16', ny:'48'};
 function ataSeries(M){
@@ -2715,7 +2718,7 @@ let ctFluxo = 'Embarcado', ctDest = 'Europa (total)';
 function blocoContainers(){
   const C = DATA.containers;
   if(!C) return naoLiberado('Volume semanal do Brasil em containers (Aschenberger)',
-    'Coleta pronta, no formato do BI Lim&atilde;o: containers de 40 p&eacute;s por semana, embarcado e chegada, para Europa, Reino Unido e Canad&aacute;. Entra na primeira coleta, que espera o acesso ao Aschenberger.', 'aguardando dados');
+    CARREGANDO);
   const L = C.l.filter(r=>r.categoria==='Hass' && r.flow===ctFluxo && r.to_zone===ctDest);
   const T = {}; C.t.filter(r=>r.categoria==='Hass' && r.flow===ctFluxo && r.to_zone===ctDest && r.total_containers!=null).forEach(r=>T[r.year]=+r.total_containers);
   const anos = Array.from(new Set(L.map(r=>+r.year).concat(Object.keys(T).map(Number)))).sort((a,b)=>b-a);
@@ -2744,10 +2747,10 @@ function chartContainers(){
 
 /* ── Preco do Peru (Qeneto) ─────────────────────────────────── */
 let peMk = 'Reino Unido';
-function peruMercados(){ const kg={}; (DATA.peru||[]).forEach(r=>kg[r.mercado]=(kg[r.mercado]||0)+r.kg); return Object.keys(kg).sort((a,b)=>kg[b]-kg[a]); }
+function peruMercados(){ const kg={}; (DATA.peru||[]).forEach(r=>kg[r.mercado]=(kg[r.mercado]||0)+r.kg); return Object.keys(kg).filter(k=>DATA.peru.filter(r=>r.mercado===k).length>=15).sort((a,b)=>kg[b]-kg[a]); }
 function blocoPeru(){
   if(!DATA.peru) return naoLiberado('Pre&ccedil;o do Hass do Peru por mercado (Qeneto)',
-    'Pre&ccedil;o FOB m&eacute;dio por semana de embarque, j&aacute; calculado para Reino Unido, Chile, Argentina e Uruguai. Entra na primeira coleta, que espera a base do Qeneto de 2026.', 'aguardando dados');
+    CARREGANDO);
   const M = peruMercados(); if(!M.includes(peMk)) peMk = M[0];
   const L = DATA.peru.filter(r=>r.mercado===peMk), anos = Array.from(new Set(L.map(r=>r.ano))).sort((a,b)=>b-a);
   const an = a => { const x=L.filter(r=>r.ano===a), kg=x.reduce((t,r)=>t+r.kg,0); return {kg, p:kg?x.reduce((t,r)=>t+r.p*r.kg,0)/kg:null, n:x.length}; };
@@ -2756,7 +2759,7 @@ function blocoPeru(){
     (velho ? aviso('A base no SharePoint vai at&eacute; a <b>semana '+u.semana+'/'+u.ano+'</b>. Para atualizar, basta salvar l&aacute; o relat&oacute;rio novo do Qeneto.') : '')+
     '<div class="kpi-grid">'+anos.slice(0,4).map((a,i,arr)=>{ const x=an(a), y=arr[i+1]?an(arr[i+1]):null; return kpi('M&eacute;dia '+a, 'US$ '+nf(x.p,2),
       'FOB por kg &middot; '+nf(x.kg/1000,0)+' t', trendTag(y&&y.p?(x.p-y.p)/y.p:null)); }).join('')+'</div>'+
-    chartCard('FOB m&eacute;dio por semana de embarque, '+esc(peMk)+' (US$/kg)', 'chartPe', null, 'M&eacute;dia ponderada pelo peso; semana com um embarque s&oacute; fica fora do gr&aacute;fico. Fonte: Qeneto, embarques de Hass do Peru.', 'tall');
+    chartCard('FOB m&eacute;dio por semana de embarque, '+esc(peMk)+' (US$/kg)', 'chartPe', null, 'M&eacute;dia ponderada pelo peso; semana com um embarque s&oacute; fica fora do gr&aacute;fico. S&oacute; Hass fresco, por mar. Fonte: Qeneto, embarques do Peru.', 'tall');
 }
 function chartPeru(){
   if(!DATA.peru) return; const L = DATA.peru.filter(r=>r.mercado===peMk && r.n>=2), anos = Array.from(new Set(L.map(r=>r.ano))).sort();
@@ -2774,7 +2777,7 @@ function contaRecorte(){
 }
 function blocoConta(){
   if(!DATA.conta) return naoLiberado('Conta preditiva por mercado (base Qeneto)',
-    'A conta da planilha de gest&atilde;o foi refeita com as mesmas vari&aacute;veis e testada contra safras passadas. Entra junto com o pre&ccedil;o do Peru, na primeira coleta da base do Qeneto.', 'aguardando dados');
+    CARREGANDO);
   const M = Array.from(new Set(DATA.conta.map(r=>r.mercado))).sort(); if(!M.includes(ctMk)) ctMk = M.includes('Reino Unido') ? 'Reino Unido' : M[0];
   const F = contaRecorte(), f0 = F[0], pico = F.reduce((a,b)=>b.p>a.p?b:a), vale = F.reduce((a,b)=>b.p<a.p?b:a);
   return '<div class="region-title">Pre&ccedil;o esperado do Hass do Peru, por mercado</div>'+chipsDe('chips-conta', M.map(k=>[k,esc(k)]), ctMk)+
@@ -2793,7 +2796,7 @@ function chartConta(){
       {label:'Faixa', data:F.map(r=>r.b), borderWidth:0, pointRadius:0, backgroundColor:'rgba(141,198,63,.14)', fill:'+1', tension:.25},
       {label:'min', data:F.map(r=>r.a), borderWidth:0, pointRadius:0, tension:.25},
       {label:'Esperado', data:F.map(r=>+r.p.toFixed(2)), borderColor:'#8DC63F', backgroundColor:'#8DC63F', borderWidth:2.6, pointRadius:0, tension:.25}]
-      .concat(aR ? [{label:'Real '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:ANO_COR[aR], backgroundColor:ANO_COR[aR], borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
+      .concat(aR ? [{label:'Real '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:'#E8E8E8', backgroundColor:'#E8E8E8', borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom', labels:{filter:i=>i.text!=='min'}},
       tooltip:{filter:i=>i.dataset.label!=='min' && i.dataset.label!=='Faixa', callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
       scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'US$ '+nf(v,1)}}}}});

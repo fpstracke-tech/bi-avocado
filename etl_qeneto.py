@@ -38,7 +38,8 @@ Uso:
     python etl_qeneto.py --dry-run
 
 Ambiente: SUPABASE_URL, SUPABASE_KEY, M365_TENANT_ID, M365_CLIENT_ID,
-M365_CLIENT_SECRET, M365_SITE e M365_PASTA_QENETO (biblioteca:/caminho).
+M365_CLIENT_SECRET, M365_SITE. Lê a pasta "Info Peru Qeneto"; M365_PASTA_QENETO
+(biblioteca:/caminho) só se for preciso fixar outra.
 """
 from __future__ import annotations
 
@@ -52,20 +53,62 @@ import pandas as pd
 
 COLUNAS = {"AÑO": "ano", "SEMANA": "semana", "PESO NETO": "kg", "FOB TOTAL": "fob",
            "VARIEDAD": "variedade", "PAIS DESTINO": "pais"}
+PRODUTO = "PALTA FRESCO"                # fresca, orgânica junto; a congelada custa quase o dobro
 MERCADOS = {"UNITED KINGDOM": "Reino Unido", "CHILE": "Chile", "ARGENTINA": "Argentina",
             "URUGUAY": "Uruguai", "NETHERLANDS": "Holanda", "HOLLAND": "Holanda",
             "SPAIN": "Espanha", "FRANCE": "França", "GERMANY": "Alemanha",
-            "ITALY": "Itália", "POLAND": "Polônia", "BRAZIL": "Brasil"}
+            "ITALY": "Itália", "POLAND": "Polônia", "BRAZIL": "Brasil",
+            "UNITED STATES": "Estados Unidos"}
 
 FOB_KG_MIN, FOB_KG_MAX = 0.30, 8.0      # por embarque; fora disso é erro de registro
 KG_SEMANA = 20000                       # menos de um container não forma preço
+PASTA_NOME = "Info Peru Qeneto"         # a pasta do SharePoint onde a base é salva
 SEMANAS_MIN = 100                       # duas safras cheias, para ter o que testar
 
 
 # ── LEITURA ───────────────────────────────────────────────────────────────
 
+def _numeros(d: pd.DataFrame, nome: str) -> pd.DataFrame:
+    for c in ("ano", "semana", "kg", "fob"):
+        d[c] = pd.to_numeric(d[c], errors="coerce")
+    d = d.dropna(subset=["ano", "semana"])
+    print(f"  {nome}: {len(d):,} embarques, {int(d.ano.min())} a {int(d.ano.max())}")
+    return d
+
+
+def filtra(linhas, nome: str) -> pd.DataFrame | None:
+    """O relatório do ano traz todos os produtos e passa de 400 mil linhas: lê uma por
+    vez e guarda só as seis colunas da palta Hass fresca."""
+    pos, prod, fica = None, None, []
+    for i, l in enumerate(linhas):
+        if pos is None:
+            topo = [str(c).strip() for c in l]
+            if set(COLUNAS) <= set(topo):
+                pos = [topo.index(c) for c in COLUNAS]
+                prod = topo.index("PRODUCTO") if "PRODUCTO" in topo else None
+            elif i > 15:
+                return None
+        elif "HASS" in str(l[pos[4]]).upper() and (
+                prod is None or str(l[prod]).strip().upper().startswith(PRODUTO)):
+            fica.append([l[p] for p in pos])
+    return _numeros(pd.DataFrame(fica, columns=list(COLUNAS.values())), nome) if fica else None
+
+
+def le_xlsb(fonte, nome: str) -> pd.DataFrame | None:
+    from python_calamine import CalamineWorkbook
+    livro = CalamineWorkbook.from_object(fonte)
+    for aba in livro.sheet_names:
+        d = filtra(livro.get_sheet_by_name(aba).iter_rows(), nome)
+        if d is not None:
+            return d
+    print(f"  {nome}: nenhuma aba com a base de embarques")
+    return None
+
+
 def le_planilha(fonte, nome: str) -> pd.DataFrame | None:
     """A aba que tem a coluna AÑO, onde quer que o cabeçalho esteja."""
+    if nome.lower().endswith(".xlsb"):
+        return le_xlsb(fonte, nome)
     for aba, bruto in pd.read_excel(fonte, sheet_name=None, header=None, dtype=object).items():
         topo = bruto.head(15)
         ix = [i for i, l in topo.iterrows()
@@ -79,45 +122,74 @@ def le_planilha(fonte, nome: str) -> pd.DataFrame | None:
             print(f"  {nome}: aba '{aba}' sem {falta}, pulada")
             continue
         d = d[list(COLUNAS)].rename(columns=COLUNAS)     # aqui os nomes de empresa ficam para trás
-        for c in ("ano", "semana", "kg", "fob"):
-            d[c] = pd.to_numeric(d[c], errors="coerce")
-        d = d.dropna(subset=["ano", "semana"])
-        print(f"  {nome}: {len(d):,} embarques, {int(d.ano.min())} a {int(d.ano.max())}")
-        return d
+        return _numeros(d, nome)
     print(f"  {nome}: nenhuma aba com a base de embarques")
     return None
+
+
+def _pastas(fb, site: str, h: dict) -> list[tuple[str, str]]:
+    """[(drive, id da pasta)]. Sem M365_PASTA_QENETO, acha pelo nome em todas as bibliotecas."""
+    fixa = fb._env("M365_PASTA_QENETO")["M365_PASTA_QENETO"]
+    q = fb.requests.utils.quote
+    if fixa:
+        drive, caminho = fb._drive_e_pasta(site, fixa, h)
+        return [(drive, fb._req("GET", f"{fb.GRAPH}/drives/{drive}/root:/{q(caminho)}", headers=h).json()["id"])]
+    # O app só tem acesso a este site e não pode usar a busca do Graph: desce as pastas,
+    # abrindo as do primeiro nível, as numeradas do segundo e, daí em diante, as de avocado.
+    achadas = []
+    for d in fb._req("GET", f"{fb.GRAPH}/sites/{site}/drives?$select=id", headers=h).json().get("value", []):
+        fila = [("root", 0)]
+        while fila:
+            item, nivel = fila.pop()
+            url = f"{fb.GRAPH}/drives/{d['id']}/" + ("root" if nivel == 0 else f"items/{item}")
+            url += "/children?$select=id,name,folder&$top=200"
+            while url:
+                j = fb._req("GET", url, headers=h).json()
+                for f in (x for x in j.get("value", []) if (x.get("folder") or {}).get("childCount")):
+                    nome = f["name"].lower()
+                    if PASTA_NOME.lower() in nome:
+                        achadas.append((d["id"], f["id"]))
+                    elif nivel == 0 or "avocado" in nome or (nivel == 1 and nome[:1].isdigit()):
+                        if nivel < 5:
+                            fila.append((f["id"], nivel + 1))
+                url = j.get("@odata.nextLink")
+    return achadas
 
 
 def do_sharepoint() -> list[tuple[str, object]]:
     """[(nome, BytesIO)] das planilhas da pasta, da mais nova para a mais velha."""
     import fonte_boletins as fb
-    cfg = fb._env("M365_TENANT_ID", "M365_CLIENT_ID", "M365_CLIENT_SECRET", "M365_SITE",
-                  "M365_PASTA_QENETO")
+    cfg = fb._env("M365_TENANT_ID", "M365_CLIENT_ID", "M365_CLIENT_SECRET", "M365_SITE")
     falta = [k for k, v in cfg.items() if not v]
     if falta:
         print(f"::notice::Qeneto não coletado, falta configurar: {', '.join(falta)}")
         return []
     h = {"Authorization": f"Bearer {fb._token(cfg)}"}
     site = fb._req("GET", f"{fb.GRAPH}/sites/{cfg['M365_SITE']}", headers=h).json()["id"]
-    drive, caminho = fb._drive_e_pasta(site, cfg["M365_PASTA_QENETO"], h)
-    itens = fb._req("GET", f"{fb.GRAPH}/drives/{drive}/root:/{fb.requests.utils.quote(caminho)}"
-                           ":/children?$select=id,name,lastModifiedDateTime,file&$top=200",
-                    headers=h).json().get("value", [])
-    xls = sorted((i for i in itens if "file" in i and i["name"].lower().endswith(".xlsx")),
-                 key=lambda i: i["lastModifiedDateTime"], reverse=True)
-    print(f"  SharePoint: {len(xls)} planilha(s) em {cfg['M365_PASTA_QENETO']}")
+    pastas = _pastas(fb, site, h)
+    xls = []
+    for drive, pasta in pastas:
+        itens = fb._req("GET", f"{fb.GRAPH}/drives/{drive}/items/{pasta}/children"
+                               "?$select=id,name,lastModifiedDateTime,file&$top=200",
+                        headers=h).json().get("value", [])
+        xls += [(i, drive) for i in itens if "file" in i and i["name"].lower().endswith((".xlsx", ".xlsb"))]
+    xls.sort(key=lambda x: x[0]["lastModifiedDateTime"], reverse=True)
+    print(f"  SharePoint: {len(xls)} planilha(s) em {len(pastas)} pasta(s) '{PASTA_NOME}'")
+    if not pastas:
+        print("::warning::pasta do Qeneto não encontrada no site")
     return [(i["name"], io.BytesIO(fb._req(
         "GET", f"{fb.GRAPH}/drives/{drive}/items/{i['id']}/content", headers=h,
-        timeout=300).content)) for i in xls]
+        timeout=300).content)) for i, drive in xls]
 
 
 def junta(bases: list[pd.DataFrame]) -> pd.DataFrame:
-    """Cada ano vem de UM arquivo só, o mais novo que o tem: somar dois duplicaria."""
-    vistos, partes = set(), []
-    for d in bases:
-        novos = d[~d.ano.isin(vistos)]
-        partes.append(novos)
-        vistos |= set(novos.ano.unique())
+    """Cada ano vem de UM arquivo só, porque somar dois duplicaria: o que tem mais
+    semanas daquele ano e, no empate, o mais novo (a lista vem do mais novo ao mais
+    velho). Assim um recorte de um mês não toma o lugar do ano inteiro."""
+    partes = []
+    for ano in sorted({a for d in bases for a in d.ano.unique()}):
+        d = max(bases, key=lambda b: b[b.ano == ano].semana.nunique())
+        partes.append(d[d.ano == ano])
     return pd.concat(partes, ignore_index=True)
 
 
@@ -265,6 +337,9 @@ def main() -> int:
             print(f"  ERRO {tab}: {r['errors'][:2]}")
         else:
             print(f"  OK {tab}: {r['inserted']} registros")
+            # a conta e os preços são refeitos inteiros: linha que sobrou da rodada passada sai
+            anos = {"ano": f"in.({','.join(str(int(a)) for a in sorted(s.ano.unique()))})"}
+            falhou |= not supabase_upsert.apaga_antes(tab, agora, anos if tab == "peru_fob_semanal" else {})
     return 1 if falhou else 0
 
 

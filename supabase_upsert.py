@@ -350,6 +350,17 @@ def delete_old(table: str, column: str, keep_latest_n_days: int = 30):
     return r.status_code
 
 
+def apaga_antes(table: str, quando: str, filtros: dict | None = None) -> bool:
+    """Tira as linhas que a rodada de agora não regravou (extracted_at anterior a ela)."""
+    r = requests.delete(f"{SUPABASE_URL}/rest/v1/{table}", timeout=60,
+                        headers={**_base_headers("return=minimal,count=exact")},
+                        params={"extracted_at": f"lt.{quando}", **(filtros or {})})
+    n = (r.headers.get("content-range") or "/?").split("/")[-1]
+    print(f"  {table}: {n} linha(s) da rodada anterior retirada(s)" if r.ok
+          else f"  ERRO ao limpar {table}: HTTP {r.status_code} {r.text[:200]}")
+    return r.ok
+
+
 # ── TESTE RÁPIDO ───────────────────────────────────────────────────────────────
 if __name__ == "__main__":
     if not SUPABASE_URL:

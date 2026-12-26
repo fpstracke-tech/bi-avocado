@@ -68,8 +68,11 @@ def linhas(brutas: list[dict], agora: str) -> list[dict]:
         ori = ORIGENS.get(str(r["origin"]).strip().lower())
         if not cal or not ori or not re.search(r"2[ -]layer", str(r["package"]).lower()):
             continue
-        a = numero(r.get("mostly_low_price")) or numero(r["low_price"])
-        b = numero(r.get("mostly_high_price")) or numero(r["high_price"])
+        a, b = numero(r.get("mostly_low_price")), numero(r.get("mostly_high_price"))
+        if a is None:                                    # "mostly 40" vem só no campo de baixo
+            a, b = numero(r["low_price"]), numero(r["high_price"])
+        elif b is None:
+            b = a
         if a is None or b is None or not USD_MIN <= a <= b <= USD_MAX:
             continue
         dia = datetime.strptime(str(r["report_date"])[:10], "%m/%d/%Y").date().isoformat()

@@ -66,8 +66,46 @@ SEMANAS_MIN = 100                       # duas safras cheias, para ter o que tes
 
 # ── LEITURA ───────────────────────────────────────────────────────────────
 
+def _numeros(d: pd.DataFrame, nome: str) -> pd.DataFrame:
+    for c in ("ano", "semana", "kg", "fob"):
+        d[c] = pd.to_numeric(d[c], errors="coerce")
+    d = d.dropna(subset=["ano", "semana"])
+    print(f"  {nome}: {len(d):,} embarques, {int(d.ano.min())} a {int(d.ano.max())}")
+    return d
+
+
+def filtra(linhas, nome: str) -> pd.DataFrame | None:
+    """O relatório do ano traz todos os produtos e passa de 400 mil linhas: lê uma por
+    vez e guarda só as seis colunas da palta Hass."""
+    pos, prod, fica = None, None, []
+    for i, l in enumerate(linhas):
+        if pos is None:
+            topo = [str(c).strip() for c in l]
+            if set(COLUNAS) <= set(topo):
+                pos = [topo.index(c) for c in COLUNAS]
+                prod = topo.index("PRODUCTO") if "PRODUCTO" in topo else None
+            elif i > 15:
+                return None
+        elif "HASS" in str(l[pos[4]]).upper() and (prod is None or "PALTA" in str(l[prod]).upper()):
+            fica.append([l[p] for p in pos])
+    return _numeros(pd.DataFrame(fica, columns=list(COLUNAS.values())), nome) if fica else None
+
+
+def le_xlsb(fonte, nome: str) -> pd.DataFrame | None:
+    from python_calamine import CalamineWorkbook
+    livro = CalamineWorkbook.from_object(fonte)
+    for aba in livro.sheet_names:
+        d = filtra(livro.get_sheet_by_name(aba).iter_rows(), nome)
+        if d is not None:
+            return d
+    print(f"  {nome}: nenhuma aba com a base de embarques")
+    return None
+
+
 def le_planilha(fonte, nome: str) -> pd.DataFrame | None:
     """A aba que tem a coluna AÑO, onde quer que o cabeçalho esteja."""
+    if nome.lower().endswith(".xlsb"):
+        return le_xlsb(fonte, nome)
     for aba, bruto in pd.read_excel(fonte, sheet_name=None, header=None, dtype=object).items():
         topo = bruto.head(15)
         ix = [i for i, l in topo.iterrows()
@@ -81,11 +119,7 @@ def le_planilha(fonte, nome: str) -> pd.DataFrame | None:
             print(f"  {nome}: aba '{aba}' sem {falta}, pulada")
             continue
         d = d[list(COLUNAS)].rename(columns=COLUNAS)     # aqui os nomes de empresa ficam para trás
-        for c in ("ano", "semana", "kg", "fob"):
-            d[c] = pd.to_numeric(d[c], errors="coerce")
-        d = d.dropna(subset=["ano", "semana"])
-        print(f"  {nome}: {len(d):,} embarques, {int(d.ano.min())} a {int(d.ano.max())}")
-        return d
+        return _numeros(d, nome)
     print(f"  {nome}: nenhuma aba com a base de embarques")
     return None
 
@@ -135,7 +169,7 @@ def do_sharepoint() -> list[tuple[str, object]]:
         itens = fb._req("GET", f"{fb.GRAPH}/drives/{drive}/items/{pasta}/children"
                                "?$select=id,name,lastModifiedDateTime,file&$top=200",
                         headers=h).json().get("value", [])
-        xls += [(i, drive) for i in itens if "file" in i and i["name"].lower().endswith(".xlsx")]
+        xls += [(i, drive) for i in itens if "file" in i and i["name"].lower().endswith((".xlsx", ".xlsb"))]
     xls.sort(key=lambda x: x[0]["lastModifiedDateTime"], reverse=True)
     print(f"  SharePoint: {len(xls)} planilha(s) em {len(pastas)} pasta(s) '{PASTA_NOME}'")
     if not pastas:
@@ -146,12 +180,13 @@ def do_sharepoint() -> list[tuple[str, object]]:
 
 
 def junta(bases: list[pd.DataFrame]) -> pd.DataFrame:
-    """Cada ano vem de UM arquivo só, o mais novo que o tem: somar dois duplicaria."""
-    vistos, partes = set(), []
-    for d in bases:
-        novos = d[~d.ano.isin(vistos)]
-        partes.append(novos)
-        vistos |= set(novos.ano.unique())
+    """Cada ano vem de UM arquivo só, porque somar dois duplicaria: o que tem mais
+    semanas daquele ano e, no empate, o mais novo (a lista vem do mais novo ao mais
+    velho). Assim um recorte de um mês não toma o lugar do ano inteiro."""
+    partes = []
+    for ano in sorted({a for d in bases for a in d.ano.unique()}):
+        d = max(bases, key=lambda b: b[b.ano == ano].semana.nunique())
+        partes.append(d[d.ano == ano])
     return pd.concat(partes, ignore_index=True)
 
 

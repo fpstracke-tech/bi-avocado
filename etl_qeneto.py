@@ -53,10 +53,12 @@ import pandas as pd
 
 COLUNAS = {"AÑO": "ano", "SEMANA": "semana", "PESO NETO": "kg", "FOB TOTAL": "fob",
            "VARIEDAD": "variedade", "PAIS DESTINO": "pais"}
+PRODUTO = "PALTA FRESCO"                # fresca, orgânica junto; a congelada custa quase o dobro
 MERCADOS = {"UNITED KINGDOM": "Reino Unido", "CHILE": "Chile", "ARGENTINA": "Argentina",
             "URUGUAY": "Uruguai", "NETHERLANDS": "Holanda", "HOLLAND": "Holanda",
             "SPAIN": "Espanha", "FRANCE": "França", "GERMANY": "Alemanha",
-            "ITALY": "Itália", "POLAND": "Polônia", "BRAZIL": "Brasil"}
+            "ITALY": "Itália", "POLAND": "Polônia", "BRAZIL": "Brasil",
+            "UNITED STATES": "Estados Unidos"}
 
 FOB_KG_MIN, FOB_KG_MAX = 0.30, 8.0      # por embarque; fora disso é erro de registro
 KG_SEMANA = 20000                       # menos de um container não forma preço
@@ -76,7 +78,7 @@ def _numeros(d: pd.DataFrame, nome: str) -> pd.DataFrame:
 
 def filtra(linhas, nome: str) -> pd.DataFrame | None:
     """O relatório do ano traz todos os produtos e passa de 400 mil linhas: lê uma por
-    vez e guarda só as seis colunas da palta Hass."""
+    vez e guarda só as seis colunas da palta Hass fresca."""
     pos, prod, fica = None, None, []
     for i, l in enumerate(linhas):
         if pos is None:
@@ -86,7 +88,8 @@ def filtra(linhas, nome: str) -> pd.DataFrame | None:
                 prod = topo.index("PRODUCTO") if "PRODUCTO" in topo else None
             elif i > 15:
                 return None
-        elif "HASS" in str(l[pos[4]]).upper() and (prod is None or "PALTA" in str(l[prod]).upper()):
+        elif "HASS" in str(l[pos[4]]).upper() and (
+                prod is None or str(l[prod]).strip().upper().startswith(PRODUTO)):
             fica.append([l[p] for p in pos])
     return _numeros(pd.DataFrame(fica, columns=list(COLUNAS.values())), nome) if fica else None
 
@@ -334,6 +337,9 @@ def main() -> int:
             print(f"  ERRO {tab}: {r['errors'][:2]}")
         else:
             print(f"  OK {tab}: {r['inserted']} registros")
+            # a conta e os preços são refeitos inteiros: linha que sobrou da rodada passada sai
+            anos = {"ano": f"in.({','.join(str(int(a)) for a in sorted(s.ano.unique()))})"}
+            falhou |= not supabase_upsert.apaga_antes(tab, agora, anos if tab == "peru_fob_semanal" else {})
     return 1 if falhou else 0
 
 

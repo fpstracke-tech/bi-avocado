@@ -152,9 +152,10 @@ class Qeneto(unittest.TestCase):
 
     def test_relatorio_de_todos_os_produtos_so_fica_palta_hass(self):
         cab = ["AÑO", "SEMANA", "PRODUCTO", "VARIEDAD", "PESO NETO", "FOB TOTAL", "EMBARCADOR", "PAIS DESTINO"]
-        d = qen.filtra([["", "titulo"], cab, [2026, 30, "PALTA FRESCA", "HASS", 100, 150, "x", "CHILE"],
-                        [2026, 30, "MANGO", "KENT", 1, 1, "x", "CHILE"], [2026, 30, "PALTA FRESCA", "FUERTE", 1, 1, "x", "CHILE"]], "t")
-        self.assertEqual((len(d), d.fob.sum(), list(d.columns)), (1, 150, list(qen.COLUNAS.values())))
+        d = qen.filtra([["", "titulo"], cab, [2026, 30, "PALTA FRESCO", "HASS", 60, 90, "x", "CHILE"],
+                        [2026, 30, "PALTA FRESCO ORGANICO", "HASS", 40, 60, "x", "CHILE"], [2026, 30, "PALTA CONGELADO", "HASS", 1, 3, "x", "CHILE"],
+                        [2026, 30, "MANGO", "KENT", 1, 1, "x", "CHILE"], [2026, 30, "PALTA FRESCO", "FUERTE", 1, 1, "x", "CHILE"]], "t")
+        self.assertEqual((len(d), d.fob.sum(), list(d.columns)), (2, 150, list(qen.COLUNAS.values())))
 
 
 class Atacado(unittest.TestCase):

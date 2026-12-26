@@ -38,7 +38,8 @@ Uso:
     python etl_qeneto.py --dry-run
 
 Ambiente: SUPABASE_URL, SUPABASE_KEY, M365_TENANT_ID, M365_CLIENT_ID,
-M365_CLIENT_SECRET, M365_SITE e M365_PASTA_QENETO (biblioteca:/caminho).
+M365_CLIENT_SECRET, M365_SITE. Lê a pasta "Info Peru Qeneto"; M365_PASTA_QENETO
+(biblioteca:/caminho) só se for preciso fixar outra.
 """
 from __future__ import annotations
 
@@ -59,6 +60,7 @@ MERCADOS = {"UNITED KINGDOM": "Reino Unido", "CHILE": "Chile", "ARGENTINA": "Arg
 
 FOB_KG_MIN, FOB_KG_MAX = 0.30, 8.0      # por embarque; fora disso é erro de registro
 KG_SEMANA = 20000                       # menos de um container não forma preço
+PASTA_NOME = "Info Peru Qeneto"         # a pasta do SharePoint onde a base é salva
 SEMANAS_MIN = 100                       # duas safras cheias, para ter o que testar
 
 
@@ -88,27 +90,46 @@ def le_planilha(fonte, nome: str) -> pd.DataFrame | None:
     return None
 
 
+def _pastas(fb, site: str, h: dict) -> list[tuple[str, str]]:
+    """[(drive, id da pasta)]. Sem M365_PASTA_QENETO, acha pelo nome em todas as bibliotecas."""
+    fixa = fb._env("M365_PASTA_QENETO")["M365_PASTA_QENETO"]
+    q = fb.requests.utils.quote
+    if fixa:
+        drive, caminho = fb._drive_e_pasta(site, fixa, h)
+        return [(drive, fb._req("GET", f"{fb.GRAPH}/drives/{drive}/root:/{q(caminho)}", headers=h).json()["id"])]
+    achadas = []
+    for d in fb._req("GET", f"{fb.GRAPH}/sites/{site}/drives?$select=id", headers=h).json().get("value", []):
+        r = fb._req("GET", f"{fb.GRAPH}/drives/{d['id']}/root/search(q='{q(PASTA_NOME)}')"
+                           "?$select=id,name,folder&$top=200", headers=h).json().get("value", [])
+        achadas += [(d["id"], i["id"]) for i in r
+                    if "folder" in i and PASTA_NOME.lower() in i["name"].lower()]
+    return achadas
+
+
 def do_sharepoint() -> list[tuple[str, object]]:
     """[(nome, BytesIO)] das planilhas da pasta, da mais nova para a mais velha."""
     import fonte_boletins as fb
-    cfg = fb._env("M365_TENANT_ID", "M365_CLIENT_ID", "M365_CLIENT_SECRET", "M365_SITE",
-                  "M365_PASTA_QENETO")
+    cfg = fb._env("M365_TENANT_ID", "M365_CLIENT_ID", "M365_CLIENT_SECRET", "M365_SITE")
     falta = [k for k, v in cfg.items() if not v]
     if falta:
         print(f"::notice::Qeneto não coletado, falta configurar: {', '.join(falta)}")
         return []
     h = {"Authorization": f"Bearer {fb._token(cfg)}"}
     site = fb._req("GET", f"{fb.GRAPH}/sites/{cfg['M365_SITE']}", headers=h).json()["id"]
-    drive, caminho = fb._drive_e_pasta(site, cfg["M365_PASTA_QENETO"], h)
-    itens = fb._req("GET", f"{fb.GRAPH}/drives/{drive}/root:/{fb.requests.utils.quote(caminho)}"
-                           ":/children?$select=id,name,lastModifiedDateTime,file&$top=200",
-                    headers=h).json().get("value", [])
-    xls = sorted((i for i in itens if "file" in i and i["name"].lower().endswith(".xlsx")),
-                 key=lambda i: i["lastModifiedDateTime"], reverse=True)
-    print(f"  SharePoint: {len(xls)} planilha(s) em {cfg['M365_PASTA_QENETO']}")
+    pastas = _pastas(fb, site, h)
+    xls = []
+    for drive, pasta in pastas:
+        itens = fb._req("GET", f"{fb.GRAPH}/drives/{drive}/items/{pasta}/children"
+                               "?$select=id,name,lastModifiedDateTime,file&$top=200",
+                        headers=h).json().get("value", [])
+        xls += [(i, drive) for i in itens if "file" in i and i["name"].lower().endswith(".xlsx")]
+    xls.sort(key=lambda x: x[0]["lastModifiedDateTime"], reverse=True)
+    print(f"  SharePoint: {len(xls)} planilha(s) em {len(pastas)} pasta(s) '{PASTA_NOME}'")
+    if not pastas:
+        print("::warning::pasta do Qeneto não encontrada no site")
     return [(i["name"], io.BytesIO(fb._req(
         "GET", f"{fb.GRAPH}/drives/{drive}/items/{i['id']}/content", headers=h,
-        timeout=300).content)) for i in xls]
+        timeout=300).content)) for i, drive in xls]
 
 
 def junta(bases: list[pd.DataFrame]) -> pd.DataFrame:

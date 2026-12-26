@@ -493,6 +493,7 @@
   .sema { display: flex; gap: 1.2rem; align-items: flex-start; }
   .sema-luz { display: flex; flex-direction: column; gap: .4rem; padding: .55rem; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid var(--border); flex-shrink: 0; }
   .sema-luz i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.08); display: block; }
+  .two-col > *, .tres-col > *, .col-2 > *, .col-2-1 > *, .col-1-2 > * { min-width: 0; }  /* o grafico encolhe ao virar o celular */
   .sema-txt { font-size: .84rem; line-height: 1.6; color: var(--text-2); min-width: 0; }
   .sema-txt p { margin: .35rem 0 0; } .sema-com { color: var(--text); font-weight: 600; }
   .btn-boletim { display: inline-flex; align-items: center; gap: .35rem; color: var(--green); font-weight: 600; text-decoration: none; font-size: .76rem; }
@@ -2477,7 +2478,8 @@ const naoLiberado = (titulo, txt, selo) => card('<div class="chart-header"><span
 const chipsDe = (id, itens, ativo) => '<div class="filter-bar chip-row" id="'+id+'">'+itens.map(([k,l]) =>
   '<button type="button" class="filter-chip'+(k===ativo?' active':'')+'" data-k="'+esc(k)+'">'+l+'</button>').join('')+'</div>';
 const ouveChips = (id, fn) => { const el = $(id); if(el) el.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-k]'); if(b) fn(b.dataset.k); }); };
+  const b = ev.target.closest('[data-k]'); if(!b) return;
+  el.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active', x===b)); fn(b.dataset.k); }); };
 
 async function carregaBoletim(){
   const l = await sbFetch('cirad_boletim', {select:'ano,semana,semaforo,semaforo_texto,abertura,previsao,arquivo', order:'ano.desc,semana.desc'});

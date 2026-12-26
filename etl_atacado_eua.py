@@ -11,9 +11,12 @@ Fonte:  USDA AMS, relatório 2314 (New York Terminal Market Fruit Prices), pela
 Alvo:   Supabase `atacado_diario`, mercado "Nova York", caixa de 2 camadas (25 lb),
         calibres 48 e 60, preço no meio da faixa "mostly" (ou da faixa cheia).
 
-Sem a chave o script avisa e termina bem. ATENÇÃO: escrito pela documentação da
-API e ainda não rodado com chave de verdade. A primeira rodada deve ser em
---dry-run; se um campo tiver outro nome, ele lista os que vieram e para.
+Só entra a fruta sem ressalva: o relatório repete o mesmo calibre com "Fine
+Appearance" (US$ 4 a 5 mais caro), "Fair Quality", "Holdovers"... e misturar essas
+linhas faria o preço mudar conforme o que foi citado no dia, não com o mercado.
+
+Sem a chave o script avisa e termina bem; se um campo mudar de nome, ele lista os
+que vieram e para.
 
 Uso:
     python etl_atacado_eua.py [--desde AAAA-MM-DD] [--dry-run]
@@ -36,6 +39,7 @@ CALIBRES = {"48s": "48", "60s": "60"}
 ORIGENS = {"mexico": "México", "peru": "Peru", "chile": "Chile", "colombia": "Colômbia",
            "california": "Califórnia", "dominican republic": "República Dominicana"}
 USD_MIN, USD_MAX = 10.0, 150.0
+RESSALVAS = ("appearance", "quality", "condition")
 TABELA = "atacado_diario"
 
 
@@ -47,7 +51,7 @@ def numero(x):
 
 
 def linhas(brutas: list[dict], agora: str) -> list[dict]:
-    """Meio da faixa por dia, origem e calibre; várias linhas do mesmo dia viram média."""
+    """Meio da faixa por dia, origem e calibre; sem linha com ressalva de qualidade."""
     soma: dict = {}
     for r in brutas:
         r = {str(k).lower().replace(" ", "_"): v for k, v in r.items()}
@@ -58,6 +62,8 @@ def linhas(brutas: list[dict], agora: str) -> list[dict]:
             raise RuntimeError(f"campos ausentes: {falta}. Vieram: {sorted(r)}")
         if "hass" not in str(r["variety"]).lower() or str(r.get("organic") or "").lower() in ("y", "yes", "organic"):
             continue
+        if any(str(r.get(c) or "N/A").strip().upper() != "N/A" for c in RESSALVAS):
+            continue
         cal = CALIBRES.get(str(r["item_size"]).strip().lower())
         ori = ORIGENS.get(str(r["origin"]).strip().lower())
         if not cal or not ori or not re.search(r"2[ -]layer", str(r["package"]).lower()):
@@ -67,7 +73,9 @@ def linhas(brutas: list[dict], agora: str) -> list[dict]:
         if a is None or b is None or not USD_MIN <= a <= b <= USD_MAX:
             continue
         dia = datetime.strptime(str(r["report_date"])[:10], "%m/%d/%Y").date().isoformat()
-        soma.setdefault((dia, ori, cal), []).append((a + b) / 2)
+        pub = datetime.strptime(str(r.get("published_date") or "01/01/2000 00:00:00"), "%m/%d/%Y %H:%M:%S")
+        soma.setdefault((dia, ori, cal), {}).setdefault(pub, []).append((a + b) / 2)
+    soma = {k: v[max(v)] for k, v in soma.items()}       # relatório corrigido no mesmo dia: vale o último
     return [{"data": d, "pais": "EUA", "mercado": "Nova York", "variedade": "Hass", "origem": o,
              "calibre": c, "unidade": "USD/caixa", "preco": round(sum(v) / len(v), 4),
              "fonte": "USDA AMS Market News", "extracted_at": agora}

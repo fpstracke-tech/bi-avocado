@@ -2232,8 +2232,8 @@ const DEPARA = [
   ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Faltam S37 a S40, S43, S44, S46 e S48 de 2026.','parcial'],
   ['Proje&ccedil;&atilde;o Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],
   ['Panorama, pre&ccedil;o de exporta&ccedil;&atilde;o e importa&ccedil;&atilde;o','&mdash; (novo na V2)','US$/kg por pa&iacute;s e m&ecirc;s','fob_mensal no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_destinos.py</code> (bases oficiais de com&eacute;rcio exterior)','ok'],
-  ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA; espera a chave gratuita)','parcial'],
-  ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Espera o acesso da coleta.','parcial'],
+  ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA)','ok'],
+  ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Total do ano e semanas a partir da S37/2026; a safra 2027 entra semana a semana.','parcial'],
   ['Conta Preditiva e pre&ccedil;o do Peru','&mdash; (novo na V2)','Pre&ccedil;o por mercado e semana','conta_preditiva e peru_fob_semanal no Supabase &mdash; <code>etl_qeneto.py</code> (Qeneto). Base at&eacute; 2025; falta a de 2026.','parcial'],
   ['Logcomex','&mdash; (novo na V2)','Exportador, cliente, modal','Export mensal do Logcomex. Falta a amostra para fixar o layout.','falta'],
   ['Janela Global','janela_avocado_ordenada_produca + DimMes','Pa&iacute;s, MesNome, Soma de N&iacute;velProdu&ccedil;&atilde;o','janela_avocado_ordenada_producao_ordempais.csv (13 de 15 pa&iacute;ses)','parcial'],
@@ -2675,7 +2675,7 @@ const ATA = [
      'Caixa de 16 ou de 20 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 4 kg. Semana sem ponto &eacute; origem sem cota&ccedil;&atilde;o. '+
      'Alemanha, Espanha e Reino Unido n&atilde;o t&ecirc;m cota&ccedil;&atilde;o semanal de atacado com uso liberado: para eles vale o pre&ccedil;o mensal acima. Fonte: FranceAgriMer, RNM, via Cotavista.'},
   {id:'ny', m:'Nova York', t:'Atacado semanal nos Estados Unidos (Nova York)', s:'US$', cx:'caixa de 11,3 kg', cal:['48','60'],
-   nota:'Meio da faixa em que saiu a maioria das vendas do atacadista, fruta convencional. Caixa de 48 ou de 60 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 25 libras. Fonte: USDA Market News.'}
+   nota:'Meio da faixa em que saiu a maioria das vendas do atacadista, fruta convencional de qualidade normal; lotes selecionados, mais caros, e com defeito ficam de fora. Caixa de 48 ou de 60 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 25 libras. Fonte: USDA Market News.'}
 ];
 const ataCal = {ru:'16', ny:'48'};
 function ataSeries(M){

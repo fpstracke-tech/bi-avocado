@@ -172,6 +172,13 @@ class AtacadoEUA(unittest.TestCase):
         l = eua.linhas([self.base, dict(self.base, organic="Yes"), dict(self.base, item_size="70s")], "x")
         self.assertEqual([(x["data"], x["origem"], x["calibre"], x["preco"]) for x in l], [("2026-12-18", "México", "48", 43.0)])
 
+    def test_linha_com_ressalva_fica_fora_e_correcao_vale(self):
+        b = dict(self.base, appearance="N/A", published_date="12/18/2026 12:00:00")
+        l = eua.linhas([b, dict(b, appearance="Fine Appearance", mostly_low_price="50", mostly_high_price="52"),
+                        dict(b, quality="Fair Quality", mostly_low_price="20", mostly_high_price="22"),
+                        dict(b, published_date="12/18/2026 15:00:00", mostly_low_price="41", mostly_high_price="43")], "x")
+        self.assertEqual([x["preco"] for x in l], [42.0])
+
     def test_campo_com_outro_nome_para(self):
         with self.assertRaises(RuntimeError):
             eua.linhas([{"commodity": "Avocados", "price": 1}], "x")

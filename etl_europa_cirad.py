@@ -78,6 +78,8 @@ from xml.etree import ElementTree
 
 import requests
 
+import cirad_boletim
+
 try:
     import pdfplumber
 except ImportError:                                    # pragma: no cover
@@ -95,6 +97,14 @@ TAB_PRECO     = "europa_cirad_precos"
 TAB_CALIBRE   = "europa_cirad_calibre"
 CHAVE_PRECO   = "ano,semana,grade"
 CHAVE_CALIBRE = "ano,semana,variedade,origem,calibre"
+
+# Origem como o painel mostra. O boletim varia a grafia de uma semana para a
+# outra (Maroc, Morocco, SAR, "Kenya / Tan- zania") e cada variação virava uma
+# coluna nova. O texto original da célula continua em `texto_original`.
+ORIGEM_PADRAO = {"maroc": "Morocco", "sar": "South Africa", "rsa": "South Africa",
+                 "kenya / tan- zania": "Kenya/Tanzania",
+                 "kenya/tan- zania": "Kenya/Tanzania",
+                 "peru/sar": "Peru/South Africa"}
 
 FONTE_TAB  = "CIRAD/Tropisens — tabela de referência (texto)"
 FONTE_TXT  = "CIRAD/Tropisens — rótulos do gráfico (texto)"
@@ -202,6 +212,73 @@ def semana_ano(p1: str, nome: str, rotulo: str):
     if ano and ano_f and ano != ano_f:
         print(f"    {rotulo}: ano do documento ({ano}) difere do nome ({ano_f})")
     return (sem or sem_f), (ano or ano_f)
+
+
+def semana_por_maioria(sem_doc: int, rotulo_tabela: int | None, nome: str,
+                       rotulo: str = "") -> int:
+    """
+    Semana da edição quando o selo do alto da página está errado.
+
+    A edição da semana 46/2026 saiu com o selo "WEEK 47" em todas as páginas; o
+    texto, a tabela da página 1 ("Week 46") e o nome do arquivo diziam 46. O ETL
+    acreditou no selo e gravou calibres e grades na S47, deixando a S46 vazia.
+
+    Só troca quando a tabela e o nome do arquivo concordam entre si e discordam
+    do selo, a uma semana de distância. O rótulo atrasado do template de 2026
+    (edição 31 com "Week 30" na tabela) não cai aqui, porque nele o nome do
+    arquivo concorda com o selo.
+    """
+    m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome)
+    sem_arq = int(m.group(1)) if m else None
+    if (sem_arq and rotulo_tabela == sem_arq and sem_arq != sem_doc
+            and abs(sem_arq - sem_doc) == 1):
+        print(f"    {rotulo}: selo diz semana {sem_doc}, mas a tabela da página 1 e "
+              f"o nome do arquivo dizem {sem_arq}; vale {sem_arq}")
+        return sem_arq
+    return sem_doc
+
+
+def tira_grades_repetidas(precos: list[dict], anteriores: list[dict] | None = None,
+                          janela: int = 4) -> list[dict]:
+    """
+    Tira a caixa de calibre que o boletim só repetiu de uma edição anterior.
+
+    Aconteceu duas vezes no fim de 2026:
+      - a S50 reimprimiu as quatro caixas da S49, com o rótulo "Week 49";
+      - a S46 trouxe a caixa 12/14 da S44, já superada pela da S45.
+    Gravar isso como preço da semana inventa uma cotação que não existiu.
+
+    Repetição = preço, variação e percentual iguais aos de uma edição das
+    últimas `janela` semanas, com variação diferente de zero. Dois preços iguais
+    com variação zero são mercado parado, e ficam.
+
+    `anteriores` são as caixas já gravadas no banco: a rodada diária lê só os 5
+    PDFs mais novos, e sem elas o mais velho do lote não teria com o que comparar.
+    """
+    caixas = {}
+    for r in anteriores or []:
+        if r.get("variacao_eur") is None or r.get("variacao_media_pct") is None:
+            continue
+        caixas[(int(r["ano"]), int(r["semana"]), r["grade"])] = (
+            float(r["preco_eur"]), float(r["variacao_eur"]), float(r["variacao_media_pct"]))
+    for r in precos:
+        if r["fonte"] == FONTE_TAB and r["grade"] != "Hass 18":
+            caixas[(r["relatorio_ano"], r["relatorio_semana"], r["grade"])] = (
+                r["preco_eur"], r["variacao_eur"], r["variacao_media_pct"])
+    fora = {}
+    lote = {(r["relatorio_ano"], r["relatorio_semana"]) for r in precos}
+    for (ano, sem, grade), c in caixas.items():
+        if not c[1] or (ano, sem) not in lote:
+            continue
+        for atras in range(1, janela + 1):
+            if caixas.get((ano, sem - atras, grade)) == c:
+                fora[(ano, sem, grade)] = sem - atras
+                break
+    for (ano, sem, grade), de in sorted(fora.items()):
+        print(f"  {grade} S{sem}/{ano}: caixa repetida da S{de} no próprio boletim, "
+              f"não entra como preço da S{sem}")
+    return [r for r in precos if r["fonte"] != FONTE_TAB
+            or (r["relatorio_ano"], r["relatorio_semana"], r["grade"]) not in fora]
 
 
 def ref_do_texto(p1: str, rotulo: str = ""):
@@ -514,7 +591,9 @@ def grade_origem(pdf):
 
 
 # ── PARSER ────────────────────────────────────────────────────────────────
-def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True) -> tuple[list, list]:
+def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
+              boletins: list | None = None) -> tuple[list, list]:
+    """`boletins`, se vier, recebe o registro de semáforo e previsão da edição."""
     precos, calibres = [], []
     with pdfplumber.open(fonte) as pdf:
         pg1 = pdf.pages[0]
@@ -523,6 +602,7 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True) -> tuple[list, list]:
         if not sem_rel or not ano_rel:
             print(f"    {rotulo}: não identifiquei semana/ano — pulando")
             return [], []
+        sem_rel = semana_por_maioria(sem_rel, semana_declarada(pg1), rotulo, rotulo)
         agora = datetime.now(timezone.utc).isoformat()
 
         def reg(sem, grade, valor, fonte_txt, **extra):
@@ -647,7 +727,8 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True) -> tuple[list, list]:
             # de 12/08/2026 apareceram "origens" chamadas Hass (534 linhas) e
             # Green Varieties (237). Não são origens; a coluna correspondente
             # não dá para atribuir a país nenhum, então fica fora.
-            origens = ["" if o.lower() in ORIGEM_NAO_E_PAIS else o for o in origens]
+            origens = ["" if o.lower() in ORIGEM_NAO_E_PAIS
+                       else ORIGEM_PADRAO.get(o.lower(), o) for o in origens]
             for row in tb[2:]:
                 cels = [limpa(c) for c in row]
                 if not cels or not re.match(r"(?:Grade\s*)?\d{2}", cels[0] or "", re.I):
@@ -676,6 +757,15 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True) -> tuple[list, list]:
                         "preco_max": mx, "unidade": unidade, "texto_original": t,
                         "arquivo": rotulo, "fonte": FONTE_CAL,
                         "extracted_at": agora})
+
+        # ── semáforo, abertura e previsão (página Resumo do BI) ───────────
+        if boletins is not None:
+            try:
+                boletins.append(cirad_boletim.linha_boletim(
+                    pdf, ano_rel, sem_rel, rotulo, agora))
+            except Exception as e:                     # noqa: BLE001
+                # o preço não pode cair porque o semáforo mudou de lugar
+                print(f"    {rotulo}: semáforo e previsão não lidos ({e})")
     return precos, calibres
 
 
@@ -720,12 +810,12 @@ def main() -> int:
           f"{'ligado' if usar_ocr and TEM_OCR else 'desligado'} · "
           f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}", flush=True)
 
-    precos, calibres, falhas = [], [], []
+    precos, calibres, falhas, boletins = [], [], [], []
     for n, (rotulo, fonte) in enumerate(entradas, 1):
         if len(entradas) > 10 and n % 10 == 0:
             print(f"  ... {n}/{len(entradas)}", flush=True)
         try:
-            p, c = parse_pdf(fonte, rotulo, usar_ocr)
+            p, c = parse_pdf(fonte, rotulo, usar_ocr, boletins)
         except Exception as e:                          # noqa: BLE001
             print(f"    {rotulo}: erro de leitura ({e})")
             falhas.append(rotulo)
@@ -750,6 +840,15 @@ def main() -> int:
                      for r in precos if r.get("relatorio_semana") is not None}
     edicoes_hass18 = {(r["relatorio_ano"], r["relatorio_semana"])
                       for r in precos if r["grade"] == "Hass 18"}
+
+    import supabase_upsert
+    gravadas = []
+    if supabase_upsert.SUPABASE_URL and supabase_upsert.SUPABASE_KEY:
+        gravadas = supabase_upsert.select(TAB_PRECO, {
+            "select": "ano,semana,grade,preco_eur,variacao_eur,variacao_media_pct",
+            "grade": "neq.Hass 18", "variacao_eur": "not.is.null",
+            "ano": f"gte.{max(r['relatorio_ano'] for r in precos) - 1}", "limit": "2000"})
+    precos = tira_grades_repetidas(precos, gravadas)
 
     porchave, revisoes = {}, 0
     for r in sorted(precos, key=edicao):
@@ -777,6 +876,18 @@ def main() -> int:
         porchave[k] = r
     precos = list(porchave.values())
 
+    # A variação impressa também sobra de uma edição para a outra: a S51/2026
+    # repetiu a da S50 enquanto o preço caiu quatro vezes mais. Com as duas
+    # semanas na mão, vale a conta, não o texto.
+    for r in precos:
+        ant = porchave.get((r["ano"], r["semana"] - 1, r["grade"]))
+        if r["grade"] == "Hass 18" and ant and r["variacao_eur"] is not None:
+            conta = round(r["preco_eur"] - ant["preco_eur"], 2)
+            if abs(conta - r["variacao_eur"]) > 0.02:
+                print(f"  Hass 18 S{r['semana']}/{r['ano']}: boletim diz variação "
+                      f"{r['variacao_eur']:+.2f}, a conta dá {conta:+.2f}; vale a conta")
+                r["variacao_eur"] = conta
+
     porcal = {}
     for c in sorted(calibres, key=lambda x: (x["ano"], x["semana"])):
         porcal[(c["ano"], c["semana"], c["variedade"], c["origem"], c["calibre"])] = c
@@ -786,7 +897,8 @@ def main() -> int:
         print(f"  ... e mais {revisoes - 8} revisões (fica sempre a edição mais nova)")
 
     # cobertura por grade e ano, com os buracos explícitos
-    print(f"\n  {len(precos)} linhas de preço · {len(calibres)} de calibre x origem")
+    print(f"\n  {len(precos)} linhas de preço · {len(calibres)} de calibre x origem"
+          f" · {len(boletins)} de semáforo e previsão")
     if falhas:
         print(f"  {len(falhas)} PDF(s) sem preço: "
               f"{falhas[:6]}{' ...' if len(falhas) > 6 else ''}")
@@ -822,7 +934,6 @@ def main() -> int:
         return 1 if sem_ref else 0
 
     print("\n[2] Upsert no Supabase...", flush=True)
-    import supabase_upsert
     falhou = False
     for tabela, dados, chave in ((TAB_PRECO, precos, CHAVE_PRECO),
                                  (TAB_CALIBRE, calibres, CHAVE_CALIBRE)):
@@ -836,6 +947,20 @@ def main() -> int:
                       f"HTTP {e['status']} — {e['detail']}")
         else:
             print(f"  OK {tabela}: {res['inserted']} registros")
+    # Tabela da V2. Enquanto o supabase_schema_v8.sql não roda, ela não existe:
+    # isso é aviso, não falha, para o preço continuar entrando todo dia.
+    if boletins:
+        res = supabase_upsert.upsert(cirad_boletim.TABELA, boletins,
+                                     on_conflict=cirad_boletim.CHAVE)
+        if not res["errors"]:
+            print(f"  OK {cirad_boletim.TABELA}: {res['inserted']} registros")
+        elif any(e["status"] == 404 for e in res["errors"]):
+            print(f"  AVISO: tabela {cirad_boletim.TABELA} ainda não existe "
+                  "(rodar supabase_schema_v8.sql); semáforo e previsão não gravados")
+        else:
+            falhou = True
+            for e in res["errors"][:3]:
+                print(f"  ERRO {cirad_boletim.TABELA}: HTTP {e['status']} — {e['detail']}")
     # grava primeiro (o que veio é bom e o upsert é idempotente), reclama depois
     return 1 if (falhou or sem_ref) else 0
 

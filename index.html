@@ -488,6 +488,16 @@
   .col-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; margin-bottom: 1rem; }
   @media (max-width: 1100px) { .col-2 { grid-template-columns: 1fr; } }
   .chart-wrap.tall { height: 340px; }
+  .sema { display: flex; gap: 1.2rem; align-items: flex-start; }
+  .sema-luz { display: flex; flex-direction: column; gap: .4rem; padding: .55rem; border-radius: 14px; background: rgba(0,0,0,.35); border: 1px solid var(--border); flex-shrink: 0; }
+  .sema-luz i { width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,.08); display: block; }
+  .sema-txt { font-size: .84rem; line-height: 1.6; color: var(--text-2); min-width: 0; }
+  .sema-txt p { margin: .35rem 0 0; } .sema-com { color: var(--text); font-weight: 600; }
+  .btn-boletim { display: inline-flex; align-items: center; gap: .35rem; color: var(--green); font-weight: 600; text-decoration: none; font-size: .76rem; }
+  .btn-boletim svg { width: 14px; height: 14px; } .btn-boletim:hover { text-decoration: underline; }
+  .tend { display: inline-flex; align-items: baseline; gap: .35rem; font-weight: 700; color: var(--text); margin-right: .7rem; white-space: nowrap; }
+  .tend.up { color: var(--green); } .tend.down { color: #E74C3C; } .tend small { font-weight: 500; font-size: .68rem; color: var(--text-3); }
+  .tab-cal td small { font-size: .66rem; color: var(--text-2); }
   .subtabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: -.25rem 0 1rem; }
   .dot-or { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: .45rem; vertical-align: middle; }
   .pano-nota p { font-size: .78rem; color: var(--text-2); line-height: 1.55; margin: .25rem 0; }
@@ -578,7 +588,7 @@ const ico = (n,c) => '<svg class="'+(c||'')+'" viewBox="0 0 24 24" fill="none" s
 
 /* ── design system ──────────────────────────────────────────── */
 const PALETTE = ['#8DC63F','#F47C20','#3498DB','#F0C040','#E74C3C','#9B59B6','#1ABC9C','#E67E22','#C8E68A','#7FC7E8','#FBD38D'];
-const ANO_COR = {'2021':'#9B59B6','2022':'#1ABC9C','2023':'#3498DB','2024':'#F0C040','2025':'#F47C20','2026':'#8DC63F'};
+const ANO_COR = {'2021':'#9B59B6','2022':'#1ABC9C','2023':'#3498DB','2024':'#F0C040','2025':'#F47C20','2026':'#8DC63F','2027':'#E8E8E8'};
 
 const HAS_CHART = (typeof Chart !== 'undefined');
 if(HAS_CHART){
@@ -884,6 +894,9 @@ async function carregaEuropa(){
   const E = DATA.precos.europa;
   E.series = hass;
   E.green  = serie('Green 18');
+  E.porGrade = {};
+  l.forEach(r => { const g = E.porGrade[r.grade] = E.porGrade[r.grade] || {unidade:r.unidade, series:{}};
+    (g.series[String(r.ano)] = g.series[String(r.ano)] || []).push({semana:+r.semana, valor:+r.preco}); });
 
   // Referencia e grade guardadas POR ANO: com o filtro de ano ligado, a caixa
   // de referencia tem que ser a da ultima semana daquele ano, nao a da ultima
@@ -1068,6 +1081,11 @@ async function carregarSupabase(){
     bloco('comexstat',       carregaComex),
     bloco('fob_mensal',      carregaPanorama),
     bloco('saaga',           carregaSaaga),
+    bloco('europa_calibre',  carregaCalibre),
+    bloco('cirad_boletim',   carregaBoletim),
+    bloco('containers',      carregaContainers),
+    bloco('peru_fob',        carregaPeru),
+    bloco('conta_preditiva', carregaConta),
   ]);
   const vivos = r.filter(Boolean).length;
   if(!vivos) FONTE_DADOS = { modo:'embutido', detalhe:'nenhuma tabela respondeu', em:null };
@@ -1566,6 +1584,8 @@ RENDER.resumo = function(){
                    'Chegou boletim novo e o resumo n&atilde;o foi gerado &mdash; conferir o job '+
                    '<code>Resumo executivo</code> no GitHub Actions.'))
       : '')+
+    blocoSemaforo()+
+    '<div class="region-title">Resumo da semana</div>'+
     '<div class="two-col" style="align-items:start">'+
       '<div>'+corpo.filter((_,i)=>i%2===0).map(cardCirad).join('')+'</div>'+
       '<div>'+corpo.filter((_,i)=>i%2===1).map(cardCirad).join('')+'</div>'+
@@ -1577,6 +1597,11 @@ RENDER.resumo = function(){
              (conclusao[0].itens ? '<ul class="resumo-ul">'+conclusao[0].itens.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>' : ''),
              'chart-card')
       : '')+
+    blocoComparativo()+
+    blocoCalibre()+
+    '<div class="region-title">Previs&atilde;o da CIRAD</div>'+
+    blocoPrevisao()+
+    '<div class="region-title">Proced&ecirc;ncia</div>'+
     '<div class="col-2-1">'+
       card('<div class="chart-header"><span class="chart-title">N&uacute;meros que o resumo cita</span>'+
         '<span class="badge">semana '+c.semana+'/'+c.ano+'</span></div>'+
@@ -1600,6 +1625,9 @@ RENDER.resumo = function(){
           : '')+
         '</div>')+
     '</div>';
+  chartComparativo();
+  ouveChips('chips-grade', k => { gradeSel = k; RENDER.resumo(); });
+  ouveChips('chips-varcal', k => { varCal = k; RENDER.resumo(); });
 };
 
 function cardCirad(s){
@@ -1995,7 +2023,7 @@ function panoFobSeries(){
        : r.via==='MARITIMA' ? 'Brasil FOB mar&iacute;timo' : 'Brasil FOB a&eacute;reo')
     : r.origem+' FOB (embarques aos EUA)';
   const grupos = {};
-  fob.forEach(r => { if(!r.usd_kg) return; const k = chave(r); (grupos[k] = grupos[k] || {k, r0:r, pontos:[]}).pontos.push(r); });
+  fob.forEach(r => { if(!r.usd_kg || r.incoterm==='CIF') return; const k = chave(r); (grupos[k] = grupos[k] || {k, r0:r, pontos:[]}).pontos.push(r); });
   Object.values(grupos).forEach(g => {
     g.pontos.sort((a,b)=>(a.ano*12+a.mes)-(b.ano*12+b.mes));
     g.ult = g.pontos[g.pontos.length-1];
@@ -2075,6 +2103,7 @@ RENDER.panorama = function(){
       chartCard('US$/kg: pre&ccedil;o no mercado e FOB/FOT do Brasil para ele', 'chartPanoSem', '<span class="badge">laranja = importa&ccedil;&atilde;o &middot; verde = atacado</span>')+
       card('<div class="chart-header"><span class="chart-title">Mercados lado a lado</span><span class="badge">'+sem.length+' mercados</span></div><div class="table-wrap">'+tabSem+'</div>', 'chart-card')+
     '</div>'+
+    blocoImport()+
     '<div class="region-title">Pre&ccedil;o de exporta&ccedil;&atilde;o (FOB / FOT, mensal)</div>'+
     (gl.length
       ? '<div class="kpi-grid">'+kFob('FOB Brasil &middot; todas as vias', bTodas)+kFob('FOB Brasil &middot; mar&iacute;timo', bMar)+
@@ -2096,6 +2125,7 @@ RENDER.panorama = function(){
       tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
       layout:{padding:{top:18}}, scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, ticks:{callback:v=>'US$ '+v}}}}});
 
+  chartImport();
   // grafico FOB: 12 meses, Brasil + concorrentes com mais volume
   if(gl.length){
     const todos = gl.flatMap(g=>g.pontos.map(r=>r.ano*12+r.mes-1));
@@ -2430,6 +2460,284 @@ RENDER.projecao = function(){
       scales:{x:{grid:{display:false}, ticks:{maxTicksLimit:13}}, y:{title:{display:true, text:'mil caixas acumuladas'}}}}});
 };
 
+/* ══ V2 (safra 2027) ═════════════════════════════════════════
+   Dados de assinatura (CIRAD, Aschenberger, Qeneto) ficam em tabelas SEM
+   leitura publica. Enquanto a TFruits nao libera, a leitura volta 401 e o
+   bloco diz isso na tela, em vez de sumir. Ver supabase_schema_v8*.sql. */
+const PASTA_CIRAD = 'https://tfruitscombr.sharepoint.com/sites/TFruits/TFruitsPowerBI/BI%20Avocado/CIRAD/';
+const naoLiberado = (titulo, txt) => card('<div class="chart-header"><span class="chart-title">'+titulo+
+  '</span><span class="ntag orange">aguardando libera&ccedil;&atilde;o</span></div><div class="pano-nota"><p>'+txt+'</p></div>', 'chart-card');
+const chipsDe = (id, itens, ativo) => '<div class="filter-bar chip-row" id="'+id+'">'+itens.map(([k,l]) =>
+  '<button type="button" class="filter-chip'+(k===ativo?' active':'')+'" data-k="'+esc(k)+'">'+l+'</button>').join('')+'</div>';
+const ouveChips = (id, fn) => { const el = $(id); if(el) el.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-k]'); if(b) fn(b.dataset.k); }); };
+
+async function carregaBoletim(){
+  const l = await sbFetch('cirad_boletim', {select:'ano,semana,semaforo,semaforo_texto,abertura,previsao,arquivo', order:'ano.desc,semana.desc'});
+  if(!l.length) throw new Error('tabela vazia');
+  DATA.boletim = l; return l.length;
+}
+/* So as edicoes recentes: a tela usa a ultima e a anterior */
+async function carregaCalibre(){
+  const topo = await sbFetch('europa_cirad_calibre', {select:'ano,semana,variedade,origem,calibre,preco_min,preco_max,unidade,texto_original,arquivo',
+    ano:'gte.'+(new Date().getFullYear()-1), order:'ano.asc,semana.asc'});
+  if(!topo.length) throw new Error('tabela vazia');
+  DATA.calibre = topo; return topo.length;
+}
+async function carregaContainers(){
+  const [l, t] = await Promise.all([
+    sbFetch('containers', {select:'flow,to_zone,categoria,year,week,containers,extracted_at', order:'year.asc,week.asc'}),
+    sbFetch('containers_totais', {select:'flow,to_zone,categoria,year,total_containers', order:'year.asc'})]);
+  if(!l.length && !t.length) throw new Error('tabela vazia');
+  DATA.containers = {l, t}; return l.length + t.length;
+}
+async function carregaPeru(){
+  const l = await sbFetch('peru_fob_semanal', {select:'mercado,ano,semana,peso_kg,fob_usd_kg,embarques', order:'ano.asc,semana.asc'});
+  if(!l.length) throw new Error('tabela vazia');
+  DATA.peru = l.map(r => ({mercado:r.mercado, ano:+r.ano, semana:+r.semana, kg:+r.peso_kg, p:+r.fob_usd_kg, n:+r.embarques}));
+  return l.length;
+}
+async function carregaConta(){
+  const l = await sbFetch('conta_preditiva', {select:'mercado,ano,semana,previsto,faixa_min,faixa_max,metodo,erro_medio,base_ate', order:'ano.asc,semana.asc'});
+  if(!l.length) throw new Error('tabela vazia');
+  DATA.conta = l.map(r => ({mercado:r.mercado, ano:+r.ano, semana:+r.semana, p:+r.previsto, a:+r.faixa_min, b:+r.faixa_max,
+    metodo:r.metodo, erro:r.erro_medio==null?null:+r.erro_medio, base:r.base_ate}));
+  return l.length;
+}
+
+/* ── Resumo CIRAD: semaforo, comparativo, calibre x origem, previsao ── */
+const SEMAFORO = {verde:['#8DC63F','Sinal verde'], laranja:['#F47C20','Sinal amarelo'], vermelho:['#E74C3C','Sinal vermelho']};
+const TEND = {sobe:['&#8599;','sobe','up'], cai:['&#8600;','cai','down'], estavel:['=','est&aacute;vel',''],
+  estavel_sobe:['= &#8599;','est&aacute;vel a subir','up'], estavel_cai:['= &#8600;','est&aacute;vel a cair','down'],
+  sobe_forte:['&#8599;&#8599;','sobe forte','up'], cai_forte:['&#8600;&#8600;','cai forte','down']};
+const tendTag = l => (l||[]).map(t => { const x = TEND[t]; if(!x) return '';
+  return '<span class="tend '+x[2]+'" title="'+x[1]+'">'+x[0]+'<small>'+x[1]+'</small></span>'; }).join('') || '&ndash;';
+const linkBoletim = arq => arq ? '<a class="btn-boletim" href="'+PASTA_CIRAD+encodeURIComponent(arq)+'" target="_blank" rel="noopener">'+ico('link')+
+  '<span>Abrir o boletim completo</span></a>' : '';
+
+let gradeSel = 'Hass 18', varCal = 'Hass';
+const GRADES_COMP = ['Hass 18','Green 18','Hass 12/14','Hass 16/18/20','Hass 22/24','Hass 26'];
+
+function blocoSemaforo(){
+  const b = (DATA.boletim||[])[0], arq = b ? b.arquivo : ((SNAP.cirad||{}).meta||{}).arquivo;
+  if(!b) return naoLiberado('Sem&aacute;foro dos estoques e abertura do boletim',
+    'A leitura j&aacute; est&aacute; pronta. O texto &eacute; do boletim da CIRAD, que &eacute; de assinatura, e entra quando a TFruits liberar a publica&ccedil;&atilde;o no painel.')+
+    (arq ? '<div style="margin:-.4rem 0 1rem">'+linkBoletim(arq)+'</div>' : '');
+  const s = SEMAFORO[b.semaforo];
+  const luz = k => '<i style="'+(b.semaforo===k?'background:'+SEMAFORO[k][0]+';box-shadow:0 0 14px '+SEMAFORO[k][0]:'')+'"></i>';
+  return card('<div class="chart-header"><span class="chart-title">Estoques e leitura da semana</span><span class="badge">semana '+b.semana+'/'+b.ano+'</span></div>'+
+    '<div class="sema"><div class="sema-luz" role="img" aria-label="'+(s?s[1]:'Sem sinal')+'">'+luz('verde')+luz('laranja')+luz('vermelho')+'</div>'+
+    '<div class="sema-txt"><b style="color:'+(s?s[0]:'var(--text-3)')+'">'+(s?s[1]:'Sinal n&atilde;o lido nesta edi&ccedil;&atilde;o')+'</b>'+
+      (b.semaforo_texto?'<p class="sema-com">'+esc(b.semaforo_texto)+'</p>':'')+
+      (b.abertura?'<p>'+esc(b.abertura)+'</p>':'')+'</div></div>'+
+    '<div class="chart-note">Texto do boletim, no idioma original. '+linkBoletim(b.arquivo)+'</div>', 'chart-card');
+}
+
+function blocoPrevisao(){
+  const b = (DATA.boletim||[]).find(x => x.previsao);
+  if(!b) return DATA.boletim ? card(vazio('Nenhuma edi&ccedil;&atilde;o recente trouxe a tabela de previs&atilde;o.'),'chart-card')
+    : naoLiberado('Previs&atilde;o da CIRAD: volume e pre&ccedil;o', 'Tend&ecirc;ncia de oferta na Europa e de pre&ccedil;o de importa&ccedil;&atilde;o (FOT), Green e Hass. Entra junto com o sem&aacute;foro.');
+  const novo = DATA.boletim[0], velha = b.semana!==novo.semana || b.ano!==novo.ano;
+  const tab = (t, o) => card('<div class="chart-header"><span class="chart-title">'+t+'</span><span class="badge">edi&ccedil;&atilde;o S'+b.semana+'/'+b.ano+'</span></div>'+
+    '<div class="table-wrap"><table class="pano-tab"><thead><tr><th></th><th>Tend&ecirc;ncia</th><th>Observa&ccedil;&atilde;o do boletim</th></tr></thead><tbody>'+
+    ['Hass','Green'].filter(v=>o&&o[v]).map(v=>'<tr><td style="color:var(--text);font-weight:600">'+v+'</td><td>'+tendTag(o[v].tendencia)+'</td>'+
+      '<td style="white-space:normal">'+esc(o[v].obs)+'</td></tr>').join('')+'</tbody></table></div>', 'chart-card');
+  return (velha ? aviso('A edi&ccedil;&atilde;o da semana '+novo.semana+' saiu sem a tabela de previs&atilde;o. Esta &eacute; a da semana '+b.semana+'.') : '')+
+    '<div class="col-2">'+tab('Previs&atilde;o de volume na Europa', b.previsao.oferta)+tab('Previs&atilde;o de pre&ccedil;o de importa&ccedil;&atilde;o (FOT)', b.previsao.preco)+'</div>';
+}
+
+/* preco da mesma semana em cada ano, e a tabela do que falta */
+function blocoComparativo(){
+  const G = (DATA.precos.europa||{}).porGrade; if(!G || !Object.keys(G).length) return '';
+  const itens = GRADES_COMP.filter(g=>G[g]); if(!G[gradeSel]) gradeSel = itens[0];
+  const s = G[gradeSel].series, anos = Object.keys(s).sort(), ano = anos[anos.length-1];
+  const ult = s[ano][s[ano].length-1], kg = G[gradeSel].unidade==='EUR/kg';
+  const em = (a, sem) => { const x = (s[a]||[]).find(p=>p.semana===sem); return x ? x.valor : null; };
+  const cel = v => '<td class="num">'+(v==null?'<span style="color:var(--text-3)">sem dado</span>':'&euro; '+nf(v,2))+'</td>';
+  const sems = s[ano].slice(-6).map(p=>p.semana).reverse();
+  return '<div class="region-title">Comparativo de pre&ccedil;o por ano</div>'+chipsDe('chips-grade', itens.map(g=>[g,g]), gradeSel)+
+    '<div class="col-2-1">'+
+    chartCard(gradeSel+' na Europa, semana a semana ('+(kg?'&euro;/kg':'&euro;/caixa de 4 kg')+')', 'chartComp', null,
+      (anos.length===1 ? 'O boletim s&oacute; tem esta grade no banco a partir de '+ano+'. ' : '')+'Semana sem ponto n&atilde;o tem boletim no acervo.', 'tall')+
+    card('<div class="chart-header"><span class="chart-title">Mesma semana, ano a ano</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Semana</th>'+
+      anos.map(a=>'<th style="text-align:right">'+a+'</th>').join('')+'</tr></thead><tbody>'+
+      sems.map(w=>'<tr><td>S'+w+'</td>'+anos.map(a=>cel(em(a,w))).join('')+'</tr>').join('')+'</tbody></table></div>'+
+      '<div class="chart-note">&Uacute;ltima: S'+ult.semana+'/'+ano+', &euro; '+nf(ult.valor,2)+'. Fonte: CIRAD / FruiTrop.</div>', 'chart-card')+'</div>';
+}
+function chartComparativo(){
+  const G = (DATA.precos.europa||{}).porGrade; if(!G || !G[gradeSel]) return;
+  const s = G[gradeSel].series, anos = Object.keys(s).sort(), ult = anos[anos.length-1];
+  mk('chartComp', {type:'line', data:{labels:SEMANAS.map(w=>'S'+w), datasets:anos.map(a=>{ const m={}; s[a].forEach(p=>m[p.semana]=p.valor);
+      return {label:a, data:SEMANAS.map(w=>m[w]!=null?m[w]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a],
+        borderWidth:a===ult?2.8:1.6, pointRadius:a===ult?2:0, tension:.25, spanGaps:false}; })},
+    options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'},
+      tooltip:{callbacks:{label:c=>c.dataset.label+': € '+nf(c.parsed.y,2)}}},
+      scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'€ '+nf(v,gradeSel==='Hass 26'?1:0)}}}}});
+}
+
+/* tabela calibre x origem da ultima edicao, com a seta contra a edicao anterior */
+function calMeio(r){ return r && r.preco_min!=null ? (+r.preco_min + +r.preco_max)/2 : null; }
+function calTexto(r){
+  if(!r) return '<span style="color:var(--text-3)">&ndash;</span>';
+  if(r.preco_min!=null) return +r.preco_min===+r.preco_max ? nf(r.preco_min,2) : nf(r.preco_min,2)+' a '+nf(r.preco_max,2);
+  // celula com duas pracas (Norte e Franca, spot): vale o texto do boletim
+  const t = String(r.texto_original||'').replace(/\([^)]*\)|=/g,' ').replace(/\s+/g,' ').trim();
+  return /\d/.test(t) ? '<small>'+esc(t)+'</small>' : '<span style="color:var(--text-3)">&ndash;</span>';
+}
+function blocoCalibre(){
+  const L = (DATA.calibre||[]).filter(r=>r.origem); if(!L.length) return '';
+  const eds = Array.from(new Set(L.map(r=>r.ano*100+ +r.semana))).sort((a,b)=>b-a);
+  const at = eds[0], de = ed => L.filter(r=>r.ano*100+ +r.semana===ed);
+  const rows = de(at), ant = eds[1] ? de(eds[1]) : [];
+  const vars = ['Hass','Green'].filter(v=>rows.some(r=>r.variedade===v)); if(!vars.includes(varCal)) varCal = vars[0];
+  const R = rows.filter(r=>r.variedade===varCal && /\d/.test(r.texto_original||''));
+  const or = Array.from(new Set(R.map(r=>r.origem))).sort(), cal = Array.from(new Set(R.map(r=>r.calibre))).sort((a,b)=>parseInt(a)-parseInt(b));
+  const PT = {'Colombia':'Col&ocirc;mbia','Morocco':'Marrocos','Morocco/Spain':'Marrocos e Espanha','Spain':'Espanha','South Africa':'&Aacute;frica do Sul',
+    'Kenya':'Qu&ecirc;nia','Israel Ettinger':'Israel (Ettinger)','Peru/South Africa':'Peru e &Aacute;frica do Sul','Kenya/Tanzania':'Qu&ecirc;nia e Tanz&acirc;nia'};
+  const acha = (l,o,c) => l.find(r=>r.variedade===varCal && r.origem===o && r.calibre===c);
+  const seta = (a,b) => { const x=calMeio(a), y=calMeio(b); if(x==null||y==null||Math.abs(x-y)<.005) return '';
+    return ' <span class="'+(x>y?'pano-up':'pano-down')+'" title="'+(x>y?'+':'')+nf(x-y,2)+' contra a S'+(eds[1]%100)+'">'+(x>y?'&#9650;':'&#9660;')+'</span>'; };
+  return '<div class="region-title">Pre&ccedil;o por calibre e origem</div>'+(vars.length>1?chipsDe('chips-varcal', vars.map(v=>[v,v]), varCal):'')+
+    card('<div class="chart-header"><span class="chart-title">'+varCal+' na Europa, semana '+(at%100)+'/'+Math.floor(at/100)+'</span><span class="badge">&euro;</span></div>'+
+    '<div class="table-wrap"><table class="pano-tab tab-cal"><thead><tr><th>Calibre</th><th>Unidade</th>'+or.map(o=>'<th style="text-align:right">'+(PT[o]||esc(o))+'</th>').join('')+'</tr></thead><tbody>'+
+    cal.map(c=>{ const u = R.find(r=>r.calibre===c); return '<tr><td style="color:var(--text);font-weight:600">'+esc(c)+'</td><td>'+(u.unidade==='EUR/kg'?'kg':'caixa 4 kg')+'</td>'+
+      or.map(o=>{ const r=acha(rows,o,c); return '<td class="num">'+calTexto(r)+seta(r, acha(ant,o,c))+'</td>'; }).join('')+'</tr>'; }).join('')+
+    '</tbody></table></div><div class="chart-note">Faixa da maioria das vendas do importador, fruta verde e convencional. '+
+    (eds[1]?'Tri&acirc;ngulo = meio da faixa contra a S'+(eds[1]%100)+'. ':'')+'Onde o boletim separa pra&ccedil;as, vale o texto dele. Fonte: CIRAD / FruiTrop.</div>', 'chart-card');
+}
+
+/* ── Panorama: importacao por pais (mensal) ─────────────────── */
+const IMP_PAISES = ['EUA','Holanda','França','Alemanha','Reino Unido','Espanha','Itália','Polônia'];
+const IMP_COR = {'EUA':'#E8E8E8','Holanda':'#F47C20','França':'#3498DB','Alemanha':'#F0C040','Reino Unido':'#9B59B6','Espanha':'#E74C3C','Itália':'#1ABC9C','Polônia':'#C8E68A'};
+function impSeries(){
+  const f = (DATA.panorama && DATA.panorama.fob) || [], S = {};
+  const soma = (p, o, r) => { const k = r.ano*12+r.mes-1; S[p]=S[p]||{}; const x=(S[p][o]=S[p][o]||{}); x[k]=x[k]||{kg:0,usd:0}; x[k].kg+=r.peso_kg; x[k].usd+=r.valor_usd; };
+  f.forEach(r => {
+    if(r.fonte==='eurostat' || r.fonte==='hmrc') soma(r.destino, r.origem, r);
+    else if(r.fonte==='census'){ soma('EUA','Mundo',r); soma('EUA',r.origem,r); }   // o total dos EUA e a soma das origens
+  });
+  return S;
+}
+const impMes = k => MES_CURTO[k%12]+'/'+String(Math.floor(k/12)).slice(2);
+function blocoImport(){
+  const S = impSeries(), P = IMP_PAISES.filter(p=>S[p] && S[p].Mundo);
+  if(!P.length) return '';
+  const v = (p,o,k) => { const x = S[p][o] && S[p][o][k]; return x && x.kg ? x.usd/x.kg : null; };
+  const linhas = P.map(p => { const k = Math.max.apply(null, Object.keys(S[p].Mundo).map(Number)), a = v(p,'Mundo',k);
+    const d = b => b ? (a-b)/b : null;
+    return {p, k, a, t:S[p].Mundo[k].kg/1000, d1:d(v(p,'Mundo',k-1)), d12:d(v(p,'Mundo',k-12)), br:v(p,'Brasil',k), pe:v(p,'Peru',k)}; }).sort((x,y)=>y.a-x.a);
+  const falta = IMP_PAISES.filter(p=>!P.includes(p));
+  return '<div class="region-title">Estados Unidos e Europa por pa&iacute;s (importa&ccedil;&atilde;o, mensal)</div>'+
+    '<div class="kpi-grid">'+linhas.map(x=>kpi(x.p, 'US$ '+nf(x.a,2), 'por kg &middot; '+impMes(x.k)+' &middot; '+nf(x.t,0)+' t', trendTag(x.d1), 'kpi-value-sm')).join('')+'</div>'+
+    chartCard('Pre&ccedil;o m&eacute;dio de importa&ccedil;&atilde;o em US$/kg, &uacute;ltimos 13 meses', 'chartImp', '<span class="badge">m&eacute;dia ponderada por volume</span>', null, 'tall')+
+    card('<div class="chart-header"><span class="chart-title">Pa&iacute;s a pa&iacute;s</span><span class="badge">&uacute;ltimo m&ecirc;s completo</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Mercado</th><th>M&ecirc;s</th>'+
+      '<th style="text-align:right">US$/kg</th><th style="text-align:right">Volume</th><th style="text-align:right">&Delta; m&ecirc;s</th><th style="text-align:right">&Delta; 12 meses</th>'+
+      '<th style="text-align:right">Fruta do Brasil</th><th style="text-align:right">Fruta do Peru</th></tr></thead><tbody>'+
+      linhas.map(x=>'<tr><td style="color:var(--text);font-weight:600">'+x.p+'</td><td>'+impMes(x.k)+'</td><td class="usd">'+nf(x.a,2)+'</td><td class="num">'+nf(x.t,0)+' t</td>'+
+        '<td class="num">'+panoDelta(x.d1)+'</td><td class="num">'+panoDelta(x.d12)+'</td><td class="num">'+(x.br==null?'&ndash;':nf(x.br,2))+'</td><td class="num">'+(x.pe==null?'&ndash;':nf(x.pe,2))+'</td></tr>').join('')+
+      '</tbody></table></div><div class="chart-note"><b>Como ler.</b> Europa: valor na entrada do pa&iacute;s, com frete e seguro (CIF), todas as variedades e calibres. '+
+      'Alemanha, It&aacute;lia e Pol&ocirc;nia compram quase tudo de Holanda e Espanha, ent&atilde;o o pre&ccedil;o delas &eacute; o da segunda venda. '+
+      'Na Holanda o valor declarado costuma ficar acima do pre&ccedil;o de mercado da CIRAD: use para tend&ecirc;ncia, n&atilde;o para cota&ccedil;&atilde;o. '+
+      'EUA: Hass, valor na origem, sem frete. Fontes: Eurostat Comext, HMRC e US Census.'+(falta.length?' Ainda sem carga: '+falta.join(', ')+'.':'')+'</div>', 'chart-card');
+}
+function chartImport(){
+  const S = impSeries(), P = IMP_PAISES.filter(p=>S[p] && S[p].Mundo); if(!P.length) return;
+  const fim = Math.max.apply(null, P.flatMap(p=>Object.keys(S[p].Mundo).map(Number))), eixo = Array.from({length:13},(_,i)=>fim-12+i);
+  mk('chartImp', {type:'line', data:{labels:eixo.map(impMes), datasets:P.map(p=>({label:p, data:eixo.map(k=>{ const x=S[p].Mundo[k]; return x?+(x.usd/x.kg).toFixed(2):null; }),
+      borderColor:IMP_COR[p], backgroundColor:IMP_COR[p], borderWidth:2, pointRadius:2.5, tension:.25, borderDash:p==='EUA'?[5,4]:[]}))},
+    options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
+      scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>'US$ '+nf(v,1)}}}}});
+}
+
+/* ── Volume Brasil (Aschenberger), no formato do BI Limao ───── */
+let ctFluxo = 'Embarcado', ctDest = 'Europa (total)';
+function blocoContainers(){
+  const C = DATA.containers;
+  if(!C) return naoLiberado('Volume semanal do Brasil em containers (Aschenberger)',
+    'Coleta pronta, no formato do BI Lim&atilde;o: containers de 40 p&eacute;s por semana, embarcado e chegada, para Europa, Reino Unido e Canad&aacute;. Entra quando a TFruits liberar os dados da assinatura no painel.');
+  const L = C.l.filter(r=>r.categoria==='Hass' && r.flow===ctFluxo && r.to_zone===ctDest);
+  const T = {}; C.t.filter(r=>r.categoria==='Hass' && r.flow===ctFluxo && r.to_zone===ctDest && r.total_containers!=null).forEach(r=>T[r.year]=+r.total_containers);
+  const anos = Array.from(new Set(L.map(r=>+r.year).concat(Object.keys(T).map(Number)))).sort((a,b)=>b-a);
+  const m = {}; L.forEach(r=>m[r.year+'|'+r.week]=+r.containers);
+  const sem = Array.from(new Set(L.map(r=>+r.week))).sort((a,b)=>a-b), a0 = anos[0], a1 = anos[1];
+  const comMov = sem.filter(w=>anos.some(a=>m[a+'|'+w]>0));
+  const dests = Array.from(new Set(C.l.concat(C.t).map(r=>r.to_zone))).sort();
+  return '<div class="region-title">Volume do Brasil em containers (Aschenberger)</div>'+
+    chipsDe('chips-ctf', [['Embarcado','Embarcado'],['Chegada','Chegada']], ctFluxo)+chipsDe('chips-ctd', dests.map(d=>[d,esc(d)]), ctDest)+
+    '<div class="kpi-grid">'+anos.filter(a=>T[a]!=null).slice(0,3).map((a,i,arr)=>kpi('Total '+a, ni(T[a]), "containers de 40' no ano &middot; Hass", trendTag(T[arr[i+1]]?(T[a]-T[arr[i+1]])/T[arr[i+1]]:null))).join('')+'</div>'+
+    (comMov.length ? '<div class="col-2-1">'+chartCard('Containers por semana', 'chartCt', null, null, 'tall')+
+      card('<div class="chart-header"><span class="chart-title">Semana a semana</span></div><div class="table-wrap scroll-y"><table class="pano-tab"><thead><tr><th>Semana</th>'+
+        anos.map(a=>'<th style="text-align:right">'+a+'</th>').join('')+'<th style="text-align:right">&Delta;</th></tr></thead><tbody>'+
+        comMov.slice().reverse().map(w=>{ const x=m[a0+'|'+w], y=m[a1+'|'+w]; return '<tr><td>S'+w+'</td>'+anos.map(a=>'<td class="num">'+(m[a+'|'+w]==null?'&ndash;':ni(m[a+'|'+w]))+'</td>').join('')+
+          '<td class="num">'+(x!=null&&y!=null?(x-y>0?'+':'')+ni(x-y):'&ndash;')+'</td></tr>'; }).join('')+'</tbody></table></div>', 'chart-card')+'</div>'
+      : card(vazio('A fonte s&oacute; mostra as &uacute;ltimas semanas, e no fim do ano o Brasil n&atilde;o embarca Hass. A s&eacute;rie semanal come&ccedil;a com a safra 2027.'),'chart-card'))+
+    '<div class="chart-note" style="margin:-.5rem 0 1rem">Fonte: Aschenberger, Hass por mar. Total do ano publicado pela fonte.</div>';
+}
+function chartContainers(){
+  const C = DATA.containers; if(!C) return;
+  const L = C.l.filter(r=>r.categoria==='Hass' && r.flow===ctFluxo && r.to_zone===ctDest), anos = Array.from(new Set(L.map(r=>+r.year))).sort();
+  mk('chartCt', {type:'line', data:{labels:SEMANAS.map(s=>'S'+s), datasets:anos.map((a,i)=>{ const m={}; L.filter(r=>+r.year===a).forEach(r=>m[r.week]=+r.containers);
+      return {label:String(a), data:SEMANAS.map(s=>m[s]!=null?m[s]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a], borderWidth:i===anos.length-1?2.6:1.6, pointRadius:0, tension:.25}; })},
+    options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}}, scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,beginAtZero:true}}}});
+}
+
+/* ── Preco do Peru (Qeneto) ─────────────────────────────────── */
+let peMk = 'Reino Unido';
+function peruMercados(){ const kg={}; (DATA.peru||[]).forEach(r=>kg[r.mercado]=(kg[r.mercado]||0)+r.kg); return Object.keys(kg).sort((a,b)=>kg[b]-kg[a]); }
+function blocoPeru(){
+  if(!DATA.peru) return naoLiberado('Pre&ccedil;o do Hass do Peru por mercado (Qeneto)',
+    'Pre&ccedil;o FOB m&eacute;dio por semana de embarque, j&aacute; calculado para Reino Unido, Chile, Argentina e Uruguai. Entra quando a TFruits liberar os dados da assinatura no painel.');
+  const M = peruMercados(); if(!M.includes(peMk)) peMk = M[0];
+  const L = DATA.peru.filter(r=>r.mercado===peMk), anos = Array.from(new Set(L.map(r=>r.ano))).sort((a,b)=>b-a);
+  const an = a => { const x=L.filter(r=>r.ano===a), kg=x.reduce((t,r)=>t+r.kg,0); return {kg, p:kg?x.reduce((t,r)=>t+r.p*r.kg,0)/kg:null, n:x.length}; };
+  const u = L[L.length-1], velho = u.ano < new Date().getFullYear();
+  return '<div class="region-title">Pre&ccedil;o do Hass do Peru por mercado (Qeneto)</div>'+chipsDe('chips-pe', M.map(k=>[k,esc(k)]), peMk)+
+    (velho ? aviso('A base no SharePoint vai at&eacute; a <b>semana '+u.semana+'/'+u.ano+'</b>. Para atualizar, basta salvar l&aacute; o relat&oacute;rio novo do Qeneto.') : '')+
+    '<div class="kpi-grid">'+anos.slice(0,4).map((a,i,arr)=>{ const x=an(a), y=arr[i+1]?an(arr[i+1]):null; return kpi('M&eacute;dia '+a, 'US$ '+nf(x.p,2),
+      'FOB por kg &middot; '+nf(x.kg/1000,0)+' t', trendTag(y&&y.p?(x.p-y.p)/y.p:null)); }).join('')+'</div>'+
+    chartCard('FOB m&eacute;dio por semana de embarque, '+esc(peMk)+' (US$/kg)', 'chartPe', null, 'M&eacute;dia ponderada pelo peso; semana com um embarque s&oacute; fica fora do gr&aacute;fico. Fonte: Qeneto, embarques de Hass do Peru.', 'tall');
+}
+function chartPeru(){
+  if(!DATA.peru) return; const L = DATA.peru.filter(r=>r.mercado===peMk && r.n>=2), anos = Array.from(new Set(L.map(r=>r.ano))).sort();
+  mk('chartPe', {type:'line', data:{labels:SEMANAS.map(s=>'S'+s), datasets:anos.map((a,i)=>{ const m={}; L.filter(r=>r.ano===a).forEach(r=>m[r.semana]=r.p);
+      return {label:String(a), data:SEMANAS.map(s=>m[s]!=null?+m[s].toFixed(2):null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a], borderWidth:i===anos.length-1?2.6:1.5, pointRadius:i===anos.length-1?2:0, tension:.25}; })},
+    options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
+      scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'US$ '+nf(v,1)}}}}});
+}
+
+/* ── Conta preditiva por mercado ────────────────────────────── */
+let ctMk = null;
+function contaRecorte(){
+  const L = (DATA.conta||[]).filter(r=>r.mercado===ctMk), h = new Date(), agora = h.getFullYear()*52+semanaISO(h);
+  const F = L.filter(r=>r.ano*52+r.semana>=agora).slice(0,40); return F.length ? F : L.slice(0,40);
+}
+function blocoConta(){
+  if(!DATA.conta) return naoLiberado('Conta preditiva por mercado (base Qeneto)',
+    'A conta da planilha de gest&atilde;o foi refeita com as mesmas vari&aacute;veis e testada contra safras passadas. Entra junto com o pre&ccedil;o do Peru, quando a TFruits liberar.');
+  const M = Array.from(new Set(DATA.conta.map(r=>r.mercado))).sort(); if(!M.includes(ctMk)) ctMk = M.includes('Reino Unido') ? 'Reino Unido' : M[0];
+  const F = contaRecorte(), f0 = F[0], pico = F.reduce((a,b)=>b.p>a.p?b:a), vale = F.reduce((a,b)=>b.p<a.p?b:a);
+  return '<div class="region-title">Pre&ccedil;o esperado do Hass do Peru, por mercado</div>'+chipsDe('chips-conta', M.map(k=>[k,esc(k)]), ctMk)+
+    '<div class="kpi-grid">'+kpi('Pr&oacute;xima semana', 'US$ '+nf(f0.p,2), 'FOB por kg &middot; S'+f0.semana+'/'+f0.ano)+
+      kpi('Ponto mais alto', 'US$ '+nf(pico.p,2), 'S'+pico.semana+'/'+pico.ano)+kpi('Ponto mais baixo', 'US$ '+nf(vale.p,2), 'S'+vale.semana+'/'+vale.ano)+
+      kpi('Erro m&eacute;dio nos testes', 'US$ '+nf(f0.erro,2), 'por kg, prevendo safras passadas')+'</div>'+
+    chartCard('Pre&ccedil;o esperado e faixa, '+esc(ctMk)+' (US$/kg FOB)', 'chartConta', '<span class="badge">faixa = erro em 80% das semanas testadas</span>',
+      'Base at&eacute; '+esc(f0.base)+'. '+esc(f0.metodo.charAt(0).toUpperCase()+f0.metodo.slice(1))+'. S&oacute; aparecem os mercados em que a conta acerta mais que a m&eacute;dia simples. O volume foi testado e n&atilde;o melhorou o resultado.', 'tall');
+}
+function chartConta(){
+  if(!DATA.conta || !ctMk) return; const F = contaRecorte(), real = {};
+  (DATA.peru||[]).filter(r=>r.mercado===ctMk && r.n>=2).forEach(r=>{ (real[r.semana]=real[r.semana]||[]).push(r); });
+  const ultAno = {}; Object.entries(real).forEach(([s,l])=>ultAno[s]=l[l.length-1]);
+  const aR = Math.max.apply(null, Object.values(ultAno).map(r=>r.ano).concat(0));
+  mk('chartConta', {type:'line', data:{labels:F.map(r=>'S'+r.semana+'/'+String(r.ano).slice(2)), datasets:[
+      {label:'Faixa', data:F.map(r=>r.b), borderWidth:0, pointRadius:0, backgroundColor:'rgba(141,198,63,.14)', fill:'+1', tension:.25},
+      {label:'min', data:F.map(r=>r.a), borderWidth:0, pointRadius:0, tension:.25},
+      {label:'Esperado', data:F.map(r=>+r.p.toFixed(2)), borderColor:'#8DC63F', backgroundColor:'#8DC63F', borderWidth:2.6, pointRadius:0, tension:.25}]
+      .concat(aR ? [{label:'Real '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:ANO_COR[aR], backgroundColor:ANO_COR[aR], borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
+    options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom', labels:{filter:i=>i.text!=='min'}},
+      tooltip:{filter:i=>i.dataset.label!=='min' && i.dataset.label!=='Faixa', callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
+      scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'US$ '+nf(v,1)}}}}});
+}
+
 /* ── Brasil e Peru: volume e preco ─────────────────────────── */
 const aguardando = (titulo, txt) => card('<div class="chart-header"><span class="chart-title">'+titulo+
   '</span><span class="ntag orange">aguardando fonte</span></div><div class="pano-nota"><p>'+txt+'</p></div>', 'chart-card');
@@ -2462,18 +2770,16 @@ RENDER.volume = function(){
     RENDER.volume._d = {pe, br, ano, ant};
   } else h += card(vazio('Sem dado da SAAGA ainda.'),'chart-card');
 
-  h += '<div class="region-title">Pre&ccedil;o</div><div class="kpi-grid">'+
+  h += '<!--ct--><div class="region-title">Pre&ccedil;o no Brasil</div><div class="kpi-grid">'+
       (pB ? kpi('Brasil &middot; Ceagesp S'+pB.ult.semana+'/'+pB.ult.ano, 'R$ '+nf(pB.ult.valor,2), 'por kg &middot; m&aacute;ximo da semana',
                 trendTag(pB.s1 ? (pB.ult.valor-pB.s1.valor)/pB.s1.valor : null)) : '')+
-      kpi('Peru &middot; Qeneto', '&ndash;', 'aguardando acesso &agrave; fonte')+
-    '</div>'+
-    '<div class="col-2">'+
-      aguardando('Volume Brasil embarcado semanal (Aschenberg)',
-        'Mesmo formato do BI Lim&atilde;o: volume semanal embarcado pelo Brasil, por destino. Entra assim que a assinatura com a Aschenberg for fechada.')+
-      aguardando('Pre&ccedil;o Peru (Qeneto)',
-        'Pre&ccedil;o semanal do Hass peruano por mercado. Precisa do acesso ao Qeneto (login ou export) para montar a coleta.')+
-    '</div>';
+'</div>';
+  h = h.replace('<!--ct-->', blocoContainers()) + blocoPeru();
   $('page-volume').innerHTML = h;
+  chartContainers(); chartPeru();
+  ouveChips('chips-ctf', k => { ctFluxo = k; RENDER.volume(); });
+  ouveChips('chips-ctd', k => { ctDest = k; RENDER.volume(); });
+  ouveChips('chips-pe', k => { peMk = k; RENDER.volume(); });
 
   const D = RENDER.volume._d; if(!S || !D) return;
   const linha = (id, o) => mk(id, {type:'line', data:{labels:SEMANAS.map(s=>'S'+s), datasets:[
@@ -2490,8 +2796,8 @@ RENDER.volume = function(){
 /* ── Conta Preditiva ───────────────────────────────────────── */
 /* Primeiro passo do modelo com volume: preco de referencia CIRAD (Hass 18)
    contra o volume Hass total que chegou na Europa NA MESMA SEMANA (SAAGA). So
-   semanas realizadas entram. A conta preditiva por mercado feita com base no
-   Qeneto entra aqui quando a planilha chegar. */
+   semanas realizadas entram. A conta por mercado (base Qeneto) vem de
+   conta_preditiva, calculada em etl_qeneto.py. */
 function preditivaPontos(){
   const S = saaga(), E = DATA.precos.europa;
   if(!S || !E || !E.series) return [];
@@ -2513,7 +2819,7 @@ function ols(pts){
 RENDER.preditiva = function(){
   const pts = preditivaPontos(), m = ols(pts), S = saaga();
   let h = pageHeader('Mercados &middot; Modelo de pre&ccedil;o', 'Conta Preditiva',
-    'Pre&ccedil;o esperado por mercado. A base do Qeneto entra assim que a planilha deste ano for anexada; na Europa o volume da SAAGA j&aacute; entra no c&aacute;lculo.');
+    'Pre&ccedil;o esperado por mercado: na Europa, pelo volume que chega (CIRAD e SAAGA); para a fruta do Peru, pela conta da safra refeita com a base do Qeneto.');
   let prox = '';
   if(m && S){
     const semHoje = semanaISO(new Date()), ano = S.meta.ano;
@@ -2531,12 +2837,13 @@ RENDER.preditiva = function(){
       chartCard('Pre&ccedil;o CIRAD Hass 18 x volume Hass na Europa, por semana', 'chartPred', '<span class="badge">cada ponto = 1 semana</span>',
         'Reta = m&iacute;nimos quadrados. Pre&ccedil;o em &euro;/caixa de 4 kg; volume em mil caixas na semana de chegada.', 'tall')+
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximas semanas, s&oacute; pelo volume</span></div>'+
-        '<div class="table-wrap">'+prox+'</div><div class="chart-note">Leitura preliminar: o volume &eacute; s&oacute; um dos fatores. O modelo completo junta a conta do Qeneto, sazonalidade e mix de calibre.</div>', 'chart-card')+
+        '<div class="table-wrap">'+prox+'</div><div class="chart-note">O volume &eacute; s&oacute; um dos fatores: veja o R&sup2; antes de usar o n&uacute;mero.</div>', 'chart-card')+
     '</div>';
   } else h += card(vazio('Ainda n&atilde;o h&aacute; semanas suficientes com pre&ccedil;o CIRAD e volume SAAGA juntos.'), 'chart-card');
-  h += aguardando('Conta preditiva por mercado (base Qeneto)',
-    'Refazer a conta feita este ano com a base do Qeneto, por mercado, e trazer para dentro do BI. Falta a planilha com a mem&oacute;ria de c&aacute;lculo para reproduzir os mesmos crit&eacute;rios.');
+  h += blocoConta();
   $('page-preditiva').innerHTML = h;
+  chartConta();
+  ouveChips('chips-conta', k => { ctMk = k; RENDER.preditiva(); });
   if(!m) return;
   const xs = pts.map(p=>p.vol), x0 = Math.min.apply(null,xs), x1 = Math.max.apply(null,xs);
   mk('chartPred', {type:'scatter', data:{datasets:[

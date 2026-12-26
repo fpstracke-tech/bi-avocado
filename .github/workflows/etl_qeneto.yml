@@ -1,0 +1,88 @@
+name: ETL Qeneto — preço do Peru e conta preditiva
+
+on:
+  schedule:
+    # Segunda e quinta, 07:40 BRT: o Qeneto atualiza o relatório duas vezes por
+    # semana. Lê o que estiver na pasta do SharePoint.
+    - cron: '40 10 * * 1,4'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Só mostrar o que faria, sem gravar no Supabase'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: etl_qeneto
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    name: ETL Qeneto — preço do Peru e conta preditiva
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      issues: write
+      contents: read
+
+    env:
+      SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY:     ${{ secrets.SUPABASE_KEY }}
+      M365_TENANT_ID:   ${{ secrets.M365_TENANT_ID }}
+      M365_CLIENT_ID:   ${{ secrets.M365_CLIENT_ID }}
+      M365_CLIENT_SECRET: ${{ secrets.M365_CLIENT_SECRET }}
+      M365_SITE:        ${{ vars.M365_SITE }}
+      M365_PASTA_QENETO: ${{ vars.M365_PASTA_QENETO }}
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instalar dependências
+        run: pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: etl_qeneto.py
+        run: |
+          args=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
+          python etl_qeneto.py $args
+
+      - name: Abrir issue em caso de falha
+        if: failure() && !inputs.dry_run
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const prefixo = 'Falha ETL Qeneto';
+            const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // uma issue aberta por ETL: falha repetida vira comentário, não issue nova
+            const abertas = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha', per_page: 100 });
+            const ja = abertas.data.find(i => i.title.startsWith(prefixo));
+            if (ja) {
+              await github.rest.issues.createComment({ owner: context.repo.owner,
+                repo: context.repo.repo, issue_number: ja.number, body: `Falhou de novo: ${run}` }).then(() => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: ja.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: `${prefixo} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`,
+              labels: ['etl-falha', 'qeneto'],
+              body: [
+                '**ETL:** Qeneto (SharePoint) → Supabase `peru_fob_semanal` e `conta_preditiva`',
+                '',
+                '1. Planilha nova sem as colunas AÑO, SEMANA, PESO NETO, FOB TOTAL, VARIEDAD ou PAIS DESTINO.',
+                '2. Pasta mudou de lugar: conferir a variável M365_PASTA_QENETO.',
+                '3. Segredo do app M365 expirado.',
+                '',
+                `**Run:** ${run}`,
+              ].join('\n'),
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));

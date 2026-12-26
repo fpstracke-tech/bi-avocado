@@ -47,6 +47,11 @@ on:
         type: boolean
         required: false
         default: false
+      resumos_faltantes:
+        description: 'Gerar os resumos das semanas recentes que ficaram sem texto (até 6)'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: etl-europa-cirad
@@ -121,7 +126,7 @@ jobs:
           echo "Resultado: \`${{ steps.etl.outcome }}\`" >> $GITHUB_STEP_SUMMARY
 
       - name: Abrir issue em caso de falha
-        if: failure()
+        if: failure() && !inputs.dry_run
         uses: actions/github-script@v8
         with:
           script: |
@@ -222,6 +227,7 @@ jobs:
         run: |
           args=""
           if [ "${{ inputs.refazer_resumo }}" = "true" ]; then args="$args --forcar"; fi
+          if [ "${{ inputs.resumos_faltantes }}" = "true" ]; then args="--faltantes"; fi
           python etl_cirad_resumo.py $args
 
       - name: Resumo do job
@@ -232,7 +238,7 @@ jobs:
           echo "Resultado: \`${{ steps.etl.outcome }}\`" >> $GITHUB_STEP_SUMMARY
 
       - name: Abrir issue em caso de falha
-        if: failure()
+        if: failure() && !inputs.dry_run
         uses: actions/github-script@v8
         with:
           script: |

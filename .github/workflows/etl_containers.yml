@@ -1,0 +1,88 @@
+name: ETL Containers — Aschenberger
+
+on:
+  schedule:
+    # Todo dia, 06:23 BRT: a fonte mostra só as últimas semanas e revisa a que
+    # está em curso. Dia sem rodada é semana que pode não voltar.
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Só mostrar o que faria, sem gravar no Supabase'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: etl_containers
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    name: ETL Containers — Aschenberger
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      issues: write
+      contents: read
+
+    env:
+      SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY:     ${{ secrets.SUPABASE_KEY }}
+      ASCHENBERG_USER:  ${{ secrets.ASCHENBERG_USER }}
+      ASCHENBERG_PASS:  ${{ secrets.ASCHENBERG_PASS }}
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instalar dependências
+        run: pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: Instalar Chromium (Playwright)
+        run: playwright install --with-deps chromium
+
+      - name: etl_containers.py
+        run: |
+          args=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
+          python etl_containers.py $args
+
+      - name: Abrir issue em caso de falha
+        if: failure() && !inputs.dry_run
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const prefixo = 'Falha ETL Containers';
+            const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // uma issue aberta por ETL: falha repetida vira comentário, não issue nova
+            const abertas = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha', per_page: 100 });
+            const ja = abertas.data.find(i => i.title.startsWith(prefixo));
+            if (ja) {
+              await github.rest.issues.createComment({ owner: context.repo.owner,
+                repo: context.repo.repo, issue_number: ja.number, body: `Falhou de novo: ${run}` }).then(() => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: ja.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: `${prefixo} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`,
+              labels: ['etl-falha', 'containers'],
+              body: [
+                '**ETL:** Aschenberger → Supabase `containers` e `containers_totais`',
+                '',
+                '1. Senha trocada: atualizar ASCHENBERG_PASS nos secrets.',
+                '2. O relatório mudou de layout (filtros ou abas com outro nome).',
+                '3. SUPABASE_KEY expirada.',
+                '',
+                `**Run:** ${run}`,
+              ].join('\n'),
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));

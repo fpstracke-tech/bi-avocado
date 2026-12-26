@@ -35,6 +35,7 @@ Uso:
     python etl_cirad_resumo.py --pasta ./PDF      # o mais novo da pasta
     python etl_cirad_resumo.py --dry-run          # mostra, não grava
     python etl_cirad_resumo.py --forcar           # refaz semana já existente
+    python etl_cirad_resumo.py --faltantes        # semanas recentes sem resumo
     python etl_cirad_resumo.py --sem-modelo       # só o bloco de números
 
 Ambiente:
@@ -277,10 +278,10 @@ def confere_cifras(secoes: list[tuple[int, str, str]],
     for _, secao, texto in secoes:
         for m in RE_EURO.finditer(texto):
             bruto = m.group(1) or m.group(2)
-            try:
-                v = round(abs(float(bruto.replace(".", "").replace(",", "."))), 2)
-            except ValueError:
-                continue
+            # O RE_EURO só casa um separador, sempre o decimal: "10,50" e "10.50"
+            # são o mesmo preço. Tirar o ponto como se fosse milhar transformava
+            # "10.50" em 1050 e reprovava resumo certo.
+            v = round(abs(float(bruto.replace(",", "."))), 2)
             if not any(abs(v - p) <= TOLERANCIA for p in permitidos):
                 fora.append(f"{bruto} (em '{secao}')")
     return fora
@@ -295,7 +296,30 @@ def le_pdf(fonte, rotulo: str) -> tuple[str, int | None, int | None]:
     sem = ano = None
     if paginas:
         sem, ano = boletim.semana_ano(paginas[0], rotulo, rotulo)
+        if sem:
+            with pdfplumber.open(fonte) as pdf:
+                decl = boletim.semana_declarada(pdf.pages[0])
+            sem = boletim.semana_por_maioria(sem, decl, rotulo, rotulo)
     return texto, sem, ano
+
+
+def semanas_com_resumo() -> set[tuple[int, int]]:
+    return {(int(r["ano"]), int(r["semana"])) for r in
+            sb_get(TABELA, {"select": "ano,semana", "ordem": "eq.1", "limit": "1000"})}
+
+
+MAX_FALTANTES = 6          # cada resumo é uma chamada paga ao modelo
+
+
+def pdfs_sem_resumo() -> list:
+    """Os boletins mais novos sem resumo, do mais velho ao mais novo."""
+    import fonte_boletins
+    ja, saida = semanas_com_resumo(), []
+    for b in fonte_boletins.listar_boletins():
+        m = re.search(r"(\d{1,2})\s*-\s*(20\d{2})", b.nome)
+        if m and (int(m.group(2)), int(m.group(1))) not in ja:
+            saida.append(((int(m.group(2)), int(m.group(1))), b))
+    return [b for _, b in sorted(saida, key=lambda x: x[0])][-MAX_FALTANTES:]
 
 
 def pdf_mais_novo(argv) -> tuple[str, object]:
@@ -331,7 +355,19 @@ def main() -> int:
 
     print(f"ETL Resumo CIRAD · {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC")
 
-    nome, fonte = pdf_mais_novo(argv)
+    if "--faltantes" in argv:
+        # recupera as semanas que ficaram sem texto (S43, S44, S46 e S48/2026)
+        fila = pdfs_sem_resumo()
+        print(f"  {len(fila)} boletim(ns) sem resumo: {[b.nome for b in fila]}")
+        # uma edição ruim não segura as outras, mas o job fica vermelho no fim
+        return 1 if sum(uma_edicao(*b.baixar(), dry, False, sem_modelo, modelo)
+                        for b in fila) else 0
+    return uma_edicao(*pdf_mais_novo(argv), dry, forcar, sem_modelo, modelo)
+
+
+def uma_edicao(nome: str, fonte, dry: bool, forcar: bool, sem_modelo: bool,
+               modelo: str) -> int:
+    print()
     texto, sem_rel, ano_rel = le_pdf(fonte, nome)
     print(f"  PDF: {nome} · {len(texto)} caracteres de texto nativo")
     if not sem_rel or not ano_rel:
@@ -351,6 +387,13 @@ def main() -> int:
         "select": "ano,semana,relatorio_semana", "grade": "eq.Hass 18",
         "relatorio_ano": f"eq.{ano_rel}", "relatorio_semana": f"eq.{sem_rel}",
         "order": "semana.desc", "limit": "1"})
+    if not achou:
+        # Edição antiga: quando o boletim seguinte repete a semana no gráfico, a
+        # linha passa a apontar para a edição nova e a busca acima não acha nada,
+        # embora o preço esteja lá. Era o que travava a S43 e a S44/2026.
+        achou = sb_get("europa_cirad_precos", {
+            "select": "ano,semana,relatorio_semana", "grade": "eq.Hass 18",
+            "ano": f"eq.{ano_rel}", "semana": f"eq.{sem_rel}", "limit": "1"})
     if not achou:
         # A mensagem antiga dizia "não tem preço da edição", o que é falso
         # quando a edição entrou com as outras grades e faltou SÓ a Hass 18 —
@@ -448,7 +491,10 @@ def main() -> int:
         print("\n  --dry-run: nada foi gravado.")
         return 0
 
-    upsert(TABELA, regs, on_conflict=CHAVE)
+    res = upsert(TABELA, regs, on_conflict=CHAVE)
+    if res["errors"]:
+        print(f"  ERRO ao gravar {TABELA}: {res['errors'][:2]}")
+        return 1
     print(f"\n  OK {TABELA}: {len(regs)} seções da semana {semana}/{ano}")
     return 0
 

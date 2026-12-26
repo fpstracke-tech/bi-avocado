@@ -237,6 +237,8 @@ Regras:
   OFICIAIS vale só para euro e não é motivo para deixar a seção sem leitura.
 - Só se o boletim não trouxer nada dos Estados Unidos, escreva que a edição
   desta semana não trouxe leitura do mercado americano.
+- O número do calibre é quantas frutas cabem na caixa: 10 a 16 é fruta grande,
+  18 e 20 é média, 22 e acima é pequena. Nunca chame 22/24 de grande.
 - Só chame de tendência o que as semanas do histórico mostram, sem exceção.
 - A última seção é a conclusão prática para quem produz no Brasil: o que
   fazer, olhando calibre, janela e origem concorrente."""

@@ -2242,7 +2242,7 @@ const DEPARA = [
   ['Pre&ccedil;os Uruguai','uruguai_consolidado','Semana, Ano, M&aacute;ximo de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_uruguai_uam.py</code> sobre o boletim da UAM (desde out/2024). Os anos de 2023 e 2024 da planilha antiga sa&iacute;ram, porque n&atilde;o batiam com o boletim.','ok'],
   ['Pre&ccedil;os Argentina','argentina_consolidado, palta_buenosaires_precos','Semana do Ano, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_argentina_mcba.py</code> (2026). Consolidado_forecast.xlsx para 2024&ndash;2025.','validado'],
   ['Pre&ccedil;os Europa (CIRAD)','&mdash; (no PBI, 3 imagens sem binding)','&mdash;','europa_cirad_precos no Supabase &mdash; <code>etl_europa_cirad.py</code> sobre os PDFs do boletim (2023&ndash;2026). <b>Sem boletim da S47 &agrave; S50 de 2025.</b>','parcial'],
-  ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Faltam S37 a S40, S43, S44, S46 e S48 de 2026.','parcial'],
+  ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Todas as semanas com boletim desde a S33 de 2026 t&ecirc;m texto; S41 e S47 n&atilde;o tiveram boletim pr&oacute;prio na pasta.','validado'],
   ['Proje&ccedil;&atilde;o Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],
   ['Panorama, pre&ccedil;o de exporta&ccedil;&atilde;o e importa&ccedil;&atilde;o','&mdash; (novo na V2)','US$/kg por pa&iacute;s e m&ecirc;s','fob_mensal no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_destinos.py</code> (bases oficiais de com&eacute;rcio exterior)','ok'],
   ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA)','ok'],
@@ -2283,7 +2283,6 @@ RENDER.fontes = function(){
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximos passos sugeridos</span></div>'+
         '<div class="cirad-sec"><ul>'+
         '<li>Logcomex: um export de amostra para montar a p&aacute;gina.</li>'+
-        '<li>Resumo CIRAD: textos das semanas que faltam em 2026.</li>'+
         '</ul></div>', 'chart-card')+
       card('<div class="chart-header"><span class="chart-title">Planilhas que ainda entram no painel</span></div>'+
         '<div class="fontes-list">'+arqs.map(a=>'<code>'+esc(a)+'</code>').join('<br>')+'</div>'+

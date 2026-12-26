@@ -231,8 +231,13 @@ Regras:
   com o mesmo valor. Não arredonde, não converta, não calcule preço novo.
 - Volume, participação de origem, qualidade e demanda saem do texto do
   boletim; preço sai só dos NÚMEROS OFICIAIS.
-- Se o boletim não falar dos Estados Unidos, escreva na seção que a edição
+- Na seção dos Estados Unidos, resuma o que o boletim diz do mercado americano:
+  oferta, origem, demanda e direção dos preços. Preço em dólar pode ser citado
+  como está no boletim, sempre com a palavra "dólares". A regra dos NÚMEROS
+  OFICIAIS vale só para euro e não é motivo para deixar a seção sem leitura.
+- Só se o boletim não trouxer nada dos Estados Unidos, escreva que a edição
   desta semana não trouxe leitura do mercado americano.
+- Só chame de tendência o que as semanas do histórico mostram, sem exceção.
 - A última seção é a conclusão prática para quem produz no Brasil: o que
   fazer, olhando calibre, janela e origem concorrente."""
 

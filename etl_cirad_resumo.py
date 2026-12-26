@@ -138,8 +138,25 @@ def numeros_do_banco(ano: int, semana: int) -> dict:
     # so ocupa espaco e sugere que existe cotacao onde nao existe
     calibre = [c for c in calibre
                if c.get("preco_min") is not None or c.get("preco_max") is not None]
+    completa_variacao(grades, hist, ano, semana)
     return {"ano": ano, "semana": semana, "grades": grades,
             "historico": list(reversed(hist)), "calibre": calibre}
+
+
+def completa_variacao(grades: list[dict], hist: list[dict], ano: int, semana: int) -> None:
+    """
+    Variação da Hass 18 pela conta entre as duas semanas do banco, quando a
+    coluna está vazia. Ela esvazia quando uma edição mais nova regrava a semana
+    a partir do gráfico, que só traz o preço (S40, S43 e S44/2026).
+    """
+    ant = next((float(h["preco"]) for h in hist if h.get("preco") is not None
+                and int(h["ano"]) == ano and int(h["semana"]) == semana - 1), None)
+    if ant is None:
+        return
+    for g in grades:
+        if (g["grade"] == "Hass 18" and g.get("variacao_eur") is None
+                and g.get("preco_eur") is not None):
+            g["variacao_eur"] = round(float(g["preco_eur"]) - ant, 2)
 
 
 def valores_permitidos(dados: dict) -> set[float]:
@@ -214,8 +231,15 @@ Regras:
   com o mesmo valor. Não arredonde, não converta, não calcule preço novo.
 - Volume, participação de origem, qualidade e demanda saem do texto do
   boletim; preço sai só dos NÚMEROS OFICIAIS.
-- Se o boletim não falar dos Estados Unidos, escreva na seção que a edição
+- Na seção dos Estados Unidos, resuma o que o boletim diz do mercado americano:
+  oferta, origem, demanda e direção dos preços. Preço em dólar pode ser citado
+  como está no boletim, sempre com a palavra "dólares". A regra dos NÚMEROS
+  OFICIAIS vale só para euro e não é motivo para deixar a seção sem leitura.
+- Só se o boletim não trouxer nada dos Estados Unidos, escreva que a edição
   desta semana não trouxe leitura do mercado americano.
+- O número do calibre é quantas frutas cabem na caixa: 10 a 16 é fruta grande,
+  18 e 20 é média, 22 e acima é pequena. Nunca chame 22/24 de grande.
+- Só chame de tendência o que as semanas do histórico mostram, sem exceção.
 - A última seção é a conclusão prática para quem produz no Brasil: o que
   fazer, olhando calibre, janela e origem concorrente."""
 
@@ -229,11 +253,11 @@ def gera_resumo(texto_pdf: str, dados: dict, rel_semana: int | None,
         raise EnvironmentError("ANTHROPIC_API_KEY não configurada.")
     cliente = Anthropic(api_key=chave)
     # max_tokens é obrigatório na Messages API. O resumo tem cinco seções
-    # curtas; 2000 dá folga de sobra e ainda corta uma resposta que fugisse do
+    # curtas; 4000 dá folga de sobra e ainda corta uma resposta que fugisse do
     # formato pedido em vez de gerar página.
     r = cliente.messages.create(
         model=modelo,
-        max_tokens=2000,
+        max_tokens=4000,
         system=SISTEMA,
         messages=[{"role": "user", "content": "\n\n".join([
             instrucoes(dados["ano"], dados["semana"], rel_semana),
@@ -241,6 +265,8 @@ def gera_resumo(texto_pdf: str, dados: dict, rel_semana: int | None,
             "TEXTO DO BOLETIM:\n\n" + texto_pdf,
         ])}])
     partes = [b.text for b in r.content if getattr(b, "type", "") == "text"]
+    print(f"  tokens: {r.usage.input_tokens} de entrada, "
+          f"{r.usage.output_tokens} de saída")
     if r.stop_reason == "max_tokens":
         print("  AVISO: a resposta foi cortada no limite de tokens — o formato "
               "de cinco seções provavelmente ficou incompleto.")
@@ -365,6 +391,25 @@ def main() -> int:
     return uma_edicao(*pdf_mais_novo(argv), dry, forcar, sem_modelo, modelo)
 
 
+def semana_do_preco(ano_rel: int, sem_rel: int) -> list[dict]:
+    """
+    A semana que esta edição publica. As linhas da Hass 18 são regravadas por
+    edições mais novas, então perguntar só por ela apontava para trás: a edição
+    40/2026 achava a semana 37. As outras grades ficam com a edição original.
+    """
+    todas = sb_get("europa_cirad_precos", {
+        "select": "ano,semana,relatorio_semana,grade",
+        "relatorio_ano": f"eq.{ano_rel}", "relatorio_semana": f"eq.{sem_rel}",
+        "order": "ano.desc,semana.desc", "limit": "50"})
+    if todas:
+        alvo = {"ano": todas[0]["ano"], "semana": todas[0]["semana"]}
+    else:
+        alvo = {"ano": ano_rel, "semana": sem_rel}
+    return sb_get("europa_cirad_precos", {
+        "select": "ano,semana,relatorio_semana", "grade": "eq.Hass 18",
+        "ano": f"eq.{alvo['ano']}", "semana": f"eq.{alvo['semana']}", "limit": "1"})
+
+
 def uma_edicao(nome: str, fonte, dry: bool, forcar: bool, sem_modelo: bool,
                modelo: str) -> int:
     print()
@@ -383,17 +428,7 @@ def uma_edicao(nome: str, fonte, dry: bool, forcar: bool, sem_modelo: bool,
 
     # A semana do PREÇO é a que o etl_europa_cirad gravou para esta edição.
     # Perguntar ao banco em vez de recalcular mantém as duas telas coerentes.
-    achou = sb_get("europa_cirad_precos", {
-        "select": "ano,semana,relatorio_semana", "grade": "eq.Hass 18",
-        "relatorio_ano": f"eq.{ano_rel}", "relatorio_semana": f"eq.{sem_rel}",
-        "order": "semana.desc", "limit": "1"})
-    if not achou:
-        # Edição antiga: quando o boletim seguinte repete a semana no gráfico, a
-        # linha passa a apontar para a edição nova e a busca acima não acha nada,
-        # embora o preço esteja lá. Era o que travava a S43 e a S44/2026.
-        achou = sb_get("europa_cirad_precos", {
-            "select": "ano,semana,relatorio_semana", "grade": "eq.Hass 18",
-            "ano": f"eq.{ano_rel}", "semana": f"eq.{sem_rel}", "limit": "1"})
+    achou = semana_do_preco(ano_rel, sem_rel)
     if not achou:
         # A mensagem antiga dizia "não tem preço da edição", o que é falso
         # quando a edição entrou com as outras grades e faltou SÓ a Hass 18 —

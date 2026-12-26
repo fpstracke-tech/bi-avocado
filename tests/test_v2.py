@@ -203,3 +203,38 @@ class AtacadoEUA(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# ── Resumo CIRAD: a semana de cada edição ─────────────────────────────────
+
+def _falso_banco(linhas):
+    def sb(tabela, params):
+        r = linhas
+        for campo, valor in params.items():
+            if isinstance(valor, str) and valor.startswith("eq."):
+                r = [x for x in r if str(x[campo]) == valor[3:]]
+        return sorted(r, key=lambda x: -x["semana"])[:int(params.get("limit", 99))]
+    return sb
+
+
+def test_edicao_antiga_nao_aponta_para_semana_anterior(monkeypatch):
+    def lin(sem, grade, rel):
+        return {"ano": 2026, "semana": sem, "grade": grade,
+                "relatorio_ano": 2026, "relatorio_semana": rel}
+    monkeypatch.setattr(resumo, "sb_get", _falso_banco([
+        lin(37, "Hass 18", 40), lin(40, "Hass 12/14", 40), lin(40, "Hass 18", 44),
+        lin(38, "Hass 18", 42), lin(38, "Hass 12/14", 38)]))
+    assert resumo.semana_do_preco(2026, 40)[0]["semana"] == 40
+    assert resumo.semana_do_preco(2026, 38)[0]["semana"] == 38
+
+
+def test_variacao_vazia_sai_da_conta_entre_semanas():
+    g = [{"grade": "Hass 18", "preco_eur": "10.86", "variacao_eur": None},
+         {"grade": "Green 18", "preco_eur": "7.00", "variacao_eur": None}]
+    h = [{"ano": 2026, "semana": 40, "preco": "10.86"},
+         {"ano": 2026, "semana": 39, "preco": "11.70"}]
+    resumo.completa_variacao(g, h, 2026, 40)
+    assert g[0]["variacao_eur"] == -0.84 and g[1]["variacao_eur"] is None
+    g[0]["variacao_eur"] = None
+    resumo.completa_variacao(g, h[:1], 2026, 40)      # sem a semana anterior, não inventa
+    assert g[0]["variacao_eur"] is None

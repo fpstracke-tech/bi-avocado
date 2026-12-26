@@ -238,7 +238,8 @@ jobs:
           echo "Resultado: \`${{ steps.etl.outcome }}\`" >> $GITHUB_STEP_SUMMARY
 
       - name: Abrir issue em caso de falha
-        if: failure() && !inputs.dry_run
+        # na recuperação de semanas antigas tem alguém olhando o log
+        if: failure() && !inputs.dry_run && !inputs.resumos_faltantes
         uses: actions/github-script@v8
         with:
           script: |

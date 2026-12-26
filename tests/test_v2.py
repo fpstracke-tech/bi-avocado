@@ -238,3 +238,10 @@ def test_variacao_vazia_sai_da_conta_entre_semanas():
     g[0]["variacao_eur"] = None
     resumo.completa_variacao(g, h[:1], 2026, 40)      # sem a semana anterior, não inventa
     assert g[0]["variacao_eur"] is None
+
+
+def test_resumo_cirad_tem_seletor_de_semana_e_quebra_de_linha():
+    html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
+    assert "chips-semres" in html and "semResumo = k" in html
+    assert "l.every(r => r.conferido === true)" in html
+    assert ".resumo-p { white-space: pre-line" in html

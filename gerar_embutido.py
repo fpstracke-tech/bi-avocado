@@ -272,7 +272,7 @@ def bloco_cirad(S) -> int:
     for r in desta:
         linhas = [x.strip() for x in str(r["texto"]).split("\n") if x.strip()]
         itens = [re.sub(r"^-\s*", "", x) for x in linhas if x.startswith("-")]
-        texto = " ".join(x for x in linhas if not x.startswith("-"))
+        texto = "\n".join(x for x in linhas if not x.startswith("-"))
         secoes.append({"titulo": r["secao"], "texto": texto or None, "itens": itens}
                       if itens else {"titulo": r["secao"], "texto": texto})
     S["cirad"] = {

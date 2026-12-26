@@ -382,7 +382,7 @@
   /* CIRAD */
   /* texto do resumo executivo: linha um pouco mais alta e largura de leitura,
      porque aqui e paragrafo para ler, nao rotulo para bater o olho */
-  .resumo-p { font-size: .82rem; line-height: 1.75; color: var(--text-2); max-width: 68ch; }
+  .resumo-p { white-space: pre-line; font-size: .82rem; line-height: 1.75; color: var(--text-2); max-width: 68ch; }
   .resumo-p + .resumo-ul { margin-top: .6rem; }
   .resumo-ul { list-style: none; }
   .resumo-ul li { font-size: .82rem; line-height: 1.7; color: var(--text-2);
@@ -855,8 +855,23 @@ async function carregaCirad(){
              .sort((a,b)=>a.ordem-b.ordem);
   }
   if(!desta || !desta.length) throw new Error('tabela vazia');
+  SNAP.cirad = montaCirad(desta, temMeta);
+  // as semanas anteriores entram no seletor; se nao vierem, fica so a atual
+  try {
+    const por = {};
+    (await sbFetch('cirad_resumo', {select:campos, order:'ano.desc,semana.desc,ordem.asc'}))
+      .forEach(r => (por[r.ano+'-'+r.semana] = por[r.ano+'-'+r.semana] || []).push(r));
+    // so entra semana com as cifras conferidas contra o banco
+    SNAP.cirad.semanas = Object.values(por).filter(l => l.every(r => r.conferido === true))
+      .map(l => montaCirad(l, true))
+      .sort((a,b) => b.ano-a.ano || b.semana-a.semana);
+  } catch(e){ console.warn('[supabase] semanas anteriores do resumo: '+e.message); }
+  return desta.length;
+}
+
+function montaCirad(desta, temMeta){
   const p = desta[0];
-  SNAP.cirad = { titulo: SNAP.cirad.titulo, ano:p.ano, semana:p.semana,
+  return { titulo: (SNAP.cirad||{}).titulo, ano:+p.ano, semana:+p.semana,
     meta: { temMeta:temMeta, arquivo:p.arquivo||null,
             relatorio_semana:(p.relatorio_semana==null?null:+p.relatorio_semana),
             modelo:p.modelo||null, metodo:p.metodo||null,
@@ -864,10 +879,9 @@ async function carregaCirad(){
     secoes: desta.map(r => {
       const linhas = String(r.texto).split('\n').map(x=>x.trim()).filter(Boolean);
       const itens = linhas.filter(x => x.startsWith('-')).map(x => x.replace(/^-\s*/,''));
-      const texto = linhas.filter(x => !x.startsWith('-')).join(' ');
+      const texto = linhas.filter(x => !x.startsWith('-')).join('\n');
       return itens.length ? {titulo:r.secao, texto:texto||null, itens} : {titulo:r.secao, texto};
     })};
-  return desta.length;
 }
 
 /* Europa — CIRAD / FruiTrop. Ate 12/08/2026 esta aba era um PRINT do boletim
@@ -1526,8 +1540,12 @@ function corpoEuropaSnapshot(){
    Aqui vem de cirad_resumo. A procedencia esta na tela de proposito: este e o
    UNICO dado do projeto escrito por modelo de linguagem, e quem le precisa
    distinguir o que e boletim, o que e banco e o que e redacao. */
+let semResumo = null;   // semana escolhida no seletor; null = a mais recente
 RENDER.resumo = function(){
-  const c = SNAP.cirad || {}, meta = c.meta || {}, E = DATA.precos.europa || {};
+  const atual = SNAP.cirad || {}, semanas = atual.semanas || [];
+  const c = semanas.find(x => x.ano+'-'+x.semana === semResumo) || atual;
+  const maisNova = c.ano === atual.ano && c.semana === atual.semana;
+  const meta = c.meta || {}, E = DATA.precos.europa || {};
   const secoes = c.secoes || [];
   if(!secoes.length){
     $('page-resumo').innerHTML =
@@ -1545,7 +1563,7 @@ RENDER.resumo = function(){
   const ref   = (E.ref_por_ano && E.ref_por_ano[String(c.ano)]) || null;
   const ult   = E.referencia || null;
   const mesmaSemana = ult && ult.ano === c.ano && ult.semana === c.semana;
-  const atrasado = ult && !mesmaSemana &&
+  const atrasado = maisNova && ult && !mesmaSemana &&
     (ult.ano > c.ano || (ult.ano === c.ano && ult.semana > c.semana));
 
   const conclusao = secoes.filter(s => /produtor/i.test(s.titulo || ''));
@@ -1589,7 +1607,8 @@ RENDER.resumo = function(){
                    '<code>Resumo executivo</code> no GitHub Actions.'))
       : '')+
     blocoSemaforo()+
-    '<div class="region-title">Resumo da semana</div>'+
+    '<div class="region-title">Resumo da semana '+c.semana+'/'+c.ano+'</div>'+
+    (semanas.length > 1 ? chipsDe('chips-semres', semanas.map(x => [x.ano+'-'+x.semana, 'S'+x.semana]), c.ano+'-'+c.semana) : '')+
     '<div class="two-col" style="align-items:start">'+
       '<div>'+corpo.filter((_,i)=>i%2===0).map(cardCirad).join('')+'</div>'+
       '<div>'+corpo.filter((_,i)=>i%2===1).map(cardCirad).join('')+'</div>'+
@@ -1611,9 +1630,7 @@ RENDER.resumo = function(){
         '<span class="badge">semana '+c.semana+'/'+c.ano+'</span></div>'+
         (mesmaSemana
           ? '<div class="table-wrap">'+tblGradesEuropa(E.grades)+'</div>'
-          : '<div class="fontes-list">A grade guardada &eacute; da semana '+
-            (ult?ult.semana+'/'+ult.ano:'&mdash;')+', diferente da semana deste resumo. '+
-            'Ver a aba <b>Pre&ccedil;os &rarr; Europa</b>.</div>')+
+          : tblPrecosSemana(E, c))+
         '<div class="chart-note"><b>Fonte dos n&uacute;meros:</b> <code>europa_cirad_precos</code> e '+
         '<code>europa_cirad_calibre</code>, boletim CIRAD / FruiTrop. '+
         'S&atilde;o os mesmos valores da p&aacute;gina Panorama.</div>')+
@@ -1631,8 +1648,21 @@ RENDER.resumo = function(){
     '</div>';
   chartComparativo();
   ouveChips('chips-grade', k => { gradeSel = k; RENDER.resumo(); });
+  ouveChips('chips-semres', k => { semResumo = k; RENDER.resumo(); });
   ouveChips('chips-varcal', k => { varCal = k; RENDER.resumo(); });
 };
+
+/* precos do banco na semana do resumo escolhido */
+function tblPrecosSemana(E, c){
+  const G = E.porGrade || {};
+  const l = Object.keys(G).sort().map(g => {
+    const x = ((G[g].series||{})[String(c.ano)]||[]).find(p => p.semana === c.semana);
+    return x ? '<tr><td class="col-pais">'+esc(g)+(G[g].unidade!=='EUR/caixa 4kg' ? ' <span class="badge">'+esc(G[g].unidade)+'</span>' : '')+
+      '</td><td class="col-num">'+EU_HTML+'&nbsp;'+nf(x.valor)+'</td></tr>' : '';
+  }).join('');
+  return l ? '<div class="table-wrap"><table class="table-mes"><thead><tr><th class="col-pais">Grade</th><th class="col-num">Pre&ccedil;o</th></tr></thead><tbody>'+l+'</tbody></table></div>'
+    : '<div class="fontes-list">Sem pre&ccedil;o desta semana no banco.</div>';
+}
 
 function cardCirad(s){
   return card('<div class="chart-header"><span class="chart-title">'+esc(s.titulo)+'</span></div>'+

@@ -13,6 +13,16 @@ on:
         type: boolean
         required: false
         default: false
+      desde:
+        description: 'Reler a partir de AAAA-MM-DD (vazio = últimos 14 dias)'
+        type: string
+        required: false
+        default: ''
+      ate:
+        description: 'Reler até AAAA-MM-DD (vazio = hoje)'
+        type: string
+        required: false
+        default: ''
 
 # Duas execuções ao mesmo tempo escreveriam na mesma tabela. O upsert é
 # idempotente, mas serializar evita log confuso e requests desperdiçados.
@@ -57,12 +67,16 @@ jobs:
 
       - name: ETL Preços Brasil
         id: brasil
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          DESDE:   ${{ inputs.desde }}
+          ATE:     ${{ inputs.ate }}
         run: |
-          if [ "${{ inputs.dry_run }}" = "true" ]; then
-            python etl_brasil_precos.py --dry-run
-          else
-            python etl_brasil_precos.py
-          fi
+          args=()
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          [ -n "$DESDE" ] && args+=("--desde=$DESDE")
+          [ -n "$ATE" ] && args+=("--ate=$ATE")
+          python etl_brasil_precos.py "${args[@]}"
 
       - name: Resumo
         if: always()

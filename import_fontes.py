@@ -13,7 +13,7 @@ Lê a pasta de origem do projeto e carrega no Supabase:
     janela_producao  janela mundial de produção Hass
 
 `brasil_precos` NÃO é tratada aqui — tem script próprio
-(`import_historico_brasil.py` + `etl_brasil_precos.py`).
+(`etl_brasil_precos.py`).
 
 Por que este script existe: os coletores atuais gravam CSV local e
 **sobrescrevem** a cada rodada. As pastas `historico_*` têm um arquivo só, do

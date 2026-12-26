@@ -3,8 +3,8 @@ name: ETL Preços — Brasil
 on:
   schedule:
     # 12:00 UTC = 09:00 BRT, de segunda a sábado.
-    # A Notícias Agrícolas publica o fechamento em dia útil; o sábado pega o
-    # fechamento de sexta caso a publicação atrase.
+    # A Ceagesp cota às segundas, quartas e sextas; a janela de 14 dias recupera
+    # publicação atrasada.
     - cron: '0 12 * * 1-6'
   workflow_dispatch:
     inputs:
@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   brasil:
-    name: Preços Brasil (Notícias Agrícolas → Supabase)
+    name: Preços Brasil (Ceagesp → Supabase)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -103,14 +103,12 @@ jobs:
             const ja = abertas.data.find(i => i.title.startsWith(prefixo));
             const titulo = `${prefixo} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`;
             const corpo = [
-              '**ETL:** Preços Brasil (Notícias Agrícolas → Supabase `brasil_precos`)',
+              '**ETL:** Preços Brasil (Ceagesp → Supabase `brasil_precos`)',
               `**Run:** https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
               '',
               'Causas mais comuns, em ordem de probabilidade:',
-              '1. HTTP 403 — a Notícias Agrícolas está atrás de Cloudflare e recusa IP de',
-              '   datacenter. A resposta é a página "Just a moment..." com 403. Trocar',
-              '   User-Agent NÃO resolve: o desafio é por JS e por reputação de IP.',
-              '2. A página mudou de layout — aí o scraper devolve 0 registros, não 403.',
+              '1. Site da Ceagesp fora do ar ou devolvendo página vazia nas três leituras.',
+              '2. A página mudou de formato: conferir PRODUTO_FONTE e CLASSE.',
               '3. Secret `SUPABASE_KEY` expirado ou rotacionado.',
               '',
               'Para reproduzir local: `python etl_brasil_precos.py --dry-run`',

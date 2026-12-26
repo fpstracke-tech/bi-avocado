@@ -54,13 +54,14 @@ policy de leitura pública e a view de status. É idempotente.
 ```bash
 cp .env.example .env          # preencha com URL + service_role key
 pip install -r requirements.txt
-python import_historico_brasil.py --arquivo /caminho/Brasil_historico.xlsx
+python etl_brasil_precos.py --desde 2024-01-01
 ```
 
-O script confere três âncoras da auditoria antes de gravar (R$ 23,33 em
-10/11/2024, R$ 18,57 em 05/12 e R$ 16,81 em 10/12). Se alguma não fechar, ele
-aborta em vez de gravar dado errado. O dia 07/04/2025 fica de fora: a planilha
-traz R$ 21,64, quatro vezes os dias vizinhos. Rode uma vez só.
+A série inteira vem do site da Ceagesp. A planilha `Brasil_historico.xlsx`, usada
+até 26/12/2026 para 2024 e 2025, saiu: ela traz preço em domingo, dia em que a
+Ceagesp não cota, e não bate com a cotação do Hass em nenhum dos 290 dias em comum
+(a cotação fica em média no dobro). A cópia do que estava no banco está na tabela
+fechada `brasil_precos_backup_20261226`.
 
 ### 4. Primeira coleta de 2026
 
@@ -135,8 +136,8 @@ Testes: `python -m unittest discover tests`
 | `index.html` | O dashboard. Single-file, Chart.js via CDN. |
 | `supabase_schema.sql` | DDL completo da fatia de Preços Brasil. |
 | `supabase_upsert.py` | Helper de upsert por REST. Cópia do helper do BI Limão. |
-| `import_historico_brasil.py` | Carga única do `Brasil_historico.xlsx`. |
-| `etl_brasil_precos.py` | Coleta diária da Notícias Agrícolas. |
+| `etl_brasil_precos.py` | Coleta da cotação do Hass na Ceagesp, com releitura de página vazia. |
+| `etl_atacado_europa.py`, `etl_atacado_eua.py` | Atacado de Rungis (fonte aberta) e de Nova York (secret `USDA_MARS_KEY`). |
 | `etl_master.py` | Orquestrador, para quando houver mais de um ETL. |
 | `.github/workflows/etl_precos.yml` | Cron + issue automática na falha. |
 
@@ -149,8 +150,7 @@ começando no domingo, ano com 53 semanas. Isso foi comprovado contra os rótulo
 do relatório: o pico de R$ 23,33 é 10/11/2024, que cai na S46 nessa convenção e
 na S45 em ISO; o relatório mostra S46. A regra vive na função
 `weeknum_excel()` do Postgres e em colunas geradas, então a semana nunca pode
-divergir da data. A mesma função está replicada em Python no
-`import_historico_brasil.py`, e as duas foram conferidas contra 832 datas reais.
+divergir da data. A função foi conferida contra 832 datas reais.
 
 **O ETL virou upsert, não append.** O coletor antigo era append-only com dedupe
 por `Data+CEASA+Produto`, ou seja: um preço corrigido na fonte depois da

@@ -1,0 +1,98 @@
+name: ETL Atacado — Rungis e Nova York
+
+on:
+  schedule:
+    # Segunda a sexta, 15:25 UTC = 12:25 BRT: Rungis cota em dia útil. A janela
+    # de 21 dias recupera rodada perdida sozinha.
+    - cron: '25 15 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: 'Recarga a partir de AAAA-MM-DD (vazio = últimos 21 dias)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Só mostrar o que faria, sem gravar no Supabase'
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: etl_atacado
+  cancel-in-progress: false
+
+jobs:
+  etl:
+    name: ETL Atacado — Rungis e Nova York
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      issues: write
+      contents: read
+
+    env:
+      SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY:     ${{ secrets.SUPABASE_KEY }}
+      USDA_MARS_KEY:    ${{ secrets.USDA_MARS_KEY }}
+      DESDE:            ${{ inputs.desde }}
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instalar dependências
+        run: pip install --upgrade pip && pip install -r requirements.txt
+
+      - name: etl_atacado_europa.py
+        run: |
+          args=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
+          if [ -n "$DESDE" ]; then args="$args --desde $DESDE"; fi
+          python etl_atacado_europa.py $args
+
+      - name: etl_atacado_eua.py
+        if: always()
+        run: |
+          args=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
+          if [ -n "$DESDE" ]; then args="$args --desde $DESDE"; fi
+          python etl_atacado_eua.py $args
+
+      - name: Abrir issue em caso de falha
+        if: failure() && !inputs.dry_run
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const prefixo = 'Falha ETL Atacado';
+            const run = `https://github.com/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            // uma issue aberta por ETL: falha repetida vira comentário, não issue nova
+            const abertas = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'etl-falha', per_page: 100 });
+            const ja = abertas.data.find(i => i.title.startsWith(prefixo));
+            if (ja) {
+              await github.rest.issues.createComment({ owner: context.repo.owner,
+                repo: context.repo.repo, issue_number: ja.number, body: `Falhou de novo: ${run}` }).then(() => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: ja.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: `${prefixo} — ${new Date().toISOString().slice(0,16).replace('T',' ')} UTC`,
+              labels: ['etl-falha', 'atacado'],
+              body: [
+                '**ETL:** Rungis (FranceAgriMer, RNM, via Cotavista) e Nova York (USDA) → Supabase `atacado_diario`',
+                '',
+                '1. API do Cotavista fora do ar ou com formato novo.',
+                '2. Rótulo do produto mudou na fonte: conferir RE_HASS.',
+                '3. Chave do USDA vencida: secret USDA_MARS_KEY.',
+                '',
+                `**Run:** ${run}`,
+              ].join('\n'),
+            }).then(r => github.rest.issues.addAssignees({ owner: context.repo.owner, repo: context.repo.repo, issue_number: r.data.number, assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Nao atribuiu a issue: ' + e.message)));

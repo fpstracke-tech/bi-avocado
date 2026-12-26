@@ -23,14 +23,17 @@ Usamos a linha `ABACATE AVOCADO/HASS/FUERTE`, classificação `A`, e a coluna
 **Comum** como `preco_kg`. Os rótulos de `mercado` e `produto` são os mesmos
 de antes, então views e dashboard seguem valendo; só `fonte` muda.
 
-Três coisas que o Ceagesp faz diferente da Notícias Agrícolas
+Quatro coisas que o Ceagesp faz diferente da Notícias Agrícolas
 -------------------------------------------------------------
   1. Não publica todo dia. Em dia sem publicação a página volta sem a linha do
      abacate, e isso NÃO é falha: o script pula a data.
   2. A data é a da própria publicação ("Data: dd/mm/aaaa" na página), e é ela
      que vai para o banco. A Notícias Agrícolas atrasava: o preço de uma
      publicação aparecia colado em datas posteriores.
-  3. Valor inteiro vem sem vírgula ("17", não "17,00"). O parser aceita os dois.
+  3. Às vezes devolve a página vazia para uma data que TEM cotação: em 26/12/2026
+     a mesma consulta de junho de 2025 trouxe 3 datas e, minutos depois, 11. Por
+     isso data útil vazia é lida de novo no fim da janela.
+  4. Valor inteiro vem sem vírgula ("17", não "17,00"). O parser aceita os dois.
 
 Como a publicação é irregular, cada execução olha uma janela de dias (padrão
 14) em vez de só "hoje". Assim um dia de atraso ou uma execução perdida se
@@ -47,8 +50,10 @@ Uso:
     python etl_brasil_precos.py --csv                 # também atualiza o CSV
     python etl_brasil_precos.py --dry-run             # só mostra o que faria
 
-Cuidado com `--desde` anterior a 12/11/2026: as linhas dessas datas vieram da
-Notícias Agrícolas (defasadas) e seriam sobrescritas pelo valor do Ceagesp.
+Histórico: em 26/12/2026 toda a série desde 2024 passou a vir daqui. Antes, 2024 e
+2025 vinham de uma planilha (Brasil_historico.xlsx) que não bate com a cotação do
+Hass em nenhum dos 290 dias em comum, e 2026 até outubro vinha da Notícias
+Agrícolas, que repete a mesma cotação com um ou mais dias de atraso.
 """
 
 import csv
@@ -79,6 +84,8 @@ FONTE = "ceagesp.gov.br"
 TABELA = "brasil_precos"
 
 JANELA_PADRAO_DIAS = 14
+RELEITURAS = 2                # vezes que uma data vazia é consultada de novo
+PAUSA_RELEITURA = 5           # segundos entre uma passada e outra
 PRECO_MAX_PLAUSIVEL = 100.0   # R$/kg: acima disso é erro de parsing, não preço
 
 HEADERS = {
@@ -180,19 +187,26 @@ def coletar(desde: date, ate: date) -> Tuple[List[Dict], int, int]:
     """
     por_data: Dict[date, Dict] = {}
     consultas = falhas = 0
-    dia = desde
-    while dia <= ate:
-        consultas += 1
-        try:
-            pub, cot = parse_pagina(fetch(dia))
-        except FonteIndisponivel as e:
-            falhas += 1
-            print(f"    ! {e}")
-        else:
-            if cot is not None and pub is not None and desde <= pub <= ate:
-                por_data[pub] = cot
-        dia += timedelta(days=1)
-        time.sleep(0.4)
+    fila = [desde + timedelta(days=i) for i in range((ate - desde).days + 1)]
+    for leitura in range(1 + RELEITURAS):
+        vazias = []
+        for dia in fila:
+            consultas += 1
+            try:
+                pub, cot = parse_pagina(fetch(dia))
+            except FonteIndisponivel as e:
+                falhas += 1
+                print(f"    ! {e}")
+            else:
+                if cot is not None and pub is not None and desde <= pub <= ate:
+                    por_data[pub] = cot
+                elif pub is None and dia.weekday() < 5:
+                    vazias.append(dia)
+            time.sleep(0.4)
+        fila = [d for d in vazias if d not in por_data]
+        if not fila:
+            break
+        time.sleep(PAUSA_RELEITURA)
 
     registros = [
         {"data_br": d.strftime("%d/%m/%Y"), "data": d, "mercado": MERCADO,

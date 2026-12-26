@@ -7,6 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import etl_atacado_eua as eua               # noqa: E402
+import etl_atacado_europa as ata            # noqa: E402
 import cirad_boletim as cb                 # noqa: E402
 import etl_cirad_resumo as resumo          # noqa: E402
 import etl_destinos as dest                # noqa: E402
@@ -141,6 +143,38 @@ class Qeneto(unittest.TestCase):
         novo = pd.DataFrame({"ano": [2, 3], "kg": [5, 5]})
         velho = pd.DataFrame({"ano": [1, 2], "kg": [9, 9]})
         self.assertEqual(qen.junta([novo, velho]).kg.sum(), 19)
+
+
+class Atacado(unittest.TestCase):
+    def test_rotulo(self):
+        self.assertEqual(ata.identifica("AVOCAT Hass Pérou colis de 16"), ("Hass", "Peru", "16"))
+        self.assertEqual(ata.identifica("AVOCAT Hass Maroc cat.I colis de 20"), ("Hass", "Marrocos", "20"))
+        self.assertEqual(ata.identifica("AVOCAT tropical Brésil"), ("Tropical", "Brasil", ""))
+        for r in ("AVOCAT Hass Pérou biologique colis de 16", "AVOCAT Hass Espagne colis de 18", "AVOCAT hors Fr. vrac"):
+            self.assertIsNone(ata.identifica(r))
+
+    def test_unidade_e_faixa(self):
+        l = lambda prod, un, p: ata.linha(prod, {"price": p, "currency": "EUR", "unit_id": un, "quote_date": "2026-12-18"}, "x")
+        cx = ("Hass", "Marrocos", "20")
+        self.assertEqual(l(cx, 41, "19.0000")["unidade"], "EUR/caixa")
+        self.assertEqual(l(cx, 1, "15.0000")["unidade"], "EUR/caixa")   # a fonte rotula a caixa como kg
+        self.assertIsNone(l(cx, 1, "4.2"))                               # aqui pode ser quilo mesmo
+        self.assertIsNone(l(cx, 46, "19"))                               # unidade de outro calibre
+        self.assertEqual(l(("Tropical", "Brasil", ""), 1, "4.0")["unidade"], "EUR/kg")
+
+
+class AtacadoEUA(unittest.TestCase):
+    base = {"report_date": "12/18/2026", "commodity": "Avocados", "variety": "Hass", "origin": "Mexico",
+            "item_size": "48s", "package": "cartons 2 layer", "low_price": "40", "high_price": "46",
+            "mostly_low_price": "42", "mostly_high_price": "44", "organic": "No"}
+
+    def test_meio_da_faixa(self):
+        l = eua.linhas([self.base, dict(self.base, organic="Yes"), dict(self.base, item_size="70s")], "x")
+        self.assertEqual([(x["data"], x["origem"], x["calibre"], x["preco"]) for x in l], [("2026-12-18", "México", "48", 43.0)])
+
+    def test_campo_com_outro_nome_para(self):
+        with self.assertRaises(RuntimeError):
+            eua.linhas([{"commodity": "Avocados", "price": 1}], "x")
 
 
 if __name__ == "__main__":

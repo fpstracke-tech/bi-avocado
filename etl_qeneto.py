@@ -97,12 +97,25 @@ def _pastas(fb, site: str, h: dict) -> list[tuple[str, str]]:
     if fixa:
         drive, caminho = fb._drive_e_pasta(site, fixa, h)
         return [(drive, fb._req("GET", f"{fb.GRAPH}/drives/{drive}/root:/{q(caminho)}", headers=h).json()["id"])]
+    # O app só tem acesso a este site e não pode usar a busca do Graph: desce as pastas,
+    # abrindo as do primeiro nível, as numeradas do segundo e, daí em diante, as de avocado.
     achadas = []
     for d in fb._req("GET", f"{fb.GRAPH}/sites/{site}/drives?$select=id", headers=h).json().get("value", []):
-        r = fb._req("GET", f"{fb.GRAPH}/drives/{d['id']}/root/search(q='{q(PASTA_NOME)}')"
-                           "?$select=id,name,folder&$top=200", headers=h).json().get("value", [])
-        achadas += [(d["id"], i["id"]) for i in r
-                    if "folder" in i and PASTA_NOME.lower() in i["name"].lower()]
+        fila = [("root", 0)]
+        while fila:
+            item, nivel = fila.pop()
+            url = f"{fb.GRAPH}/drives/{d['id']}/" + ("root" if nivel == 0 else f"items/{item}")
+            url += "/children?$select=id,name,folder&$top=200"
+            while url:
+                j = fb._req("GET", url, headers=h).json()
+                for f in (x for x in j.get("value", []) if (x.get("folder") or {}).get("childCount")):
+                    nome = f["name"].lower()
+                    if PASTA_NOME.lower() in nome:
+                        achadas.append((d["id"], f["id"]))
+                    elif nivel == 0 or "avocado" in nome or (nivel == 1 and nome[:1].isdigit()):
+                        if nivel < 5:
+                            fila.append((f["id"], nivel + 1))
+                url = j.get("@odata.nextLink")
     return achadas
 
 

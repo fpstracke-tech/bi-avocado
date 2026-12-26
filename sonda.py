@@ -1,30 +1,28 @@
-import requests, json, time
+import requests, time, collections
 B="https://cotavista.fr/api/v1/"
 S=requests.Session(); S.headers.update({"Accept":"application/json","User-Agent":"etl-precos/1.0"})
 def g(p,**k):
-    r=S.get(B+p,params=k,timeout=60); time.sleep(1.1)
-    print("REQ",r.status_code,r.url,flush=True)
-    return r.json() if r.ok else {"erro":r.text[:500]}
+    for t in range(5):
+        r=S.get(B+p,params=k,timeout=60); time.sleep(1.05)
+        if r.status_code==429: time.sleep(30); continue
+        if r.ok: return r.json()
+        time.sleep(5)
+    print("ERRO",p,k,r.status_code); return {"data":[],"meta":{}}
 def todos(p,**k):
     out=[];n=1
     while True:
-        j=g(p,page=n,**k)
-        if "data" not in j: print(j); return out
-        out+=j["data"]; m=j.get("meta",{})
-        if n>=m.get("last_page",1): return out
+        j=g(p,page=n,per_page=100,**k); out+=j["data"]
+        if n>=j["meta"].get("last_page",1): return out
         n+=1
-for p in ("stages","units"):
-    for x in todos(p): print("DIC",p,json.dumps(x,ensure_ascii=False))
 mk={x["id"]:x["name"] for x in todos("markets")}
-for i,n in mk.items():
-    if any(k in n.lower() for k in ("rungis","min ","import","perpignan","marseille","dunkerque")): print("MKT",i,n)
-ps=[x for x in todos("products",search="avocat")]
-for x in ps: print("PRO",x["id"],x["code"],x["source_label"])
-for u in ("openapi.json","../docs/api.json"):
-    r=S.get(B+u,timeout=60); print("DOC",u,r.status_code,r.text[:200])
-r=S.get("https://cotavista.fr/docs/api.json",timeout=60)
-if r.ok:
-    try:
-        d=r.json()
-        for path,v in d["paths"].items(): print("PATH",path,json.dumps([(q.get("name"),q.get("description"),q.get("schema")) for m in v.values() if isinstance(m,dict) for q in m.get("parameters",[])],ensure_ascii=False))
-    except Exception as e: print(e)
+ps=[x for x in todos("products",search="avocat") if "biolog" not in x["source_label"].lower()]
+print("N",len(ps))
+for x in ps:
+    q=todos("price-quotes",product_id=x["id"],**{"from":"2024-01-01"})
+    c=collections.defaultdict(list)
+    for r in q: c[(r["market_id"],r["stage_id"],r["unit_id"])].append(r)
+    for (m,s,u),v in c.items():
+        d=sorted(z["quote_date"] for z in v); p=[float(z["price"]) for z in v if z["price"]]
+        print(f"COB;{x['id']};{x['source_label']};{x['calibre']};{mk.get(m,m)}({m});{s};{u};{len(v)};{d[0]};{d[-1]};{min(p) if p else ''};{max(p) if p else ''}",flush=True)
+        if m in (81,155,156,200,201,112):
+            for z in v: print(f"COT;{m};{s};{u};{z['quote_date']};{z['price']};{x['source_label']}")

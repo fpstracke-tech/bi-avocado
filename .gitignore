@@ -7,3 +7,9 @@ _debug_*.html
 Precios_mayoristas_*.xlsx
 *.zip
 *.pdf
+
+# export e carga da Logcomex: tem nome de empresa
+logcomex_*.xlsx
+logcomex_*.csv
+ncm-intel-*
+carga_logcomex*.sql

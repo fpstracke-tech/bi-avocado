@@ -118,6 +118,7 @@ self-contained — não tem build.
 | 4. Conta preditiva | preço esperado por mercado, com o erro medido | `etl_qeneto.py` | schema v8, `M365_PASTA_QENETO` |
 | 5. Volume Brasil | containers por semana, no formato do BI Limão | `etl_containers.py` | schema v8, secrets `ASCHENBERG_USER` e `ASCHENBERG_PASS` |
 | 6. Preço do Peru | FOB por semana e mercado | `etl_qeneto.py` | schema v8, `M365_PASTA_QENETO`, base de 2026 |
+| 7. Logcomex | modal, destino e preço por mês (Comex Stat); empresas só no banco fechado | `etl_logcomex.py`, à mão | schema v10 e o export do mês |
 
 Ordem para publicar:
 
@@ -126,6 +127,20 @@ Ordem para publicar:
 3. Rodar `supabase_correcao_cirad_s46_s50.sql`, que acerta duas semanas gravadas errado.
 4. Rodar `supabase_schema_v8_publicar.sql`, bloco a bloco, se a TFruits decidir abrir
    os dados de assinatura num painel sem login.
+
+### Logcomex: rotina mensal
+
+A Logcomex não tem API neste contrato e o download corta em 200 linhas. Uma vez por mês:
+
+1. Na plataforma: Product Search, Exportação, Brasil. Um mês fechado, NCM 0804.40.00, tela Detalhes. Relatório de
+   importação ou de embarque marítimo não serve.
+2. Passou de 200 registros, baixar em duas partes pelo filtro de modal: aéreo com rodoviário, e marítimo.
+3. Simular: `python etl_logcomex.py --arquivo parte1.xlsx --dry-run`. Importação e embarque marítimo são recusados.
+4. Gerar a carga com `--sql carga_logcomex_AAAAMM.sql` (a segunda parte com `--acumular`) e rodar no Supabase.
+5. Conferir o total por modal contra o Comex Stat (`fob_mensal`): em novembro de 2026 bateu exato.
+
+A Logcomex não permite compartilhar os dados com terceiros: a tabela é fechada e o painel aberto não mostra empresa.
+O arquivo e o `.sql` têm nome de empresa: não entram no Git.
 
 Testes: `python -m unittest discover tests`
 

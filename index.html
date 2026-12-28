@@ -1108,6 +1108,7 @@ async function carregarSupabase(){
     bloco('conta_preditiva', carregaConta),
     bloco('atacado_diario',  carregaAtacado),
     bloco('logcomex',        carregaLogcomex),
+    bloco('empresas',        carregaEmpresas),
   ]);
   const vivos = r.filter(Boolean).length;
   if(!vivos) FONTE_DADOS = { modo:'embutido', detalhe:'nenhuma tabela respondeu', em:null };
@@ -2279,7 +2280,8 @@ const DEPARA = [
   ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA)','ok'],
   ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Total do ano e semanas a partir da S37/2026; a safra 2027 entra semana a semana.','parcial'],
   ['Conta Preditiva e pre&ccedil;o do Peru','&mdash; (novo na V2)','Pre&ccedil;o por mercado e semana','conta_preditiva e peru_fob_semanal no Supabase &mdash; <code>etl_qeneto.py</code> (Qeneto). Reino Unido, Chile, Argentina e Uruguai desde 2021; os demais mercados desde 2025. S&oacute; palta Hass fresca, por mar.','ok'],
-  ['Logcomex, exporta&ccedil;&atilde;o por modal e destino','&mdash; (novo na V2)','Toneladas e US$/kg por m&ecirc;s','fob_mensal e comexstat no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_comexstat.py</code> (API MDIC). O nome de exportador e cliente vem da Logcomex e n&atilde;o aparece no painel aberto, porque a fonte n&atilde;o permite compartilhar com terceiros.','ok'],
+  ['Logcomex, exporta&ccedil;&atilde;o por modal e destino','&mdash; (novo na V2)','Toneladas e US$/kg por m&ecirc;s','fob_mensal e comexstat no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_comexstat.py</code> (API MDIC)','ok'],
+  ['Logcomex, exportadores e importadores','&mdash; (novo na V2)','Empresa, destino, modal, toneladas, US$/kg','logcomex_exportacoes no Supabase &mdash; <code>etl_logcomex.py</code>, carga mensal &agrave; m&atilde;o, desde nov/2026. <b>A fonte s&oacute; informa a empresa em parte dos registros.</b>','parcial'],
   ['Janela Global','janela_avocado_ordenada_produca + DimMes','Pa&iacute;s, MesNome, Soma de N&iacute;velProdu&ccedil;&atilde;o','janela_producao no Supabase, da planilha janela_avocado_ordenada_producao_ordempais.xlsx (15 pa&iacute;ses, iguais aos do Power BI)','validado'],
   ['Share Brasil','Comexstat','Pa&iacute;s, M&ecirc;s, Containers, %','comexstat no Supabase &mdash; <code>etl_comexstat.py</code> (API MDIC, NCM 0804.40.00), mesma conta de containers do DAX','validado'],
   ['Not&iacute;cias e c&acirc;mbio, 7 pa&iacute;ses','historico_* e *_cambio','Data, Tag, Impacto, Descri&ccedil;&atilde;o, Fonte','news e cambio no Supabase &mdash; <code>etl_news.py</code> (not&iacute;cias por semana, c&acirc;mbio di&aacute;rio)','ok'],
@@ -2313,7 +2315,7 @@ RENDER.fontes = function(){
     '<div class="two-col">'+
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximos passos sugeridos</span></div>'+
         '<div class="cirad-sec"><ul>'+
-        '<li>Exportadores e clientes da Logcomex: mostrar s&oacute; com acesso restrito ou com a autoriza&ccedil;&atilde;o da fonte.</li>'+
+        '<li>Logcomex: carregar o m&ecirc;s novo quando a fonte publicar, por volta do dia 20.</li>'+
         '</ul></div>', 'chart-card')+
       card('<div class="chart-header"><span class="chart-title">Planilhas que ainda entram no painel</span></div>'+
         '<div class="fontes-list">'+arqs.map(a=>'<code>'+esc(a)+'</code>').join('<br>')+'</div>'+
@@ -2569,6 +2571,15 @@ async function carregaLogcomex(){
   DATA.expoBR = {via:v.map(r=>({ym:ym(r), k:r.via, kg:+r.peso_kg, fob:+r.valor_usd})),
     pais:d.map(r=>({ym:ym(r), k:r.pais_destino, kg:+r.peso_kg, fob:+r.valor_fob_usd}))};
   return v.length + d.length;
+}
+/* Tabela propria: se ela falhar, volume e preco por modal continuam na tela */
+async function carregaEmpresas(){
+  const l = await sbFetch('v_logcomex_empresas', {select:'ano_mes,via,exportador,importador,uf_exportador,pais_destino,peso_kg,fob_usd,registros',
+    order:'ano_mes.asc,via.asc,pais_destino.asc,uf_exportador.asc,exportador.asc,importador.asc'});
+  if(!l.length) throw new Error('tabela vazia');
+  DATA.empresasBR = l.map(r => ({ym:+r.ano_mes, via:r.via, exp:r.exportador, imp:r.importador, uf:r.uf_exportador, pais:r.pais_destino,
+    kg:+r.peso_kg, fob:+r.fob_usd, n:+r.registros}));
+  return l.length;
 }
 async function carregaConta(){
   const l = await sbFetch('conta_preditiva', {select:'mercado,ano,semana,previsto,faixa_min,faixa_max,metodo,erro_medio,base_ate', order:'ano.asc,semana.asc'});
@@ -2982,6 +2993,30 @@ let lxMes = null;
 const lxRot = ym => MESA[ym%100].toLowerCase()+'/'+Math.floor(ym/100);
 const lxT = kg => !kg ? '&ndash;' : kg<50 ? '&lt; 0,1' : nf(kg/1000, 1);
 const lxP = x => x && x.kg ? 'US$ '+nf(x.fob/x.kg, 2) : '&ndash;';
+const LX_SEM = 'NAO IDENTIFICADO';
+function blocoEmpresas(T){
+  const titulo = '<div class="region-title">Exportadores e importadores</div>', E = DATA.empresasBR;
+  if(!E) return titulo+card(vazio((FONTES.empresas||{}).erro ? 'A lista de empresas n&atilde;o respondeu. Recarregue a p&aacute;gina.' : 'Lendo do banco.'), 'chart-card');
+  const M = E.filter(r=>r.ym===lxMes);
+  if(!M.length){
+    const c = Array.from(new Set(E.map(r=>r.ym))).sort((a,b)=>a-b).map(lxRot).join(', ');
+    return titulo+card(vazio('Sem carga da Logcomex para '+lxRot(lxMes)+'. Meses com empresas: '+c+'.'), 'chart-card');
+  }
+  const tem = v => v && v!==LX_SEM, N = M.filter(r=>tem(r.exp)||tem(r.imp)).sort((a,b)=>b.kg-a.kg), S = M.filter(r=>!N.includes(r));
+  const som = (l,k) => l.reduce((t,r)=>t+r[k],0), quem = k => new Set(N.map(r=>r[k]).filter(tem)).size;
+  const topo = N.slice(0,40), nome = v => tem(v) ? esc(v) : '<span style="color:var(--text-3)">n&atilde;o informado</span>';
+  const f = x => '<td class="num">'+lxT(x.kg)+'</td><td class="num">'+(T.kg?nf(100*x.kg/T.kg,1)+'%':'&ndash;')+'</td><td class="usd">'+lxP(x)+'</td>';
+  return titulo+card('<div class="chart-header"><span class="chart-title">Quem exportou e para quem</span><span class="badge">'+lxRot(lxMes)+'</span></div>'+
+    '<div class="table-wrap"><table class="pano-tab"><thead><tr><th>Exportador</th><th>UF</th><th>Importador</th><th>Destino</th><th>Modal</th>'+
+      '<th style="text-align:right">Toneladas</th><th style="text-align:right">% do m&ecirc;s</th><th style="text-align:right">US$ FOB por kg</th></tr></thead><tbody>'+
+      topo.map(r=>'<tr><td style="color:var(--text);font-weight:600">'+nome(r.exp)+'</td><td>'+esc(r.uf||'')+'</td><td>'+nome(r.imp)+'</td><td>'+esc(r.pais)+'</td><td>'+(LX_VIA[r.via]||['Outros'])[0]+'</td>'+f(r)+'</tr>').join('')+
+      (S.length ? '<tr><td colspan="5" style="color:var(--text-3)">Sem empresa informada</td>'+f({kg:som(S,'kg'), fob:som(S,'fob')})+'</tr>' : '')+
+    '</tbody></table></div>'+
+    '<div class="chart-note">'+(N.length ? quem('exp')+' exportadores e '+quem('imp')+' importadores com nome, em '+som(N,'n')+' dos '+som(M,'n')+' registros do m&ecirc;s'+
+        (T.kg ? ', ou '+nf(100*som(N,'kg')/T.kg,0)+'% do volume' : '')+(N.length>topo.length ? '; a tabela mostra os '+topo.length+' maiores' : '')+'. Nos demais, a fonte n&atilde;o informa a empresa. ' :
+        'A fonte n&atilde;o informa empresa em nenhum dos '+som(M,'n')+' registros do m&ecirc;s. ')+
+      'S&atilde;o exportadores e importadores prov&aacute;veis, segundo a Logcomex. Cada registro soma os embarques de um estado para um destino no m&ecirc;s, e parte do peso pode ser de outra empresa.</div>', 'chart-card');
+}
 RENDER.logcomex = function(){
   const h = pageHeader('Com&eacute;rcio &middot; Atualiza&ccedil;&atilde;o mensal', 'Exporta&ccedil;&atilde;o por modal, destino e pre&ccedil;o',
       'Quanto abacate o Brasil exporta por m&ecirc;s, por qual modal (a&eacute;reo, rodovi&aacute;rio, mar&iacute;timo), para onde e a que pre&ccedil;o.');
@@ -3015,8 +3050,8 @@ RENDER.logcomex = function(){
         '<div class="table-wrap"><table class="pano-tab">'+cab('Destino')+'<tbody>'+topo.map(r=>lin(esc(r.k), r)).join('')+(resto.length?lin('Outros '+resto.length+' destinos', soma(resto)):'')+'</tbody></table></div>', 'chart-card')+
       chartCard('Pre&ccedil;o FOB por destino', 'chartLxP', '<span class="badge">US$ por kg</span>', 'Destinos com 1 tonelada ou mais no m&ecirc;s.', 'tall')+
     '</div>'+
-    card('<div class="chart-header"><span class="chart-title">Exportadores e clientes</span></div><div class="pano-nota"><p>O nome das empresas vem da assinatura da Logcomex, que n&atilde;o permite compartilhar os dados com terceiros. Por isso ele n&atilde;o aparece neste painel aberto.</p></div>', 'chart-card')+
-    '<div class="chart-note" style="margin:-.5rem 0 1rem">Fonte: Comex Stat (MDIC), exporta&ccedil;&atilde;o do Brasil, NCM 0804.40.00, que junta Hass e abacate tropical. O total inclui embarques sem modal declarado.</div>';
+    blocoEmpresas(T)+
+    '<div class="chart-note" style="margin:-.5rem 0 1rem">Volume e pre&ccedil;o por modal e destino: Comex Stat (MDIC), exporta&ccedil;&atilde;o do Brasil, NCM 0804.40.00, que junta Hass e abacate tropical. O total inclui embarques sem modal declarado. Exportadores e importadores: Logcomex.</div>';
   RENDER.logcomexCharts();
   ouveChips('chips-lxm', k => { lxMes = +k; RENDER.logcomex(); });
 };

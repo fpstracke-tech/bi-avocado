@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Regras da V2 com dado inventado. Rodar: python -m unittest discover tests"""
 import sys
+import pathlib
 import unittest
 from datetime import date
 from pathlib import Path
@@ -238,6 +239,15 @@ class Logcomex(unittest.TestCase):
         sql = lx.gerar_sql(lx.normaliza(self.CAB, [self.linha()], "a.xlsx"), False)
         self.assertIn("WHERE ano_mes IN (203011)", sql)
         self.assertIn("D''EXEMPLO", sql)
+
+    def test_publico_le_so_as_colunas_da_pagina(self):
+        raiz = pathlib.Path(__file__).resolve().parent.parent
+        sql = (raiz / "supabase_schema_v11_logcomex_publicar.sql").read_text(encoding="utf-8")
+        ativo = "\n".join(l for l in sql.splitlines() if not l.startswith("--"))
+        self.assertIn("GRANT SELECT (ano_mes, via, exportador, importador,", ativo)
+        self.assertIn("security_invoker = true", ativo)
+        for fechado in ("fonte_arquivo", "row_hash", "INSERT", "UPDATE", "DELETE"):
+            self.assertNotIn(fechado, ativo)
 
 
 if __name__ == "__main__":

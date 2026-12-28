@@ -8,9 +8,8 @@ por vez, que o download corta em 200 linhas. Relatório de EXPORTAÇÃO, NCM
 0804.40.00. O de importação tem as mesmas colunas de peso,
 FOB e empresa, e é recusado (traz "País de aquisição").
 
-O arquivo e o .sql da carga têm nome de empresa: nunca entram no Git. A Logcomex não
-permite compartilhar com terceiros, então a tabela `logcomex_exportacoes` é fechada e o
-painel aberto não lê nada dela.
+O arquivo e o .sql da carga têm nome de empresa: nunca entram no Git. O painel lê as empresas
+por `v_logcomex_empresas`, aberta no schema v11 com a autorização da Logcomex.
 
 Cada linha soma os embarques de um estado para um destino por uma alfândega no mês. O nome
 é o exportador provável, e parte do peso da linha pode ser de outra empresa.

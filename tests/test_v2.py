@@ -13,6 +13,7 @@ import cirad_boletim as cb                 # noqa: E402
 import etl_cirad_resumo as resumo          # noqa: E402
 import etl_destinos as dest                # noqa: E402
 import etl_europa_cirad as cirad           # noqa: E402
+import etl_logcomex as lx                  # noqa: E402
 import etl_qeneto as qen                   # noqa: E402
 
 
@@ -199,6 +200,44 @@ class AtacadoEUA(unittest.TestCase):
     def test_campo_com_outro_nome_para(self):
         with self.assertRaises(RuntimeError):
             eua.linhas([{"commodity": "Avocados", "price": 1}], "x")
+
+
+class Logcomex(unittest.TestCase):
+    CAB = ["Ano/Mês", "NCM", "País de Destino", "Modal", "Peso Líquido (KG)", "Valor FOB Total",
+           "Prováveis Exportadores", "Prováveis Importadores", "UF", "ID"]
+
+    def linha(self, **k):
+        b = {"mes": "2030/11", "ncm": "08044000", "pais": "BOLIVIA", "modal": "Rodoviário", "kg": "1.234,50",
+             "fob": "999,90", "exp": "EMPRESA D'EXEMPLO", "imp": "", "uf": "SP", "id": 1}
+        b.update(k)
+        return list(b.values())
+
+    def test_numero_mes_modal_e_sem_nome(self):
+        r = lx.normaliza(self.CAB, [self.linha()], "a.xlsx")[0]
+        self.assertEqual((r["ano_mes"], r["via"], r["peso_kg"], r["fob_usd"], r["pais_destino"], r["importador"]),
+                         (203011, "RODOVIARIA", 1234.5, 999.9, "Bolívia", lx.SEM_NOME))
+        self.assertEqual([lx.ano_mes(v) for v in ("11/2030", 203011.0, "2030.11", 2030.1, "2030.13", None)],
+                         [203011, 203011, 203011, 203010, None, None])
+
+    def test_total_outro_ncm_e_sem_peso_ficam_fora(self):
+        L = [self.linha(mes="Total", pais=""), self.linha(ncm="08045020"), self.linha(kg="0"), self.linha()]
+        self.assertEqual(len(lx.normaliza(self.CAB, L, "a.xlsx")), 1)
+
+    def test_registros_iguais_contam_e_recarga_nao_duplica(self):
+        a = lx.normaliza(self.CAB, [self.linha(), self.linha()], "a.xlsx")
+        self.assertEqual(len({r["row_hash"] for r in a}), 2)
+        self.assertEqual([r["row_hash"] for r in a],
+                         [r["row_hash"] for r in lx.normaliza(self.CAB, [self.linha(), self.linha()], "b.xlsx")])
+
+    def test_importacao_e_embarque_maritimo_sao_recusados(self):
+        for cab in (["ANO/MÊS", "NCM", "País de aquisição", "MODAL"], ["ANO/MÊS", "NAVIO", "HS CODE", "PESO BRUTO"]):
+            with self.assertRaises(SystemExit):
+                lx.normaliza(cab, [], "a.xlsx")
+
+    def test_sql_troca_so_o_mes_e_escapa_o_nome(self):
+        sql = lx.gerar_sql(lx.normaliza(self.CAB, [self.linha()], "a.xlsx"), False)
+        self.assertIn("WHERE ano_mes IN (203011)", sql)
+        self.assertIn("D''EXEMPLO", sql)
 
 
 if __name__ == "__main__":

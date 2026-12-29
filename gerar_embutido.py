@@ -24,7 +24,7 @@ projeção da Argentina vêm de planilha e NÃO estão no banco. Substituir o an
 inteiro apagaria esses anos do fallback.
 
 Uso:
-    python gerar_embutido.py                     # index.html + bi_avocado.html + .json
+    python gerar_embutido.py                     # index.html + .json
     python gerar_embutido.py --dry-run           # mostra o que mudaria
     python gerar_embutido.py --arquivo out.html  # um arquivo específico
 
@@ -44,7 +44,8 @@ from pathlib import Path
 
 import requests
 
-ALVOS_HTML = ["index.html", "bi_avocado.html"]
+# bi_avocado.html virou so um redirecionamento para / (29/12/2026)
+ALVOS_HTML = ["index.html"]
 ALVO_JSON = "bi_avocado_data.json"
 
 # json compacto, igual ao que já está no arquivo: separador sem espaço

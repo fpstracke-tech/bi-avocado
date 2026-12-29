@@ -181,24 +181,34 @@ def parse_xls(nome: str, dados: bytes) -> tuple[str | None, list[dict]]:
 def main() -> int:
     dry       = "--dry-run" in sys.argv
     sem_cache = "--sem-cache" in sys.argv
-    ano = date.today().year
+    hoje = date.today()
+    anos = cambio_fx.anos_da_rodada(hoje)
     if "--ano" in sys.argv:
-        ano = int(sys.argv[sys.argv.index("--ano") + 1])
+        anos = [int(sys.argv[sys.argv.index("--ano") + 1])]
 
-    print(f"ETL Argentina — Palta Hass atacado (Mercado Central) · ano {ano} · "
+    print(f"ETL Argentina — Palta Hass atacado (Mercado Central) · "
+          f"{' e '.join(map(str, anos))} · "
           f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
 
-    zips = listar_zips(ano)
+    # do ano anterior só interessa dezembro, que fecha depois do dia 1º
+    virada = len(anos) > 1
+    zips = [(a, m, u) for a in anos for m, u in listar_zips(a)
+            if not virada or a == hoje.year or m == 12]
+    if not zips and virada and hoje.day <= 15:
+        # o site guarda só o ano corrente: entre tirar dezembro e publicar janeiro
+        # a página pode ficar vazia, e isso não é defeito
+        print("::notice::Mercado Central ainda sem arquivo de janeiro; "
+              "normal na primeira quinzena.")
+        return 0
     if not zips:
         print("  ERRO: nenhum ZIP de FRUTAS encontrado para o ano. "
               "A página de precios mayoristas mudou.")
         return 1
-    print(f"  {len(zips)} ZIP mensais: meses {[m for m, _ in zips]}")
-    print("  cada ZIP tem um .XLS por dia útil; são 8 downloads, leva alguns "
-          "minutos.", flush=True)
+    print(f"  {len(zips)} ZIP mensais: {[f'{m}/{a}' for a, m, _ in zips]}")
+    print(f"  cada ZIP tem um .XLS por dia útil; {len(zips)} download(s).", flush=True)
 
     por_data, procs = {}, defaultdict(int)
-    for mes, url in zips:
+    for ano, mes, url in zips:
         try:
             print(f"  baixando mês {mes:>2}...", flush=True)
             r = requests.get(url, headers=HEADERS, timeout=180)
@@ -222,13 +232,16 @@ def main() -> int:
             n_dias += 1
         print(f"  mês {mes:>2}: {len(arquivos)} arquivos, {n_dias} dias com Palta Hass", flush=True)
 
+    if not por_data and virada and hoje.day <= 15:
+        print("::notice::nenhum dia com Palta Hass ainda; normal na primeira quinzena.")
+        return 0
     if not por_data:
         print("  ERRO: nenhum dia com Palta Hass. Layout dos XLS mudou.")
         return 1
 
     # o câmbio vem DEPOIS da extração, para pedir fora só os dias que faltam
-    fx, fonte_fx = cambio_fx.carregar(PAIS, PAR, ano, sorted(por_data),
-                                      sem_cache=sem_cache)
+    fx, fonte_fx = cambio_fx.carregar_datas(PAIS, PAR, sorted(por_data),
+                                            sem_cache=sem_cache)
 
     agora = datetime.now(timezone.utc).isoformat()
     regs, sem_fx = [], []

@@ -11,6 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import etl_atacado_eua as eua               # noqa: E402
 import etl_atacado_europa as ata            # noqa: E402
 import cirad_boletim as cb                 # noqa: E402
+import cambio_fx                            # noqa: E402
+import etl_argentina_mcba as mcba           # noqa: E402
+import etl_chile_odepa as odepa             # noqa: E402
 import etl_cirad_resumo as resumo          # noqa: E402
 import etl_destinos as dest                # noqa: E402
 import etl_europa_cirad as cirad           # noqa: E402
@@ -53,6 +56,67 @@ class Semana(unittest.TestCase):
         self.assertTrue(cirad.referencia_atrasada(serie, 19, [18], "Report Week 19-2030.pdf"))
         # selo errado (17) e arquivo certo (18): quem manda é o gráfico
         self.assertFalse(cirad.referencia_atrasada({17: 9.0, 18: 8.0}, 17, [18], "Avocado 18-30.pdf"))
+
+
+class ViradaDoAno(unittest.TestCase):
+    def test_janeiro_le_os_dois_anos(self):
+        self.assertEqual(cambio_fx.anos_da_rodada(date(2027, 1, 2)), [2026, 2027])
+        self.assertEqual(cambio_fx.anos_da_rodada(date(2027, 2, 1)), [2027])
+        self.assertEqual(cambio_fx.anos_da_rodada(date(2026, 12, 31)), [2026])
+
+    def test_cambio_do_dia_30_cobre_o_dia_2(self):
+        fx = {"2026-12-30": 900.0}
+        self.assertEqual(cambio_fx.fx_da_data(fx, "2027-01-02"), 900.0)
+        self.assertIsNone(cambio_fx.fx_da_data(fx, "2027-01-04"))
+
+    def test_odepa_usa_o_id_do_proprio_ano(self):
+        cat = {"result": {"resources": [{"url": "https://x/resource/aaa/download/f_2026.csv"},
+                                        {"url": "https://x/resource/bbb/download/f_2025.csv"}]}}
+        self.assertIn("/aaa/", odepa.url_no_catalogo(cat, 2026))
+        self.assertIn("/bbb/", odepa.url_no_catalogo(cat, 2025))
+        self.assertIsNone(odepa.url_no_catalogo(cat, 2027))
+
+    def test_mercado_central_separa_os_anos(self):
+        class R:
+            text = "".join(f'<a href="/x/precios_mayoristas/{n}.zip">' for n in
+                           ("FRUTAS_DICIEMBRE-26", "FRUTAS_ENERO-27_0", "HORTALIZAS_ENERO-27"))
+            def raise_for_status(self): pass
+        original = mcba.requests.get
+        mcba.requests.get = lambda *a, **k: R()
+        try:
+            self.assertEqual([m for m, _ in mcba.listar_zips(2026)], [12])
+            self.assertEqual([m for m, _ in mcba.listar_zips(2027)], [1])
+        finally:
+            mcba.requests.get = original
+
+    def test_semana_antes_com_ano_de_53_e_de_52(self):
+        self.assertEqual(cirad.semana_antes(2027, 1), (2026, 53))
+        self.assertEqual(cirad.semana_antes(2026, 1), (2025, 52))
+        self.assertEqual(cirad.semana_antes(2026, 53), (2026, 52))
+        self.assertEqual(cirad.semana_antes(2026, 31, 4), (2026, 27))
+
+    def test_barras_do_ano_passado_na_edicao_1(self):
+        self.assertEqual([cirad.ano_da_semana(2027, 1, w) for w in (52, 53, 1)], [2026, 2026, 2027])
+
+    def test_selo_com_o_ano_velho_em_janeiro(self):
+        p1, nome = "REPORT WEEK\n1\nx\n2026\n", "Report Week 01-2027.pdf"
+        self.assertEqual(cirad.semana_ano(p1, nome, "x", date(2027, 1, 8)), (1, 2027))
+        # nome do arquivo errado e selo certo
+        self.assertEqual(cirad.semana_ano("REPORT WEEK\n1\nx\n2027\n", "Report Week 01-2026.pdf",
+                                          "x", date(2027, 1, 8)), (1, 2027))
+        # recarga de anos depois: segue valendo o selo
+        self.assertEqual(cirad.semana_ano(p1, nome, "x", date(2030, 6, 1)), (1, 2026))
+
+    def test_caixa_repetida_da_ultima_semana_do_ano(self):
+        a, b = caixa(53, 9.0, .5, 3.0), caixa(1, 9.0, .5, 3.0)
+        a.update(ano=2026, relatorio_ano=2026)
+        b.update(ano=2027, relatorio_ano=2027)
+        self.assertEqual([r["semana"] for r in cirad.tira_grades_repetidas([a, b])], [53])
+
+    def test_referencia_atrasada_na_semana_1(self):
+        self.assertTrue(cirad.referencia_atrasada({52: 8.0, 53: 9.0, 1: 7.0}, 1, [53],
+                                                  "Report Week 01-2027.pdf"))
+        self.assertEqual(cirad.barra_anterior({51: 1, 52: 1, 1: 1}, 1), 52)
 
 
 class BarraCopiada(unittest.TestCase):

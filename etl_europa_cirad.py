@@ -72,7 +72,7 @@ import os
 import re
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -186,7 +186,18 @@ def ano_da_semana(ano_rel: int, sem_rel: int, sem: int) -> int:
 
 
 # ── CABEÇALHO: SEMANA E ANO ───────────────────────────────────────────────
-def semana_ano(p1: str, nome: str, rotulo: str):
+def segunda(ano: int, sem: int) -> date:
+    """Segunda-feira da semana ISO; tolera S53 em ano de 52 semanas."""
+    return date.fromisocalendar(ano, 1, 1) + timedelta(weeks=sem - 1)
+
+
+def semana_antes(ano: int, sem: int, n: int = 1) -> tuple[int, int]:
+    """(ano, semana) de n semanas atrás, atravessando a virada do ano."""
+    iso = (segunda(ano, sem) - timedelta(weeks=n)).isocalendar()
+    return iso[0], iso[1]
+
+
+def semana_ano(p1: str, nome: str, rotulo: str, hoje: date | None = None):
     sem = ano = None
     for r in RE_SEMANAS:
         m = r.search(p1)
@@ -214,6 +225,15 @@ def semana_ano(p1: str, nome: str, rotulo: str):
               f"arquivo ({sem_f}) — uso a do documento")
     if ano and ano_f and ano != ano_f:
         print(f"    {rotulo}: ano do documento ({ano}) difere do nome ({ano_f})")
+        # Erro típico de janeiro: a edição S1/2027 sai com o selo "2026" e gravaria por
+        # cima da S1/2026. Se um dos dois anos põe a edição perto de hoje e o outro a um
+        # ano de distância, vale o de perto. Em recarga antiga nenhum fica perto e nada muda.
+        w = sem or sem_f
+        dist = {a: abs(((hoje or date.today()) - segunda(a, w)).days)
+                for a in (ano, ano_f)} if w else {}
+        if dist and min(dist.values()) <= 45 < max(dist.values()):
+            ano = min(dist, key=dist.get)
+            print(f"    {rotulo}: vale {ano}, que põe a semana {w} perto de hoje")
     if not ano and not ano_f:
         m = re.search(r"\b(20\d{2})\b", p1)          # último recurso
         ano = int(m.group(1)) if m else None
@@ -258,7 +278,14 @@ def referencia_atrasada(serie: dict, sem_rel: int, casam: list, nome: str) -> bo
     """
     m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome)
     return bool(m and int(m.group(1)) == sem_rel and sem_rel in serie
-                and sem_rel not in casam and (sem_rel - 1) in casam)
+                and sem_rel not in casam and barra_anterior(serie, sem_rel) in casam)
+
+
+def barra_anterior(serie: dict, sem_rel: int) -> int | None:
+    """Semana logo antes no gráfico. Na S1 é a última do ano passado (52 ou 53)."""
+    if sem_rel > 1:
+        return sem_rel - 1
+    return max((w for w in serie if w >= 52), default=None)
 
 
 def tira_barras_copiadas(precos: list[dict]) -> list[dict]:
@@ -334,8 +361,9 @@ def tira_grades_repetidas(precos: list[dict], anteriores: list[dict] | None = No
         if not c[1] or (ano, sem) not in lote:
             continue
         for atras in range(1, janela + 1):
-            if caixas.get((ano, sem - atras, grade)) == c:
-                fora[(ano, sem, grade)] = sem - atras
+            ano_a, sem_a = semana_antes(ano, sem, atras)
+            if caixas.get((ano_a, sem_a, grade)) == c:
+                fora[(ano, sem, grade)] = sem_a
                 break
     for (ano, sem, grade), de in sorted(fora.items()):
         print(f"  {grade} S{sem}/{ano}: caixa repetida da S{de} no próprio boletim, "
@@ -751,7 +779,7 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
             # digitação é de 1, coincidência de valor costuma estar a 40+.
             if casam and referencia_atrasada(serie_h, sem_rel, casam, rotulo):
                 print(f"    {rotulo}: a caixa de referência repete a semana "
-                      f"{max(w for w in casam if w < sem_rel)} ({ref[0]:.2f}); o "
+                      f"{barra_anterior(serie_h, sem_rel)} ({ref[0]:.2f}); o "
                       f"gráfico já traz a {sem_rel} ({serie_h[sem_rel]:.2f}), e é essa que vale")
                 ref = None
             elif casam:
@@ -964,7 +992,7 @@ def main() -> int:
     # repetiu a da S50 enquanto o preço caiu quatro vezes mais. Com as duas
     # semanas na mão, vale a conta, não o texto.
     for r in precos:
-        ant = porchave.get((r["ano"], r["semana"] - 1, r["grade"]))
+        ant = porchave.get((*semana_antes(r["ano"], r["semana"]), r["grade"]))
         if r["grade"] == "Hass 18" and ant and r["variacao_eur"] is not None:
             conta = round(r["preco_eur"] - ant["preco_eur"], 2)
             if abs(conta - r["variacao_eur"]) > 0.02:

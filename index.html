@@ -585,6 +585,13 @@ const impCls = i => { const s=(i||'').toLowerCase(); return s.indexOf('alto')>=0
 const limpa = s => (s==null?'':String(s)).replace(/^[^\p{L}\p{N}]+/u,'').trim();
 const dtBR = s => { if(!s) return '—'; const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); return m? m[3]+'/'+m[2]+'/'+m[1].slice(2) : String(s); };
 const semanaISO = d => { const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const dn=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-dn); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return Math.ceil(((t-y)/86400000+1)/7); };
+/* Virada de ano. O ano de uma semana ISO e o da quinta-feira dela: 01/01/2027 ainda e S53/2026,
+   e juntar semanaISO() com getFullYear() dava "S53/2027". */
+const anoISO = d => { const t=new Date(d.getFullYear(),d.getMonth(),d.getDate()); t.setDate(t.getDate()+4-(t.getDay()||7)); return t.getFullYear(); };
+/* mesma conta de weeknum_excel() no banco: comeca no domingo, S1 e a semana de 1o de janeiro */
+const semanaExcel = d => { const j1=new Date(d.getFullYear(),0,1), dia=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-j1)/864e5); return Math.floor((dia+j1.getDay())/7)+1; };
+/* semana de hoje contada dentro de um ano da SAAGA: 53 ou mais = aquele ano ja fechou (a fonte vai ate a S52) */
+const semanaNoAno = ano => { const h=new Date(), a=anoISO(h); return a===ano ? semanaISO(h) : a>ano ? 53 : 1; };
 
 const IC = {"chart":"<path d=\"M3 3v18h18\"/><path d=\"M7 16l4-4 4 4 4-4\"/>","grid":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/>","news":"<path d=\"M4 4h13a2 2 0 0 1 2 2v12a2 2 0 0 0 2-2V8\"/><path d=\"M4 4v14a2 2 0 0 0 2 2h13\"/><line x1=\"8\" y1=\"9\" x2=\"14\" y2=\"9\"/><line x1=\"8\" y1=\"13\" x2=\"14\" y2=\"13\"/>","boat":"<path d=\"M3 15l2-6h14l2 6\"/><path d=\"M4 15c2 3 4 4 8 4s6-1 8-4\"/><line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"9\"/>","calendar":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/><line x1=\"8\" y1=\"3\" x2=\"8\" y2=\"6\"/><line x1=\"16\" y1=\"3\" x2=\"16\" y2=\"6\"/>","bars":"<path d=\"M21 21H3V3\"/><rect x=\"7\" y=\"10\" width=\"4\" height=\"11\"/><rect x=\"13\" y=\"6\" width=\"4\" height=\"15\"/>","db":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5\"/><path d=\"M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3\"/>","globe":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3.6 9h16.8M3.6 15h16.8M12 3a13.8 13.8 0 0 1 0 18M12 3a13.8 13.8 0 0 0 0 18\"/>","warn":"<path d=\"M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z\"/><line x1=\"12\" y1=\"9\" x2=\"12\" y2=\"13\"/><line x1=\"12\" y1=\"17\" x2=\"12.01\" y2=\"17\"/>","check":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8.5 12.5l2.5 2.5 4.5-5\"/>","link":"<path d=\"M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1\"/><path d=\"M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1\"/>","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 0 1 0 9z\"/>","thermo":"<path d=\"M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z\"/>","cloudoff":"<path d=\"M3 3l18 18\"/><path d=\"M17.5 19H9a7 7 0 0 1-1.2-13.9\"/><path d=\"M12.5 5.1A7 7 0 0 1 15.7 10h1.8a4.5 4.5 0 0 1 3.2 7.7\"/>","pin":"<path d=\"M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/>","file":"<path d=\"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z\"/><path d=\"M14 3v5h5\"/>","euro":"<path d=\"M16 6.5A6.5 6.5 0 1 0 16 17.5\"/><line x1=\"4\" y1=\"10\" x2=\"13\" y2=\"10\"/><line x1=\"4\" y1=\"14\" x2=\"13\" y2=\"14\"/>","clock":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 6v6l4 2\"/>"};
 const ico = (n,c) => '<svg class="'+(c||'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(IC[n]||'')+'</svg>';
@@ -1202,13 +1209,13 @@ let precoAtual = 'brasil';
 const anosDe = o => Object.keys((o&&o.series)||{}).sort();
 const ultimoAno = o => { const a=anosDe(o); return a.length? a[a.length-1] : null; };
 
+const serieCorrida = o => anosDe(o).flatMap(a => (o.series[a]||[]).map(x => ({ano:+a, semana:x.semana, valor:x.valor})));
+
 function ult4(key){
   const o = DATA.precos[key];
-  if(o && o.series){
-    const ano = ultimoAno(o);
-    if(ano){ const arr=o.series[ano].slice(-4);
-      if(arr.length) return {origem:'planilha', valores:arr.map(x=>({ano:+ano, semana:x.semana, valor:x.valor}))}; }
-  }
+  // as 4 ultimas atravessam a virada: em janeiro o ano novo tem uma ou duas semanas
+  const arr = serieCorrida(o).slice(-4);
+  if(arr.length) return {origem:'planilha', valores:arr};
   // O snapshot do Power BI so vale para o Brasil. Chile, Argentina e Uruguai
   // no relatorio vinham dos coletores antigos, apurados como falsos em
   // 11/08/2026 (preco constante no codigo, so o cambio variava). Preferimos
@@ -1305,7 +1312,10 @@ function corpoPreco(key){
   const u4 = sel
     ? {origem:'serie', valores: sAt.slice(-4).map(x => ({ano:+sel, semana:x.semana, valor:x.valor}))}
     : ult4(key);
-  const ultimo = sAt[sAt.length-1], penult = sAt[sAt.length-2];
+  const ultimo = sAt[sAt.length-1];
+  // na primeira semana do ano a anterior esta no ano passado (S51 em diante; mais longe nao e "semana anterior")
+  const antes = serieCorrida(o).filter(x => x.ano === +anoAt-1 && x.semana >= 51).pop();
+  const penult = sAt[sAt.length-2] || (ultimo.semana <= 2 ? antes : undefined);
   const d = penult ? (ultimo.valor-penult.valor)/penult.valor : null;
   const media = sAt.reduce((a,b)=>a+b.valor,0)/sAt.length;
   const max = sAt.reduce((a,b)=>b.valor>a.valor?b:a, sAt[0]);
@@ -1488,9 +1498,9 @@ function chartEuropaLive(){
   const anos = Object.keys(E.series).sort();
   const sel = anoAtivo('europa', anos);
   const r = (sel && E.ref_por_ano && E.ref_por_ano[sel]) ? E.ref_por_ano[sel] : E.referencia;
-  const sAt = E.series[String(r.ano)] || [], u4 = sAt.slice(-4);
+  const sAt = (E.series[String(r.ano)] || []).map(x=>({ano:+r.ano, semana:x.semana, valor:x.valor})), u4 = sel ? sAt.slice(-4) : serieCorrida(E).slice(-4);
   mk('chartEuU4', {type:'bar', plugins:[barLabels], data:{
-      labels:u4.map(v=>[String(r.ano),'S'+v.semana]),
+      labels:u4.map(v=>[String(v.ano),'S'+v.semana]),
       datasets:[{data:u4.map(v=>v.valor), backgroundColor:CORES_U4(u4.length),
                  hoverBackgroundColor:HOVER_U4(u4.length), borderRadius:4, maxBarThickness:46}]},
     options:{layout:{padding:{top:18}},
@@ -2081,8 +2091,9 @@ function panoFobSeries(){
 RENDER.panorama = function(){
   const sem = panoSemanal(), fx = panoFx();
   const ord = sem.filter(x=>x.usd!=null).sort((a,b)=>b.usd-a.usd);
-  const agoraIx = (()=>{ const d=new Date(); return d.getFullYear()*53 + semanaISO(d); })();
-  const atrasada = x => (agoraIx - x.ult.ix) > 3;
+  const agoraIx = (()=>{ const d=new Date(); return d.getFullYear()*53 + semanaExcel(d); })();
+  // a semana do Excel parte a virada em duas (S53 e S1), entao quem vem do ano passado ganha uma de desconto
+  const atrasada = x => (agoraIx - x.ult.ix - (new Date().getFullYear() > x.ult.ano ? 1 : 0)) > 3;
 
   const tabSem = '<table class="pano-tab"><thead><tr><th>Mercado</th><th>Est&aacute;gio</th><th>Fonte</th><th>Semana</th>'+
     '<th style="text-align:right">Pre&ccedil;o publicado</th><th style="text-align:right">US$/kg</th>'+
@@ -2326,7 +2337,7 @@ RENDER.fontes = function(){
 /* ══ INIT ════════════════════════════════════════════════════ */
 function atualizaRodape(){
   const g = new Date(DATA.meta.gerado_em);
-  const base = 'Dados de '+g.toLocaleDateString('pt-BR')+' · S'+semanaISO(g)+'/'+g.getFullYear();
+  const base = 'Dados de '+g.toLocaleDateString('pt-BR')+' · S'+semanaISO(g)+'/'+anoISO(g);
   $('last-update').textContent = base + (FONTE_DADOS.modo === 'ao vivo' ? ' · ao vivo' : ' · embutido');
   $('last-update').title = FONTE_DADOS.detalhe;
 }
@@ -2383,7 +2394,8 @@ function saagaSoma(rows, ano, porOrigem){
   Object.values(m).forEach(x => x.real = x.cx>0 && x.cxReal/x.cx >= .8);
   return m;
 }
-const SEMANAS = Array.from({length:52}, (_,i)=>i+1);
+const SEMANAS = Array.from({length:52}, (_,i)=>i+1);     // SAAGA: a planilha vai ate a S52
+const SEMANAS53 = Array.from({length:53}, (_,i)=>i+1);   // CIRAD, Aschenberger e Qeneto: 2026 tem S53
 const COR_ORIGEM = {'Peru':'#E74C3C','Chile':'#3498DB','Brasil':'#8DC63F','Colômbia':'#F0C040','Israel':'#9B59B6',
   'Espanha':'#F47C20','África do Sul':'#1ABC9C','Quênia e Tanzânia':'#E67E22','México':'#C8E68A',
   'Marrocos':'#7FC7E8','Argentina':'#FBD38D'};
@@ -2408,7 +2420,7 @@ RENDER.projecao = function(){
   const rows = saagaFiltra(S.rows, projVar);
   const atual = saagaSoma(rows, ano), passado = saagaSoma(rows, ant);
   let uReal = 0; SEMANAS.forEach(s => { if(atual[s] && atual[s].real) uReal = s; });
-  const semHoje = semanaISO(new Date());
+  const semHoje = semanaNoAno(ano), fechado = semHoje > 52;
   const soma = (m, a, b) => { let t=0; for(let s=a;s<=b;s++) t += (m[s]&&m[s].cx)||0; return t; };
   const somaEst = (m, a, b) => { let t=0, ok=false; for(let s=a;s<=b;s++) if(m[s]&&m[s].temEst){ t+=m[s].est; ok=true; } return ok?t:null; };
   const d = (a,b) => b ? (a-b)/b : null;
@@ -2434,7 +2446,7 @@ RENDER.projecao = function(){
   const chips = ['Hass','Green','Total'].map(v=>'<button class="filter-chip'+(v===projVar?' active':'')+'" data-var="'+v+'">'+(v==='Green'?'Green (G/Sk)':v)+'</button>').join('');
 
   // tabela: 2 semanas para tras e 8 para frente, por origem
-  const ini = Math.max(1, semHoje-2), fim = Math.min(52, semHoje+8);
+  const ini = fechado ? 43 : Math.max(1, semHoje-2), fim = Math.min(52, semHoje+8);
   const porO = saagaSoma(rows, ano, true);
   const origens = S.origens.filter(o => { for(let s=ini;s<=fim;s++){ const x=porO[o+'|'+s]; if(x&&x.cx>0) return true; } return false; })
     .sort((a,b)=>soma2(b)-soma2(a));
@@ -2469,17 +2481,20 @@ RENDER.projecao = function(){
   $('page-projecao').innerHTML =
     pageHeader('Mercados &middot; Oferta na Europa (UE + Reino Unido)', 'Proje&ccedil;&atilde;o de volume Europa',
       'Chegadas semanais de abacate por origem, projetadas e confirmadas. A cada edi&ccedil;&atilde;o semanal da SAAGA, a proje&ccedil;&atilde;o vira realizado.')+
+    (fechado ? '<div style="margin-bottom:1rem">'+aviso('A oferta de <b>'+(ano+1)+'</b> ainda n&atilde;o saiu na SAAGA. Os n&uacute;meros abaixo s&atilde;o de <b>'+ano+'</b>, j&aacute; encerrado.')+'</div>' : '')+
     '<div class="filter-bar chip-row" id="chips-proj">'+chips+'</div>'+
     '<div class="kpi-grid">'+
-      kpi(nProx>1 ? 'Pr&oacute;ximas '+nProx+' semanas' : 'Semana atual', cxTx(prox), 'mil cx &middot; S'+semHoje+(nProx>1 ? ' a S'+fimProx : '')+' de '+ano, trendTag(d(prox,proxAnt)))+
-      kpi('Realizado no ano', cxTx(ytd), 'mil cx confirmadas &middot; S1 a S'+uYtd+' &middot; vs as mesmas origens e semanas de '+ant, trendTag(d(ytd,ytdAnt)))+
+      (fechado ? kpi('Pr&oacute;ximas semanas', '&ndash;', 'a SAAGA ainda n&atilde;o publicou a oferta de '+(ano+1)) :
+      kpi(nProx>1 ? 'Pr&oacute;ximas '+nProx+' semanas' : 'Semana atual', cxTx(prox), 'mil cx &middot; S'+semHoje+(nProx>1 ? ' a S'+fimProx : '')+' de '+ano, trendTag(d(prox,proxAnt))))+
+      (!uYtd ? kpi('Realizado no ano', '&ndash;', 'nenhuma semana de '+ano+' confirmada ainda') :
+      kpi('Realizado no ano', cxTx(ytd), 'mil cx confirmadas &middot; S1 a S'+uYtd+' &middot; vs as mesmas origens e semanas de '+ant, trendTag(d(ytd,ytdAnt))))+
       kpi('Projetado no ano', cxTx(ano26), 'mil cx &middot; '+ano+' fechado, vs '+nf(ano25,0)+' em '+ant, trendTag(d(ano26,ano25)))+
-      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas', estYtd?trendTag(d(ytdEst,estReal)):null)+
+      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), (uReal ? 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas' : 'nenhuma semana de '+ano+' confirmada ainda'), estYtd?trendTag(d(ytdEst,estReal)):null)+
       kpi('Edi&ccedil;&atilde;o SAAGA', 'S'+(S.meta.edicao_semana||'?'), 'atualizada em '+dtBR(S.meta.atualizado_em))+
     '</div>'+
     chartCard('Chegadas semanais na Europa por origem, '+ano+' (mil caixas de 4 kg)', 'chartProj',
       '<span class="badge">cor cheia = realizado &middot; esmaecida = proje&ccedil;&atilde;o &middot; linha = '+ant+'</span>', saagaFonte(S), 'tall')+
-    card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximas semanas por origem</span><span class="badge">it&aacute;lico = proje&ccedil;&atilde;o</span></div>'+
+    card('<div class="chart-header"><span class="chart-title">'+(fechado ? '&Uacute;ltimas semanas de '+ano : 'Pr&oacute;ximas semanas')+' por origem</span><span class="badge">it&aacute;lico = proje&ccedil;&atilde;o</span></div>'+
       '<div class="table-wrap">'+tab+'</div>', 'chart-card')+
     '<div class="col-2-1">'+
       chartCard('Total acumulado no ano: '+ano+' x '+ant+' x estimativa inicial', 'chartProjAcum', null, null)+
@@ -2651,8 +2666,8 @@ function blocoComparativo(){
 function chartComparativo(){
   const G = (DATA.precos.europa||{}).porGrade; if(!G || !G[gradeSel]) return;
   const s = G[gradeSel].series, anos = Object.keys(s).sort(), ult = anos[anos.length-1];
-  mk('chartComp', {type:'line', data:{labels:SEMANAS.map(w=>'S'+w), datasets:anos.map(a=>{ const m={}; s[a].forEach(p=>m[p.semana]=p.valor);
-      return {label:a, data:SEMANAS.map(w=>m[w]!=null?m[w]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a],
+  mk('chartComp', {type:'line', data:{labels:SEMANAS53.map(w=>'S'+w), datasets:anos.map(a=>{ const m={}; s[a].forEach(p=>m[p.semana]=p.valor);
+      return {label:a, data:SEMANAS53.map(w=>m[w]!=null?m[w]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a],
         borderWidth:a===ult?2.8:1.6, pointRadius:a===ult?2:0, tension:.25, spanGaps:false}; })},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'},
       tooltip:{callbacks:{label:c=>c.dataset.label+': € '+nf(c.parsed.y,2)}}},
@@ -2807,8 +2822,8 @@ function blocoContainers(){
 function chartContainers(){
   const C = DATA.containers; if(!C) return;
   const L = C.l.filter(r=>r.categoria==='Hass' && r.flow===ctFluxo && r.to_zone===ctDest), anos = Array.from(new Set(L.map(r=>+r.year))).sort();
-  mk('chartCt', {type:'line', data:{labels:SEMANAS.map(s=>'S'+s), datasets:anos.map((a,i)=>{ const m={}; L.filter(r=>+r.year===a).forEach(r=>m[r.week]=+r.containers);
-      return {label:String(a), data:SEMANAS.map(s=>m[s]!=null?m[s]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a], borderWidth:i===anos.length-1?2.6:1.6, pointRadius:0, tension:.25}; })},
+  mk('chartCt', {type:'line', data:{labels:SEMANAS53.map(s=>'S'+s), datasets:anos.map((a,i)=>{ const m={}; L.filter(r=>+r.year===a).forEach(r=>m[r.week]=+r.containers);
+      return {label:String(a), data:SEMANAS53.map(s=>m[s]!=null?m[s]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a], borderWidth:i===anos.length-1?2.6:1.6, pointRadius:0, tension:.25}; })},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}}, scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,beginAtZero:true}}}});
 }
 
@@ -2821,7 +2836,8 @@ function blocoPeru(){
   const M = peruMercados(); if(!M.includes(peMk)) peMk = M[0];
   const L = DATA.peru.filter(r=>r.mercado===peMk), anos = Array.from(new Set(L.map(r=>r.ano))).sort((a,b)=>b-a);
   const an = a => { const x=L.filter(r=>r.ano===a), kg=x.reduce((t,r)=>t+r.kg,0); return {kg, p:kg?x.reduce((t,r)=>t+r.p*r.kg,0)/kg:null, n:x.length}; };
-  const u = L[L.length-1], velho = u.ano < new Date().getFullYear();
+  const h = new Date(), u = DATA.peru.reduce((a,b)=>b.ano*100+b.semana > a.ano*100+a.semana ? b : a);
+  const velho = segundaISO(anoISO(h), semanaISO(h)) - segundaISO(u.ano, u.semana) > 10;   // atraso em semanas: trocar de ano nao envelhece a base
   return '<div class="region-title">Pre&ccedil;o do Hass do Peru por mercado (Qeneto)</div>'+chipsDe('chips-pe', M.map(k=>[k,esc(k)]), peMk)+
     (velho ? aviso('A base no SharePoint vai at&eacute; a <b>semana '+u.semana+'/'+u.ano+'</b>. Para atualizar, basta salvar l&aacute; o relat&oacute;rio novo do Qeneto.') : '')+
     '<div class="kpi-grid">'+anos.slice(0,4).map((a,i,arr)=>{ const x=an(a), y=arr[i+1]?an(arr[i+1]):null; return kpi('M&eacute;dia '+a, 'US$ '+nf(x.p,2),
@@ -2830,8 +2846,8 @@ function blocoPeru(){
 }
 function chartPeru(){
   if(!DATA.peru) return; const L = DATA.peru.filter(r=>r.mercado===peMk && r.n>=2), anos = Array.from(new Set(L.map(r=>r.ano))).sort();
-  mk('chartPe', {type:'line', data:{labels:SEMANAS.map(s=>'S'+s), datasets:anos.map((a,i)=>{ const m={}; L.filter(r=>r.ano===a).forEach(r=>m[r.semana]=r.p);
-      return {label:String(a), data:SEMANAS.map(s=>m[s]!=null?+m[s].toFixed(2):null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a], borderWidth:i===anos.length-1?2.6:1.5, pointRadius:i===anos.length-1?2:0, tension:.25}; })},
+  mk('chartPe', {type:'line', data:{labels:SEMANAS53.map(s=>'S'+s), datasets:anos.map((a,i)=>{ const m={}; L.filter(r=>r.ano===a).forEach(r=>m[r.semana]=r.p);
+      return {label:String(a), data:SEMANAS53.map(s=>m[s]!=null?+m[s].toFixed(2):null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a], borderWidth:i===anos.length-1?2.6:1.5, pointRadius:i===anos.length-1?2:0, tension:.25}; })},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
       scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'US$ '+nf(v,1)}}}}});
 }
@@ -2839,7 +2855,7 @@ function chartPeru(){
 /* ── Conta preditiva por mercado ────────────────────────────── */
 let ctMk = null;
 function contaRecorte(){
-  const L = (DATA.conta||[]).filter(r=>r.mercado===ctMk), h = new Date(), agora = h.getFullYear()*52+semanaISO(h);
+  const L = (DATA.conta||[]).filter(r=>r.mercado===ctMk), h = new Date(), agora = anoISO(h)*52+semanaISO(h);   // S53 cai na S1 seguinte: a previsao tem 52 semanas por ano
   const F = L.filter(r=>r.ano*52+r.semana>=agora).slice(0,40); return F.length ? F : L.slice(0,40);
 }
 function blocoConta(){
@@ -2888,11 +2904,12 @@ RENDER.volume = function(){
     };
     const pe = k('Peru'), br = k('Brasil');
     const dd = (x,y) => y ? (x-y)/y : null;
+    // no comeco do ano a origem ainda nao tem semana confirmada (o Brasil so chega em marco)
+    const kVol = (n, x) => !x.u ? kpi(n, '&ndash;', 'nenhuma chegada de '+ano+' confirmada ainda') :
+      kpi(n+' &middot; semana S'+x.u, cxTx(x.ult), 'mil cx 4 kg &middot; vs S'+x.u+'/'+ant, trendTag(dd(x.ult, x.b[x.u]&&x.b[x.u].cx)))+
+      kpi(n+' &middot; acumulado', cxTx(x.ytd), 'mil cx &middot; S1 a S'+x.u+' vs '+ant, trendTag(dd(x.ytd,x.ytdA)));
     h += '<div class="region-title">Volume na Europa (Hass, SAAGA)</div><div class="kpi-grid">'+
-      kpi('Peru &middot; semana S'+pe.u, cxTx(pe.ult), 'mil cx 4 kg &middot; vs S'+pe.u+'/'+ant, trendTag(dd(pe.ult, pe.b[pe.u]&&pe.b[pe.u].cx)))+
-      kpi('Peru &middot; acumulado', cxTx(pe.ytd), 'mil cx &middot; S1 a S'+pe.u+' vs '+ant, trendTag(dd(pe.ytd,pe.ytdA)))+
-      kpi('Brasil &middot; semana S'+br.u, cxTx(br.ult), 'mil cx 4 kg &middot; vs S'+br.u+'/'+ant, trendTag(dd(br.ult, br.b[br.u]&&br.b[br.u].cx)))+
-      kpi('Brasil &middot; acumulado', cxTx(br.ytd), 'mil cx &middot; S1 a S'+br.u+' vs '+ant, trendTag(dd(br.ytd,br.ytdA)))+
+      kVol('Peru', pe)+kVol('Brasil', br)+
       '</div>'+
       '<div class="col-2">'+
         chartCard('Peru &rarr; Europa, Hass (mil cx 4 kg)', 'chartVolPe', null, null)+
@@ -2953,10 +2970,11 @@ RENDER.preditiva = function(){
     'Pre&ccedil;o esperado por mercado: na Europa, pelo volume que chega (CIRAD e SAAGA); para a fruta do Peru, pela conta da safra refeita com a base do Qeneto.');
   let prox = '';
   if(m && S){
-    const semHoje = semanaISO(new Date()), ano = S.meta.ano;
+    const ano = S.meta.ano, semHoje = semanaNoAno(ano);
     const tot = saagaSoma(S.rows.filter(r=>r.variedade==='Hass'), ano);
     const fila = []; for(let s=semHoje; s<=Math.min(52, semHoje+5); s++) if(tot[s]) fila.push({s, vol:tot[s].cx, real:tot[s].real, p:m.a+m.b*tot[s].cx});
-    prox = '<table class="pano-tab"><thead><tr><th>Semana</th><th style="text-align:right">Volume Hass na Europa</th><th style="text-align:right">Pre&ccedil;o pelo volume</th></tr></thead><tbody>'+
+    prox = !fila.length ? vazio('A SAAGA ainda n&atilde;o publicou o volume de '+(ano+1)+'. As pr&oacute;ximas semanas voltam com a primeira edi&ccedil;&atilde;o do ano.') :
+      '<table class="pano-tab"><thead><tr><th>Semana</th><th style="text-align:right">Volume Hass na Europa</th><th style="text-align:right">Pre&ccedil;o pelo volume</th></tr></thead><tbody>'+
       fila.map(f=>'<tr><td>S'+f.s+'/'+ano+'</td><td class="num"'+(f.real?'':' style="font-style:italic"')+'>'+cxTx(f.vol)+' mil cx</td>'+
         '<td class="usd">&euro; '+nf(f.p,2)+'</td></tr>').join('')+'</tbody></table>';
     h += '<div class="kpi-grid">'+

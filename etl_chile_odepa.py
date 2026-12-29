@@ -38,6 +38,7 @@ import csv
 import io
 import re
 import sys
+import time
 from collections import defaultdict
 from datetime import date, datetime, timezone
 
@@ -60,11 +61,11 @@ MERCADOS_SANTIAGO = (
     "Vega Central Mapocho de Santiago",
 )
 
-URL_CSV = (
-    "https://datos.odepa.gob.cl/dataset/33f10516-acbe-4446-b633-68244b9b6b26"
-    "/resource/580beca0-e87e-4dd4-9e8a-0bd92773f4a6"
-    "/download/precio_mayorista_fruta-hortaliza_{ano}.csv"
-)
+# Cada ano é um RECURSO próprio no portal, com id próprio. O nome do arquivo no fim
+# da URL é ignorado: até 29/12/2026 o id de 2026 estava fixo aqui, e pedir "_2027.csv"
+# devolvia o arquivo de 2026 com HTTP 200. O id sai do catálogo, pelo nome do arquivo.
+URL_CATALOGO = ("https://datos.odepa.gob.cl/api/3/action/package_show"
+                "?id=33f10516-acbe-4446-b633-68244b9b6b26")
 
 HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -106,14 +107,39 @@ def clp_por_kg(unidade: str, valor: float):
     return None                           # unidade desconhecida: descarta e avisa
 
 
-def baixar_csv(ano: int, tentativas: int = 4) -> str:
+def url_no_catalogo(catalogo: dict, ano: int) -> str | None:
+    """URL do CSV do ano, ou None se a ODEPA ainda não publicou o recurso dele."""
+    for r in (catalogo.get("result") or {}).get("resources") or []:
+        url = r.get("url") or ""
+        if url.lower().endswith(f"_{ano}.csv"):
+            return url
+    return None
+
+
+def ler_catalogo(tentativas: int = 4) -> dict:
+    erro = None
+    for i in range(tentativas):
+        try:
+            r = requests.get(URL_CATALOGO, headers=HEADERS, timeout=60)
+            r.raise_for_status()
+            j = r.json()
+            if not (j.get("result") or {}).get("resources"):
+                raise RuntimeError("catálogo sem recursos")
+            return j
+        except Exception as e:                       # noqa: BLE001
+            erro = e
+            print(f"  catálogo da ODEPA, tentativa {i+1}/{tentativas}: {e}", flush=True)
+            time.sleep(5 * (i + 1))
+    raise RuntimeError(f"catálogo da ODEPA não respondeu: {erro}")
+
+
+def baixar_csv(url: str, tentativas: int = 4) -> str:
     """
     O CSV da ODEPA é o ano civil inteiro com TODAS as frutas e hortaliças:
     ~25 MB, 112 mil linhas. Numa conexão comum isso leva de 30s a alguns
     minutos. Por isso o download é em stream e com progresso na tela — sem
     isso o script fica minutos calado e parece travado.
     """
-    url = URL_CSV.format(ano=ano)
     erro = None
     for i in range(tentativas):
         try:
@@ -219,25 +245,38 @@ def montar(por_data: dict, fx: dict) -> tuple[list[dict], list[str]]:
 def main() -> int:
     dry       = "--dry-run" in sys.argv
     sem_cache = "--sem-cache" in sys.argv
-    ano = date.today().year
+    hoje = date.today()
+    anos = cambio_fx.anos_da_rodada(hoje)
     if "--ano" in sys.argv:
-        ano = int(sys.argv[sys.argv.index("--ano") + 1])
+        anos = [int(sys.argv[sys.argv.index("--ano") + 1])]
 
-    print(f"ETL Chile — Palta Hass atacado (ODEPA) · ano {ano} · "
+    print(f"ETL Chile — Palta Hass atacado (ODEPA) · {' e '.join(map(str, anos))} · "
           f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}")
 
-    txt = baixar_csv(ano)
-    print(f"  CSV baixado: {len(txt):,} caracteres")
-
-    por_data = extrair(txt, ano)
+    catalogo, por_data = ler_catalogo(), {}
+    for ano in anos:
+        url = url_no_catalogo(catalogo, ano)
+        if not url:
+            if len(anos) > 1 and ano == hoje.year:
+                print(f"::notice::ODEPA ainda não publicou o arquivo de {ano}; "
+                      "normal em janeiro.")
+                continue
+            print(f"  ERRO: a ODEPA não tem arquivo de {ano} no catálogo.")
+            return 1
+        txt = baixar_csv(url)
+        print(f"  CSV baixado: {len(txt):,} caracteres")
+        do_ano = extrair(txt, ano)
+        if not do_ano and len(anos) > 1 and ano == hoje.year:
+            print(f"::notice::arquivo de {ano} ainda sem Palta Hass em Santiago.")
+        por_data.update(do_ano)
     if not por_data:
         print("  ERRO: nenhum registro de Palta Hass em Santiago. "
               "O layout do CSV ou o nome dos mercados mudou.")
         return 1
 
     # o câmbio vem DEPOIS da extração, para pedir fora só os dias que faltam
-    fx, fonte_fx = cambio_fx.carregar(PAIS, PAR, ano, sorted(por_data),
-                                      sem_cache=sem_cache)
+    fx, fonte_fx = cambio_fx.carregar_datas(PAIS, PAR, sorted(por_data),
+                                            sem_cache=sem_cache)
 
     regs, sem_fx = montar(por_data, fx)
     if not regs:

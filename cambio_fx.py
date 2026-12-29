@@ -116,7 +116,9 @@ def do_banco(pais: str, par: str, ano: int) -> dict:
     linhas = supabase_upsert.select(TABELA_CACHE, {
         "select": "data,cotacao_local",
         "pais":   f"eq.{pais}",
-        "and":    f"(data.gte.{ano}-01-01,data.lte.{ano}-12-31)",
+        # os últimos dias do ano anterior entram para a tolerância de 4 dias valer
+        # também na virada: 02/01 sem cotação usa a de 30/12, não fica sem câmbio
+        "and":    f"(data.gte.{ano - 1}-12-27,data.lte.{ano}-12-31)",
         "order":  "data.asc",
         "limit":  "20000",
     })
@@ -343,6 +345,27 @@ CASCATAS = {
 
 
 # ── ORQUESTRAÇÃO ───────────────────────────────────────────────────────────────
+
+def anos_da_rodada(hoje: date) -> list[int]:
+    """
+    Anos que a rodada diária precisa ler. Em janeiro entra também o anterior: as
+    fontes publicam com atraso, e o preço dos últimos dias de dezembro só aparece
+    no arquivo do ano velho depois do dia 1º. Ler só o ano corrente perdia esses dias.
+    """
+    return [hoje.year - 1, hoje.year] if hoje.month == 1 else [hoje.year]
+
+
+def carregar_datas(pais: str, par: str, datas: list[str], sem_cache: bool = False):
+    """`carregar` para uma lista de datas que cruza anos: fatia por ano e une."""
+    fx, rotulos = {}, []
+    for ano in sorted({d[:4] for d in datas}):
+        parcial, rotulo = carregar(pais, par, int(ano),
+                                   [d for d in datas if d.startswith(ano)],
+                                   sem_cache=sem_cache)
+        fx.update(parcial)
+        rotulos.append(f"{ano}: {rotulo}")
+    return fx, " · ".join(rotulos)
+
 
 def carregar(pais: str, par: str, ano: int, datas: list[str],
              sem_cache: bool = False):

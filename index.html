@@ -804,6 +804,11 @@ async function carregaOrigens(){
       n: meta[k].dias.length
     };
   });
+  // qual fonte deu o ultimo dia da Argentina: alimenta o aviso da aba
+  try {
+    const u = await sbFetch('precos_origem', {select:'data,fonte', pais:'eq.Argentina', order:'data.desc', limit:'1'});
+    if(u.length && DATA.precos.argentina) DATA.precos.argentina.ultimo = u[0];
+  } catch(e){ console.warn('[supabase] ultimo dia da Argentina: '+e.message); }
   return l.length;
 }
 
@@ -1174,7 +1179,7 @@ const RESSALVA_ORIGEM = {
            'passos semanais s&atilde;o m&uacute;ltiplos exatos de 0,05, o mesmo passo repete at&eacute; 6 vezes seguidas, '+
            'o trecho mon&oacute;tono chega a <b>25 semanas</b> e os dois anos t&ecirc;m a mesma assinatura. '+
            'No dado real do Mercado Central s&atilde;o 33 valores distintos em 33 semanas e trecho mon&oacute;tono '+
-           'de 8. O site publica s&oacute; o ano corrente, ent&atilde;o n&atilde;o h&aacute; como refazer 2024&ndash;2025.'
+           'de 8. O site publicava s&oacute; o ano corrente, ent&atilde;o n&atilde;o h&aacute; como refazer 2024&ndash;2025.'
 };
 
 /* Anos que sao curva construida, nao medicao. Entram no grafico tracejados. */
@@ -1302,6 +1307,25 @@ function notaFonte(key, m, fonte){
   return partes.join(' &nbsp;&middot;&nbsp; ');
 }
 
+/* Em 30/12/2026 o Mercado Central trocou o site e tirou os precos do ar. O ETL
+   passou a ler o Precios del Central. O aviso sai sozinho quando o arquivo oficial
+   voltar a trazer dia novo; sem preco ha mais de 7 dias, ele diz desde quando. */
+const MCBA_FORA = '2026-12-30';
+function avisoArgentina(u, hoje){
+  if(!u || !u.data) return '';
+  const dia = u.data.split('-').reverse().join('/');
+  const dias = Math.floor((hoje - new Date(u.data+'T12:00:00'))/864e5);
+  const reserva = /preciosdelcentral/.test(u.fonte||''), voltou = !reserva && u.data >= MCBA_FORA;
+  const porque = 'O Mercado Central de Buenos Aires trocou de site em 30/12/2026 e deixou de publicar a tabela di&aacute;ria. ';
+  if(dias > 7)
+    return aviso('<b>Argentina sem pre&ccedil;o novo desde '+dia+'.</b> '+(voltou ? 'A fonte n&atilde;o publicou depois dessa data.' : porque+
+      'O painel consulta uma fonte alternativa, o Precios del Central, que tamb&eacute;m n&atilde;o tem data mais recente. A s&eacute;rie volta a andar quando sair pre&ccedil;o novo.'));
+  if(reserva)
+    return aviso('<b>Argentina com fonte alternativa.</b> '+porque+'O pre&ccedil;o mais recente, de '+dia+
+      ', vem do Precios del Central, que republica a tabela do Mercado Central.');
+  return '';
+}
+
 function corpoPreco(key){
   const m = ORIGENS.find(o=>o.key===key);
   if(key==='europa'){ $('precos-body').innerHTML = corpoEuropa(); chartEuropa(); return; }
@@ -1322,7 +1346,9 @@ function corpoPreco(key){
   const min = sAt.reduce((a,b)=>b.valor<a.valor?b:a, sAt[0]);
   const fonte = (DATA.meta.fontes['precos.'+key]||[]).join(' + ');
 
+  const alerta = key==='argentina' ? avisoArgentina(o.ultimo, new Date()) : '';
   $('precos-body').innerHTML =
+    (alerta ? '<div style="margin-bottom:1rem">'+alerta+'</div>' : '')+
     '<div class="kpi-grid">'+
       kpi('Semana '+ultimo.semana+'/'+anoAt, m.moeda+'&nbsp;'+nf(ultimo.valor), m.unid, trendTag(d))+
       kpi('M&eacute;dia '+anoAt, m.moeda+'&nbsp;'+nf(media), m.unid)+
@@ -2283,7 +2309,7 @@ const DEPARA = [
   ['Pre&ccedil;os Brasil','brasil_consolidado','Semana, Ano, M&aacute;ximo de Preco','brasil_precos no Supabase &mdash; <code>etl_brasil_precos.py</code> (cota&ccedil;&atilde;o da Ceagesp/SP, de 2024 em diante)','validado'],
   ['Pre&ccedil;os Chile','chile_consolidado','Semana, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_chile_odepa.py</code> (2026). Preco_historico.xlsx para 2023&ndash;2025.','validado'],
   ['Pre&ccedil;os Uruguai','uruguai_consolidado','Semana, Ano, M&aacute;ximo de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_uruguai_uam.py</code> sobre o boletim da UAM (desde out/2024). Os anos de 2023 e 2024 da planilha antiga sa&iacute;ram, porque n&atilde;o batiam com o boletim.','ok'],
-  ['Pre&ccedil;os Argentina','argentina_consolidado, palta_buenosaires_precos','Semana do Ano, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_argentina_mcba.py</code> (2026). Consolidado_forecast.xlsx para 2024&ndash;2025.','validado'],
+  ['Pre&ccedil;os Argentina','argentina_consolidado, palta_buenosaires_precos','Semana do Ano, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_argentina_mcba.py</code> (2026). O Mercado Central tirou a tabela do site em 30/12/2026; desde ent&atilde;o a fonte alternativa &eacute; o Precios del Central. Consolidado_forecast.xlsx para 2024&ndash;2025.','parcial'],
   ['Pre&ccedil;os Europa (CIRAD)','&mdash; (no PBI, 3 imagens sem binding)','&mdash;','europa_cirad_precos no Supabase &mdash; <code>etl_europa_cirad.py</code> sobre os PDFs do boletim (2023&ndash;2026). <b>Sem boletim da S47 &agrave; S50 de 2025.</b>','parcial'],
   ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Todas as semanas com boletim desde a S33 de 2026 t&ecirc;m texto; S41 e S47 n&atilde;o tiveram boletim pr&oacute;prio na pasta.','validado'],
   ['Proje&ccedil;&atilde;o Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],

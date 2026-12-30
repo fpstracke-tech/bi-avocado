@@ -31,6 +31,13 @@ Bônus que a fonte antiga não tinha: a coluna PROC traz a procedência
 brasileiro em Buenos Aires. Não estou explodindo por origem agora para manter
 o contrato de precos_origem, mas o dado está aqui quando quiser.
 
+RESERVA (30/12/2026): o Mercado Central trocou o site e a página dos ZIP passou a
+dar 404, sem publicar os preços em outro lugar. Quando a página oficial não
+responde, o ETL lê o preciosdelcentral.com.ar, que republica a mesma tabela por
+lote; em 04/12 e 21/12/2026 mínimo, média e máximo bateram com o arquivo
+oficial. Ele só mostra o último dia, e um dia já gravado pelo arquivo oficial não
+é trocado. A oficial é sempre tentada primeiro: se voltar, reassume sozinha.
+
 Câmbio: `cambio_fx.carregar` — banco primeiro, depois bluelytics, argentinadatos
 e dolarapi. Só fontes de BLUE: em Argentina o blue é a taxa economicamente
 relevante para comparar preço de importação, e misturar oficial com blue na
@@ -51,6 +58,7 @@ from collections import defaultdict
 from datetime import date, datetime, timezone
 
 import requests
+from bs4 import BeautifulSoup
 
 import cambio_fx
 
@@ -70,6 +78,11 @@ PAR     = "USD/ARS blue"
 FONTE   = "Mercado Central de Buenos Aires — precios mayoristas (mercadocentral.gob.ar)"
 
 URL_LISTA = "https://mercadocentral.gob.ar/informaci%C3%B3n/precios-mayoristas"
+
+URL_RESERVA   = "https://preciosdelcentral.com.ar/buenosaires/detalles45/PALTA/HASS"
+FONTE_RESERVA = "Precios del Central — republica o Mercado Central de Buenos Aires (preciosdelcentral.com.ar)"
+COLS_RESERVA  = ["Precio", "Mínimo", "Máximo", "Bulto", "Origen", "Calidad", "Tamaño",
+                 "Grado", "$/Kg", "Mín/Kg", "Max/Kg"]
 
 HEADERS = {
     "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -178,6 +191,94 @@ def parse_xls(nome: str, dados: bytes) -> tuple[str | None, list[dict]]:
     return d, linhas
 
 
+def parse_reserva(html: str) -> tuple[str, list[dict]]:
+    """(data, lotes) do último dia na página de reserva. Qualquer coisa fora do
+    formato conhecido levanta ValueError: melhor falhar que gravar coluna trocada."""
+    sopa = BeautifulSoup(html, "html.parser")
+    m = re.search(r"Detalles\s*-\s*(\d{2})-(\d{2})-(\d{4})", sopa.get_text(" "))
+    if not m:
+        raise ValueError("página sem a data do levantamento")
+    d = date(int(m[3]), int(m[2]), int(m[1]))
+    if d > date.today():
+        raise ValueError(f"data no futuro: {d}")
+    tab = sopa.find("table")
+    cab = [th.get_text(strip=True) for th in tab.find_all("th")] if tab else []
+    if cab != COLS_RESERVA:
+        raise ValueError(f"colunas mudaram: {cab}")
+    linhas = []
+    for tr in tab.find_all("tr"):
+        tds = tr.find_all("td")
+        if len(tds) != len(cab):
+            continue
+        # o valor exato está no data-ars; o texto vem arredondado
+        md, mn, mx = (num(s.get("data-ars")) if (s := td.find("span")) else None
+                      for td in tds[8:11])
+        if None in (md, mn, mx) or not mn <= md <= mx:
+            raise ValueError(f"lote incoerente: {mn} / {md} / {mx}")
+        linhas.append({"min": mn, "max": mx, "moda": md,
+                       "proc": tds[4].get_text(strip=True)})
+    if not linhas:
+        raise ValueError("tabela sem lotes")
+    return d.isoformat(), linhas
+
+
+def registro(d: str, linhas: list[dict], taxa: float, agora: str, fonte: str) -> dict:
+    return {
+        "data":            d,
+        "pais":            PAIS,
+        "cidade":          CIDADE,
+        "produto":         PRODUTO,
+        "unidade":         "USD/kg",
+        "preco_min_usd":   round(min(x["min"] for x in linhas) / taxa, 4),
+        "preco_max_usd":   round(max(x["max"] for x in linhas) / taxa, 4),
+        "preco_medio_usd": round((sum(x["moda"] for x in linhas)
+                                  / len(linhas)) / taxa, 4),
+        "cotacao_par":     PAR,
+        "cotacao_local":   round(taxa, 4),
+        "fonte":           fonte,
+        "extracted_at":    agora,
+    }
+
+
+def pela_reserva(motivo: str, dry: bool, sem_cache: bool) -> int:
+    """Carga do último dia pela fonte reserva. 0 = reserva respondeu, com ou sem dia novo."""
+    print(f"::warning::Mercado Central fora do ar ({motivo}); usando preciosdelcentral.com.ar")
+    try:
+        r = requests.get(URL_RESERVA, headers=HEADERS, timeout=60)
+        r.raise_for_status()
+        d, linhas = parse_reserva(r.text)
+    except (requests.RequestException, ValueError) as e:
+        print(f"  ERRO: a reserva também falhou ({e}).")
+        return 1
+    print(f"  reserva: último dia {d}, {len(linhas)} lote(s)")
+
+    import supabase_upsert
+    ja = supabase_upsert.select(TABELA, {"select": "fonte", "data": f"eq.{d}",
+                                         "pais": f"eq.{PAIS}", "cidade": f"eq.{CIDADE}",
+                                         "produto": f"eq.{PRODUTO}"})
+    if any(x["fonte"] == FONTE for x in ja):
+        print(f"  {d} já está no banco pelo arquivo oficial; nada novo a gravar.")
+        return 0
+    fx, fonte_fx = cambio_fx.carregar_datas(PAIS, PAR, [d], sem_cache=sem_cache)
+    taxa = cambio_fx.fx_da_data(fx, d)
+    if not taxa:
+        print(f"  ERRO: {d} sem câmbio blue; nada gravado.")
+        return 1
+    reg = registro(d, linhas, taxa, datetime.now(timezone.utc).isoformat(), FONTE_RESERVA)
+    print(f"  {d}  {reg['preco_min_usd']:.2f} / {reg['preco_medio_usd']:.2f} / "
+          f"{reg['preco_max_usd']:.2f} USD/kg @ {taxa:.0f} ARS ({fonte_fx})")
+    if dry:
+        print("  --dry-run: nada foi gravado.")
+        return 0
+    res = supabase_upsert.upsert(TABELA, [reg], on_conflict=CHAVE)
+    if res["errors"]:
+        for e in res["errors"][:3]:
+            print(f"  ERRO lote {e['batch_start']}: HTTP {e['status']} — {e['detail']}")
+        return 1
+    print(f"  OK: {res['inserted']} registro pela reserva")
+    return 0
+
+
 def main() -> int:
     dry       = "--dry-run" in sys.argv
     sem_cache = "--sem-cache" in sys.argv
@@ -192,8 +293,11 @@ def main() -> int:
 
     # do ano anterior só interessa dezembro, que fecha depois do dia 1º
     virada = len(anos) > 1
-    zips = [(a, m, u) for a in anos for m, u in listar_zips(a)
-            if not virada or a == hoje.year or m == 12]
+    try:
+        zips = [(a, m, u) for a in anos for m, u in listar_zips(a)
+                if not virada or a == hoje.year or m == 12]
+    except requests.RequestException as e:
+        return pela_reserva(str(e), dry, sem_cache)
     if not zips and virada and hoje.day <= 15:
         # o site guarda só o ano corrente: entre tirar dezembro e publicar janeiro
         # a página pode ficar vazia, e isso não é defeito
@@ -201,9 +305,7 @@ def main() -> int:
               "normal na primeira quinzena.")
         return 0
     if not zips:
-        print("  ERRO: nenhum ZIP de FRUTAS encontrado para o ano. "
-              "A página de precios mayoristas mudou.")
-        return 1
+        return pela_reserva("página sem ZIP de FRUTAS do ano", dry, sem_cache)
     print(f"  {len(zips)} ZIP mensais: {[f'{m}/{a}' for a, m, _ in zips]}")
     print(f"  cada ZIP tem um .XLS por dia útil; {len(zips)} download(s).", flush=True)
 
@@ -251,21 +353,7 @@ def main() -> int:
         if not taxa:
             sem_fx.append(d)
             continue
-        regs.append({
-            "data":            d,
-            "pais":            PAIS,
-            "cidade":          CIDADE,
-            "produto":         PRODUTO,
-            "unidade":         "USD/kg",
-            "preco_min_usd":   round(min(x["min"] for x in linhas) / taxa, 4),
-            "preco_max_usd":   round(max(x["max"] for x in linhas) / taxa, 4),
-            "preco_medio_usd": round((sum(x["moda"] for x in linhas)
-                                      / len(linhas)) / taxa, 4),
-            "cotacao_par":     PAR,
-            "cotacao_local":   round(taxa, 4),
-            "fonte":           FONTE,
-            "extracted_at":    agora,
-        })
+        regs.append(registro(d, linhas, taxa, agora, FONTE))
 
     if not regs:
         print("  ERRO: nada a gravar — nenhum dia tem câmbio "

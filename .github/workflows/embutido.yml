@@ -42,26 +42,31 @@ jobs:
       - name: Instalar dependências
         run: pip install --upgrade pip && pip install requests
 
-      - name: Gerar embutido
-        run: python gerar_embutido.py
-
-      - name: Conferir HTML
+      # Gerar, conferir e enviar ficam juntos: em 30/12/2026 um merge entrou entre o
+      # checkout e o push, e o envio foi recusado. Se acontecer, parte da main nova e
+      # gera de novo, em vez de mesclar dois index.html.
+      - name: Gerar, conferir e enviar
         run: |
-          for f in index.html bi_avocado.html; do
-            n=$(grep -c '</html>' "$f"); [ "$n" = "1" ] || { echo "::error::$f com $n </html>"; exit 1; }
-          done
-
-      - name: Commit se mudou
-        run: |
-          if git diff --quiet -- index.html bi_avocado.html bi_avocado_data.json; then
-            echo "Embutido já estava em dia."
-            exit 0
-          fi
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html bi_avocado.html bi_avocado_data.json
-          git commit -m "embutido: fallback regerado do Supabase ($(date -u +%Y-%m-%d))"
-          git push
+          for t in 1 2 3; do
+            python gerar_embutido.py
+            for f in index.html bi_avocado.html; do
+              n=$(grep -c '</html>' "$f" || true); [ "$n" = "1" ] || { echo "::error::$f com $n </html>"; exit 1; }
+            done
+            if git diff --quiet -- index.html bi_avocado.html bi_avocado_data.json; then
+              echo "Embutido já estava em dia."
+              exit 0
+            fi
+            git add index.html bi_avocado.html bi_avocado_data.json
+            git commit -m "embutido: fallback regerado do Supabase ($(date -u +%Y-%m-%d))"
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Envio recusado na tentativa $t; buscando a main nova."
+            git fetch origin main
+            git reset --hard FETCH_HEAD
+          done
+          echo "::error::não consegui enviar o embutido em 3 tentativas"
+          exit 1
 
       - name: Abrir issue em caso de falha
         if: failure()

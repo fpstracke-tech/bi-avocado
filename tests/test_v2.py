@@ -314,6 +314,74 @@ class Logcomex(unittest.TestCase):
             self.assertNotIn(fechado, ativo)
 
 
+def pagina_reserva(dia, lotes, cab=mcba.COLS_RESERVA):
+    cel = lambda v: f'<td><span data-ars="{v}">$ {round(v)}</span></td>'
+    linhas = "".join("<tr>" + cel(1.0) * 3 + f"<td>Caja</td><td>{o}</td><td>Elegido</td><td>GRANDE</td><td></td>"
+                     + cel(md) + cel(mn) + cel(mx) + "</tr>" for o, md, mn, mx in lotes)
+    return (f"<h3>PALTA HASS</h3><h5>Detalles - {dia}</h5><table><thead><tr>"
+            + "".join(f"<th>{c}</th>" for c in cab) + f"</tr></thead><tbody>{linhas}</tbody></table>")
+
+
+class ReservaArgentina(unittest.TestCase):
+    """Dois dias reais: a reserva tem de dar o mesmo numero que o arquivo oficial gravou."""
+    CASOS = [("04-12-2026", 1660, [("CHILE", 5272.73, 5000, 5454.55), ("CHILE", 7300, 6800, 7500),
+                                   ("BRASIL", 4636.36, 4272.73, 4909.09), ("BRASIL", 4600, 4300, 4800)],
+              (2.5739, 3.2845, 4.5181)),
+             ("21-12-2026", 1705, [("CHILE", 6000, 5636.36, 6181.82), ("CHILE", 7800, 7400, 8200)],
+              (3.3058, 4.0469, 4.8094))]
+
+    def test_bate_com_o_oficial(self):
+        for dia, taxa, lotes, esperado in self.CASOS:
+            d, l = mcba.parse_reserva(pagina_reserva(dia, lotes))
+            self.assertEqual(d, "-".join(reversed(dia.split("-"))))
+            r = mcba.registro(d, l, taxa, "agora", mcba.FONTE_RESERVA)
+            for campo, v in zip(("preco_min_usd", "preco_medio_usd", "preco_max_usd"), esperado):
+                self.assertAlmostEqual(r[campo], v, places=4)
+
+    def test_layout_novo_ou_preco_incoerente_nao_entra(self):
+        lote = [("CHILE", 6000, 5600, 6200)]
+        for html in ("<html>manutencao</html>",
+                     pagina_reserva("21-12-2026", []),
+                     pagina_reserva("21-12-2026", lote, mcba.COLS_RESERVA[::-1]),
+                     pagina_reserva("21-12-2099", lote),
+                     pagina_reserva("21-12-2026", [("CHILE", 6000, 6500, 6200)])):
+            with self.assertRaises(ValueError):
+                mcba.parse_reserva(html)
+
+    def rodar(self, gravados, reserva_ok=True, argv=("x",)):
+        """main() com o site oficial em 404. Devolve (codigo de saida, linhas gravadas)."""
+        import supabase_upsert
+        from unittest import mock
+        html = pagina_reserva("21-12-2026", self.CASOS[1][2]) if reserva_ok else "<html></html>"
+
+        def get(url, **k):
+            r = mock.Mock(text=html)
+            if url == mcba.URL_LISTA:
+                r.raise_for_status.side_effect = mcba.requests.HTTPError("404")
+            return r
+        up = mock.Mock(return_value={"errors": [], "inserted": 1})
+        with mock.patch.object(mcba.requests, "get", get), \
+             mock.patch.object(sys, "argv", list(argv)), \
+             mock.patch.object(mcba.cambio_fx, "carregar_datas", return_value=({"2026-12-21": 1705.0}, "t")), \
+             mock.patch.object(supabase_upsert, "select", return_value=gravados), \
+             mock.patch.object(supabase_upsert, "upsert", up):
+            cod = mcba.main()
+        return cod, (up.call_args[0][1] if up.called else [])
+
+    def test_404_grava_pela_reserva(self):
+        cod, regs = self.rodar([])
+        self.assertEqual((cod, len(regs), regs[0]["fonte"]), (0, 1, mcba.FONTE_RESERVA))
+
+    def test_nao_sobrescreve_dia_oficial(self):
+        self.assertEqual(self.rodar([{"fonte": mcba.FONTE}]), (0, []))
+
+    def test_dry_run_nao_grava(self):
+        self.assertEqual(self.rodar([], argv=("x", "--dry-run")), (0, []))
+
+    def test_as_duas_fora_falha(self):
+        self.assertEqual(self.rodar([], reserva_ok=False), (1, []))
+
+
 if __name__ == "__main__":
     unittest.main()
 

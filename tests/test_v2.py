@@ -571,3 +571,4 @@ def test_logo_e_favicon_da_tfruits():
     html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
     for f in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "logo_tfruits.png"):
         assert f in html and (Path(__file__).parents[1] / f).exists()
+        assert f"!{f}" in (Path(__file__).parents[1] / ".vercelignore").read_text(encoding="utf-8").split()   # senao a Vercel nao publica

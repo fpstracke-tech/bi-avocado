@@ -41,7 +41,7 @@ Uso:
 Ambiente:
     SUPABASE_URL, SUPABASE_KEY      obrigatórios (KEY = chave secreta)
     ANTHROPIC_API_KEY               obrigatório, salvo com --sem-modelo
-    ANTHROPIC_MODELO                opcional, default claude-sonnet-5
+    ANTHROPIC_MODELO                opcional, default claude-opus-5-6
     M365_TENANT_ID / M365_CLIENT_ID / M365_CLIENT_SECRET / M365_SITE / M365_PASTA
                                     só quando não se passa --arquivo/--pasta
 """
@@ -71,10 +71,11 @@ from supabase_upsert import upsert
 TABELA = "cirad_resumo"
 CHAVE  = "ano,semana,secao"
 
-# Claude Sonnet 5: o próprio doc da Anthropic o indica para escrita e resumo.
-# O Tropisens.py usava gpt-4.1 porque foi escrito antes de a casa ter Claude —
-# não havia razão técnica para manter uma segunda conta de API viva só por isso.
-MODELO_PADRAO = "claude-sonnet-5"
+# Era claude-sonnet-5 até a S53/2026, quando o resumo contou uma semana de queda
+# a mais e pôs no 22/24 a pressão que o boletim dava à fruta miúda. Modelo
+# nenhum é infalível: por isso a sequência de altas e quedas vai calculada no
+# prompt e o texto passa por uma segunda leitura contra o boletim (REVISAO).
+MODELO_PADRAO = "claude-opus-5-6"
 
 # As cinco seções do resumo, na ordem, iguais às que já estão no banco desde a
 # carga do Tropisens. Sem emoji: o dashboard não usa emoji, e o nome da seção é
@@ -88,8 +89,8 @@ SECOES = [
 ]
 
 METODO = ("texto nativo do PDF (pdfplumber) + números de europa_cirad_precos "
-          "e europa_cirad_calibre; prosa por modelo de linguagem; cifras "
-          "conferidas contra o banco antes de gravar")
+          "e europa_cirad_calibre; prosa por modelo de linguagem, "
+          "revisada contra o boletim; cifras conferidas contra o banco antes de gravar")
 
 SISTEMA = ("Você é um analista sênior do mercado global de abacate Hass, "
            "escrevendo para produtores brasileiros.")
@@ -128,8 +129,9 @@ def numeros_do_banco(ano: int, semana: int) -> dict:
         "ano": f"eq.{ano}", "semana": f"eq.{semana}", "order": "grade.asc"})
     hist = sb_get("v_europa_cirad_semanal", {
         "select": "ano,semana,preco", "grade": "eq.Hass 18",
-        "ano": f"eq.{ano}", "semana": f"lte.{semana}",
-        "order": "semana.desc", "limit": "6"})
+        # atravessa a virada: na S1 o histórico é o do ano passado
+        "or": f"(ano.lt.{ano},and(ano.eq.{ano},semana.lte.{semana}))",
+        "order": "ano.desc,semana.desc", "limit": "9"})
     calibre = sb_get("europa_cirad_calibre", {
         "select": "variedade,origem,calibre,preco_min,preco_max,unidade",
         "ano": f"eq.{ano}", "semana": f"eq.{semana}",
@@ -176,6 +178,24 @@ def valores_permitidos(dados: dict) -> set[float]:
     return ok
 
 
+def sequencia(historico: list[dict]) -> str:
+    """Quantas semanas seguidas de alta ou queda, contadas aqui e não pelo modelo."""
+    v = [round(float(h["preco"]), 2) for h in historico if h.get("preco") is not None]
+    difs = [round(b - a, 2) for a, b in zip(v, v[1:])][::-1]
+    if not difs:
+        return "Sequência: sem semana anterior para comparar."
+    if difs[0] == 0:
+        return "Sequência: preço estável na última semana."
+    n = 0
+    for d in difs:
+        if d * difs[0] <= 0:
+            break
+        n += 1
+    limite = " ou mais (o histórico acima não vai além)" if n == len(difs) else ""
+    return (f"Sequência: {n} semana(s) seguida(s) de "
+            f"{'queda' if difs[0] < 0 else 'alta'}{limite}.")
+
+
 def bloco_numeros(dados: dict) -> str:
     """O bloco que entra no prompt como fato dado."""
     L = [f"NÚMEROS OFICIAIS — semana {dados['semana']}/{dados['ano']}",
@@ -193,6 +213,7 @@ def bloco_numeros(dados: dict) -> str:
         L += ["", "Hass 18, semanas recentes (EUR/caixa 4kg):"]
         L += [f"  S{h['semana']}/{h['ano']}: {float(h['preco']):.2f}"
               for h in dados["historico"]]
+        L.append("  " + sequencia(dados["historico"]))
 
     if dados["calibre"]:
         L += ["", "Cotação por origem e calibre:"]
@@ -239,6 +260,9 @@ Regras:
   desta semana não trouxe leitura do mercado americano.
 - O número do calibre é quantas frutas cabem na caixa: 10 a 16 é fruta grande,
   18 e 20 é média, 22 e acima é pequena. Nunca chame 22/24 de grande.
+- Número de semanas seguidas de alta ou queda: use a linha "Sequência", não conte.
+- Causa e efeito valem só para o calibre e a origem que o boletim cita. O que ele
+  diz de "baby fruit" (26 e acima) não vale para 22/24.
 - Só chame de tendência o que as semanas do histórico mostram, sem exceção.
 - A última seção é a conclusão prática para quem produz no Brasil: o que
   fazer, olhando calibre, janela e origem concorrente."""
@@ -252,25 +276,39 @@ def gera_resumo(texto_pdf: str, dados: dict, rel_semana: int | None,
     if not chave:
         raise EnvironmentError("ANTHROPIC_API_KEY não configurada.")
     cliente = Anthropic(api_key=chave)
-    # max_tokens é obrigatório na Messages API. O resumo tem cinco seções
-    # curtas; 4000 dá folga de sobra e ainda corta uma resposta que fugisse do
-    # formato pedido em vez de gerar página.
+    fontes = [bloco_numeros(dados), "TEXTO DO BOLETIM:\n\n" + texto_pdf]
+    regras = instrucoes(dados["ano"], dados["semana"], rel_semana)
+    rascunho = _chama(cliente, modelo, "\n\n".join([regras, *fontes]))
+    n = len(secoes_do_texto(rascunho))
+    if n < 3:
+        return rascunho                # o main acusa o formato e não grava
+    revisado = _chama(cliente, modelo, "\n\n".join([REVISAO, regras, *fontes,
+                                                    "RASCUNHO:\n\n" + rascunho]))
+    if len(secoes_do_texto(revisado)) < n:
+        raise RuntimeError("a revisão do resumo perdeu seção; nada foi gravado")
+    print("  revisão: " + ("texto corrigido" if revisado != rascunho else "nada a corrigir"))
+    return revisado
+
+
+REVISAO = """Você é o revisor. O RASCUNHO no fim foi escrito com as regras abaixo.
+Confira cada afirmação contra os NÚMEROS OFICIAIS e o TEXTO DO BOLETIM: calibre,
+origem, direção do preço, causa, volume, contagem de semanas e datas. Corrija ou
+retire o que as fontes não sustentam e deixe o resto como está. Devolva só o
+resumo final, com as mesmas cinco seções, sem comentar o que mudou."""
+
+
+def _chama(cliente, modelo: str, conteudo: str) -> str:
+    # O raciocínio também conta em max_tokens: com 4000 a resposta sairia cortada.
     r = cliente.messages.create(
-        model=modelo,
-        max_tokens=4000,
-        system=SISTEMA,
-        messages=[{"role": "user", "content": "\n\n".join([
-            instrucoes(dados["ano"], dados["semana"], rel_semana),
-            bloco_numeros(dados),
-            "TEXTO DO BOLETIM:\n\n" + texto_pdf,
-        ])}])
-    partes = [b.text for b in r.content if getattr(b, "type", "") == "text"]
+        model=modelo, max_tokens=16000, system=SISTEMA,
+        output_config={"effort": "high"},
+        messages=[{"role": "user", "content": conteudo}])
     print(f"  tokens: {r.usage.input_tokens} de entrada, "
           f"{r.usage.output_tokens} de saída")
-    if r.stop_reason == "max_tokens":
-        print("  AVISO: a resposta foi cortada no limite de tokens — o formato "
-              "de cinco seções provavelmente ficou incompleto.")
-    return "\n".join(partes).strip()
+    if r.stop_reason != "end_turn":
+        raise RuntimeError(f"resposta incompleta do modelo ({r.stop_reason})")
+    return "\n".join(b.text for b in r.content
+                     if getattr(b, "type", "") == "text").strip()
 
 
 def secoes_do_texto(saida: str) -> list[tuple[int, str, str]]:

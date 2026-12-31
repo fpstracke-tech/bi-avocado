@@ -696,6 +696,35 @@ def grade_origem(pdf):
     return None
 
 
+PAISES_GREEN = ("Israel", "Peru", "South Africa", "Kenya", "Spain", "Morocco",
+                "Colombia", "Chile", "Mexico", "Brazil", "Tanzania")
+
+
+def green_na_celula(celulas: list[str]) -> list[tuple[str, float, float, str]]:
+    """
+    [(origem, min, max, texto)] da coluna Green quando o cabeçalho de origem vem
+    vazio e o nome está DENTRO da coluna, acima do preço (S53/2026):
+
+        Pinkerton Israel | 7.50/8.00 All sizes | Fuerte Peru | 8.50/9.00 All sizes
+
+    A linha em que o preço cai não é o calibre dele: vale para todos.
+    """
+    saida, nome = [], ""
+    for c in celulas:
+        if not c:
+            continue
+        nums = [float(x.replace(",", "."))
+                for x in re.findall(r"\d+[.,]\d+", re.sub(r"\([^)]*\)", " ", c))]
+        if not nums:
+            nome = c
+        elif nome and len(nums) <= 2 and all(faixa_ok(x, "EUR/caixa 4kg") for x in nums):
+            pais = next((p for p in PAISES_GREEN if p.lower() in nome.lower()), "")
+            tipo = re.sub(re.escape(pais), "", nome, flags=re.I).strip(" /-") if pais else nome
+            saida.append((f"{pais} {tipo}".strip(), min(nums), max(nums), f"{nome}: {c}"))
+            nome = ""
+    return saida
+
+
 # ── PARSER ────────────────────────────────────────────────────────────────
 def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
               boletins: list | None = None) -> tuple[list, list]:
@@ -868,6 +897,22 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
                         "preco_max": mx, "unidade": unidade, "texto_original": t,
                         "arquivo": rotulo, "fonte": FONTE_CAL,
                         "extracted_at": agora})
+            # coluna Green sem origem no cabeçalho: o laço acima pula ela
+            for k, v in enumerate(variedades):
+                if "green" not in v.lower() or k >= len(origens) or origens[k]:
+                    continue
+                coluna = [limpa(r[k]) if k < len(r) else "" for r in tb[2:]]
+                achados = green_na_celula(coluna)
+                if not achados and any(re.search(r"\d", c) for c in coluna):
+                    print(f"::warning::{rotulo}: a coluna Green tem preço e não foi lida")
+                for origem, mn, mx, t in achados:
+                    print(f"    {rotulo}: Green {origem} {mn:.2f}/{mx:.2f}")
+                    calibres.append({
+                        "ano": ano_rel, "semana": sem_rel, "variedade": "Green",
+                        "origem": origem, "calibre": "Todos", "preco_min": mn,
+                        "preco_max": mx, "unidade": "EUR/caixa 4kg",
+                        "texto_original": t, "arquivo": rotulo,
+                        "fonte": FONTE_CAL, "extracted_at": agora})
 
         # ── semáforo, abertura e previsão (página Resumo do BI) ───────────
         if boletins is not None:

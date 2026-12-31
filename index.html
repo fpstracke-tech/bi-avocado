@@ -2879,7 +2879,7 @@ function chartAtacado(M){
   const T = ataSeries(M), S = T.filter(s=>s.v==='Hass' && s.c===ataCal[M.id]); if(!T.length) return;
   const fim = Math.max.apply(null, T.map(s=>s.fim)), eixo = Array.from({length:53},(_,i)=>fim-52+i), moeda = M.id==='ru' ? '€' : 'US$';
   const rot = k => { const a = new Date((k*7+7)*864e5).getUTCFullYear(); return 'S'+(k-segundaISO(a,1)+1)+'/'+String(a).slice(2); };   // o ano ISO e o da quinta-feira
-  mk('chartAta-'+M.id, {type:'line', data:{labels:eixo.map(rot), datasets:S.filter(s=>eixo.some(k=>s.p[k])).map(s=>({label:s.o, data:eixo.map(k=>s.p[k]?s.p[k].p:null),
+  mk('chartAta-'+M.id, {type:'line', data:{labels:eixo.map(rot), datasets:S.filter(s=>eixo.some(k=>s.p[k])).map(s=>({label:'Origem: '+s.o, data:eixo.map(k=>s.p[k]?s.p[k].p:null),
       borderColor:ATA_COR[s.o]||'#9B59B6', backgroundColor:ATA_COR[s.o]||'#9B59B6', borderWidth:2, pointRadius:2, tension:.2, spanGaps:false}))},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+moeda+' '+nf(c.parsed.y,2)+' a caixa'}}},
       scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>moeda+' '+nf(v,0)}}}}});

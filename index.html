@@ -479,6 +479,23 @@
   :root { --brand-green: #4CAE4F; }
   .status-dot { background: var(--green) !important; box-shadow: 0 0 6px var(--green) !important; }
 
+  /* janela de embarque */
+  .jan-faixa { display: grid; grid-template-columns: repeat(23, minmax(0,1fr)); gap: 3px; margin: .9rem 0 .5rem; }
+  .jan-faixa button { border: 1px solid transparent; border-radius: 6px; padding: .45rem 0 .4rem; font: inherit; font-size: .66rem; font-weight: 700; color: #0A0D0A; cursor: pointer; line-height: 1.25; }
+  .jan-faixa button small { display: block; font-size: .56rem; font-weight: 500; }
+  .jan-faixa button.sel { outline: 2px solid var(--text); outline-offset: 1px; }
+  .jan-faixa button.passou { opacity: .35; }
+  .jan-boa { background: #8DC63F; } .jan-atencao { background: #F0C040; } .jan-fraca { background: #E57366; }
+  .jan-selo { display: inline-block; min-width: 4.6rem; text-align: center; border-radius: 999px; padding: .12rem .6rem; font-size: .66rem; font-weight: 700; color: #0A0D0A; }
+  .jan-leg { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font-size: .7rem; color: var(--text-2); }
+  .jan-leg i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .4rem; vertical-align: -1px; }
+  .jan-comp { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; margin: .4rem 0 1rem; }
+  .jan-comp label { font-size: .68rem; color: var(--text-2); display: block; margin-bottom: .3rem; }
+  .jan-comp select { width: 100%; }
+  .jan-comp b { display: block; font-size: 1.35rem; color: var(--text); margin-top: .6rem; }
+  .jan-comp span { font-size: .7rem; color: var(--text-2); }
+  @media (max-width: 768px) { .jan-faixa { grid-template-columns: repeat(8, minmax(0,1fr)); } }
+
   /* V2 */
   .col-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; margin-bottom: 1rem; }
   @media (max-width: 1100px) { .col-2 { grid-template-columns: 1fr; } }
@@ -539,6 +556,8 @@
 
     <div class="nav-section">VOLUME E PREÇO</div>
     <div class="nav-item active" data-page="volume"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Brasil e Peru</div>
+    <div class="nav-section" style="margin-top:.75rem">DECISÃO</div>
+    <div class="nav-item" data-page="janela"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2.5 4h-13z"/><path d="M6 17V9h5v8"/><path d="M11 12h6v5"/><path d="M14 3v5"/><path d="M11.5 5.5L14 3l2.5 2.5"/></svg>Janela de Embarque</div>
     <div class="nav-section" style="margin-top:.75rem">MERCADOS</div>
     <div class="nav-item" data-page="panorama"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>Panorama Mundial</div>
     <div class="nav-item" data-page="projecao"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume na Europa</div>
@@ -560,6 +579,7 @@
 
   <main class="main">
     <section class="page active" id="page-volume"></section>
+    <section class="page" id="page-janela"></section>
     <section class="page" id="page-precos"></section>
     <section class="page" id="page-projecao"></section>
     <section class="page" id="page-preditiva"></section>
@@ -576,6 +596,7 @@
 
 <div class="mobile-bar">
     <div class="mb-item active" data-page="volume"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>BR/PE</div>
+    <div class="mb-item" data-page="janela"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2.5 4h-13z"/><path d="M6 17V9h5v8"/><path d="M11 12h6v5"/><path d="M14 3v5"/><path d="M11.5 5.5L14 3l2.5 2.5"/></svg>Embarque</div>
     <div class="mb-item" data-page="panorama"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>Panorama</div>
     <div class="mb-item" data-page="projecao"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume</div>
     <div class="mb-item" data-page="resumo"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>CIRAD</div>
@@ -3080,6 +3101,112 @@ RENDER.preditiva = function(){
       plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
         tooltip:{callbacks:{label:c => c.raw.s ? 'S'+c.raw.s+'/'+c.dataset.label+': '+nf(c.raw.x,0)+' mil cx, € '+nf(c.raw.y,2) : ''}}},
       scales:{x:{title:{display:true, text:'volume na semana, mil caixas de 4 kg'}}, y:{title:{display:true, text:'€ por caixa de 4 kg'}}}}});
+};
+
+/* ── Janela de embarque ──────────────────────────────────────
+   Cruza, por semana de CHEGADA na Europa, o preco do Hass 18 (CIRAD) das safras
+   completas com o volume por origem (SAAGA). Nao preve preco: compara cada semana
+   com a media da propria safra e diz em quantos anos ela pagou acima disso.
+   Viagem: a SAAGA usa embarque S1 = mercado S4 para o Brasil, ou seja, 3 semanas. */
+const JAN_INI = 8, JAN_FIM = 30, JAN_SEM = Array.from({length:JAN_FIM-JAN_INI+1}, (_,i)=>JAN_INI+i), JAN_CX = 5940;   // caixas de 4 kg em 23.760 kg
+let janViagem = 3, janA = null, janB = null, janVol = null;
+const janDia = (ano, sem, d) => { const x = new Date((segundaISO(ano,sem)*7+4+(d||0))*864e5); return String(x.getUTCDate()).padStart(2,'0')+'/'+String(x.getUTCMonth()+1).padStart(2,'0'); };
+function janBase(){
+  const E = DATA.precos.europa, S = saaga(); if(!E || !E.series || !S) return null;
+  const h = new Date(), alvo = anoISO(h) + (semanaISO(h) > JAN_FIM-janViagem ? 1 : 0);
+  const P = {}; Object.keys(E.series).forEach(a => { const m = {}; E.series[a].forEach(x => { if(x.semana>=JAN_INI && x.semana<=JAN_FIM) m[x.semana] = x.valor; });
+    if(+a<alvo && Object.keys(m).length >= JAN_SEM.length*.8) P[a] = m; });                       // so safra com pelo menos 80% das semanas
+  const anos = Object.keys(P).sort().slice(-3); if(!anos.length) return null;
+  const mediaS = {}; anos.forEach(a => { const v = Object.values(P[a]); mediaS[a] = v.reduce((x,y)=>x+y,0)/v.length; });
+  const sem = {}; JAN_SEM.forEach(w => { const com = anos.filter(a=>P[a][w]!=null); if(!com.length) return;
+    const dv = com.map(a=>P[a][w]/mediaS[a]-1), d = dv.reduce((x,y)=>x+y,0)/dv.length, acima = dv.filter(x=>x>0).length;
+    sem[w] = {w, d, acima, n:com.length, preco:com.reduce((t,a)=>t+P[a][w],0)/com.length,
+      sinal: d>=.10 && acima*2>com.length ? 'boa' : d<=-.10 ? 'fraca' : 'atencao'}; });
+  const vol = {}; S.rows.filter(r=>r.variedade==='Hass' && r.cx!=null).forEach(r => { const k = r.ano+'|'+r.semana, v = vol[k] = vol[k]||{t:0,o:{}}; v.t += r.cx; v.o[r.origem] = (v.o[r.origem]||0)+r.cx; });
+  const anosV = Array.from(new Set(S.rows.map(r=>r.ano))).sort((a,b)=>b-a).filter(a=>JAN_SEM.some(w=>(vol[a+'|'+w]||{t:0}).t>0));
+  return {P, anos, mediaS, sem, vol, anosV, alvo, S};
+}
+const JAN_ROT = {boa:['Boa','#8DC63F'], atencao:['Aten&ccedil;&atilde;o','#F0C040'], fraca:['Fraca','#E57366']};
+const janSelo = k => '<span class="jan-selo jan-'+k+'">'+JAN_ROT[k][0]+'</span>';
+const janPct = d => (d>=0?'+':'&minus;')+nf(Math.abs(d)*100,1)+'%';
+/* trechos seguidos de semanas boas; devolve o mais longo */
+function janTrecho(B){ let m = null, a = null; JAN_SEM.concat(JAN_FIM+1).forEach(w => { const ok = B.sem[w] && B.sem[w].sinal==='boa';
+    if(ok && a==null) a = w; if(!ok && a!=null){ if(!m || w-1-a > m[1]-m[0]) m = [a,w-1]; a = null; } }); return m; }
+RENDER.janela = function(){
+  const B = janBase(), topo = pageHeader('Decis&atilde;o &middot; em teste', 'Janela de Embarque',
+    'Em que semana embarcar o Hass para chegar na Europa quando o mercado costuma pagar melhor.');
+  if(!B){ $('page-janela').innerHTML = topo+card(vazio('Faltam o pre&ccedil;o da CIRAD ou o volume da SAAGA para montar a janela.'),'chart-card'); return; }
+  const t = janViagem, Y = B.alvo, T = janTrecho(B), L = JAN_SEM.filter(w=>B.sem[w]), hoje = new Date(), semH = anoISO(hoje)===Y ? semanaISO(hoje) : anoISO(hoje)>Y ? 99 : 0;
+  const passou = w => w-t < semH, brV = (a,w) => ((B.vol[a+'|'+w]||{o:{}}).o['Brasil'])||0;
+  if(!B.anosV.includes(janVol)) janVol = B.anosV[0];
+  if(!B.sem[janA]) janA = T ? T[0]+Math.floor((T[1]-T[0])/2)+1 : L[0]; if(!B.sem[janA]) janA = L[0];
+  if(!B.sem[janB]) { const ref = B.anosV.find(y=>y<Y), fr = L.filter(w=>B.sem[w].sinal==='fraca');      // a semana fraca em que o Brasil mais colocou fruta
+    janB = (fr.length ? fr : L).reduce((x,w)=>brV(ref,w)>brV(ref,x)?w:x); }
+  const lista = B.anos.length>1 ? B.anos.slice(0,-1).join(', ')+' e '+B.anos[B.anos.length-1] : B.anos[0];
+  const inicioBr = B.anosV.filter(a=>a<Y).map(a=>[a, JAN_SEM.find(w=>brV(a,w)>=200)]).filter(x=>x[1]).sort((x,y)=>x[0]-y[0]);
+
+  const faixa = '<div class="jan-faixa" id="jan-faixa">'+L.map(w=>'<button type="button" data-w="'+w+'" class="jan-'+B.sem[w].sinal+(passou(w)?' passou':'')+(w===janA?' sel':'')+'" title="Embarque S'+(w-t)+', chegada S'+w+'" aria-label="Embarque na semana '+(w-t)+', chegada na semana '+w+'">S'+(w-t)+'<small>'+janDia(Y,w-t)+'</small></button>').join('')+'</div>'+
+    '<div class="jan-leg">'+[['boa','Boa: pagou pelo menos 10% acima da m&eacute;dia da safra'],['atencao','Aten&ccedil;&atilde;o: perto da m&eacute;dia'],['fraca','Fraca: pagou pelo menos 10% abaixo']].map(([k,x])=>'<span><i style="background:'+JAN_ROT[k][1]+'"></i>'+x+'</span>').join('')+'</div>';
+  const manchete = T ? '<div class="manchete">Para a safra '+Y+', a melhor janela &eacute; embarcar da <b>S'+(T[0]-t)+' &agrave; S'+(T[1]-t)+'</b>, de '+janDia(Y,T[0]-t)+' a '+janDia(Y,T[1]-t,6)+'.</div>'+
+      '<div class="chart-note" style="margin-top:.4rem">A fruta chega da S'+T[0]+' &agrave; S'+T[1]+', contando '+t+' semanas de viagem.'+
+      (inicioBr.length ? ' O Brasil come&ccedil;ou a ter volume na Europa (200 mil caixas ou mais na semana) na '+inicioBr.map(x=>'S'+x[1]+' de '+x[0]).join(' e na ')+': antes disso, a janela depende de ter fruta pronta.' : '')+'</div>'
+    : '<div class="manchete">Nenhuma semana se destacou nas &uacute;ltimas safras.</div>';
+
+  const op = sel => L.map(w=>'<option value="'+w+'"'+(w===sel?' selected':'')+'>Embarque S'+(w-t)+' ('+janDia(Y,w-t)+')</option>').join('');
+  const a = B.sem[janA], b = B.sem[janB], dif = (a.preco-b.preco)*JAN_CX, porAno = B.anos.filter(y=>B.P[y][janA]!=null && B.P[y][janB]!=null).map(y=>[y,(B.P[y][janA]-B.P[y][janB])*JAN_CX]);
+  const mil = v => '&euro; '+nf(Math.abs(v)/1000,1)+' mil';
+  const comp = '<div class="chart-header"><span class="chart-title">Quanto muda por container</span><span class="badge">&euro; por container</span></div>'+
+    '<div class="jan-comp"><div><label for="jan-a">Semana 1</label><select class="styled-select" id="jan-a">'+op(janA)+'</select><b>&euro; '+nf(a.preco,2)+'</b><span>por caixa, chegando na S'+janA+'</span></div>'+
+    '<div><label for="jan-b">Semana 2</label><select class="styled-select" id="jan-b">'+op(janB)+'</select><b>&euro; '+nf(b.preco,2)+'</b><span>por caixa, chegando na S'+janB+'</span></div></div>'+
+    '<div class="manchete">'+(Math.abs(dif)<500 ? 'As duas semanas pagaram praticamente o mesmo.' : 'O container da semana '+(dif>0?1:2)+' valeu <b>'+mil(dif)+'</b> a mais, na m&eacute;dia das safras.')+'</div>'+
+    '<div class="chart-note">Ano a ano: '+porAno.map(([y,v])=>y+', '+(Math.abs(v)<500?'igual':mil(v)+(v>0?' a favor da semana 1':' a favor da semana 2'))).join('; ')+'. Pre&ccedil;o de venda do importador, antes de frete e custos. Container de 5.940 caixas de 4 kg.</div>';
+
+  const volY = janVol, prev = volY>=Y, tab = '<table class="pano-tab tab-justa"><thead><tr><th>Embarque</th><th>Chegada</th><th>Avalia&ccedil;&atilde;o</th><th style="text-align:right">Contra a m&eacute;dia da safra</th><th style="text-align:right">Pagou acima</th>'+
+      B.anos.slice().reverse().map(y=>'<th style="text-align:right">Pre&ccedil;o '+y+'</th>').join('')+'<th style="text-align:right">Brasil '+volY+'</th><th style="text-align:right">Peru '+volY+'</th><th style="text-align:right">Total Europa '+volY+'</th></tr></thead><tbody>'+
+      L.map(w=>{ const x = B.sem[w], v = B.vol[volY+'|'+w]||{t:null,o:{}}; return '<tr'+(passou(w)?' style="opacity:.45"':'')+'><td style="color:var(--text);font-weight:600">S'+(w-t)+'<small style="display:block;font-weight:400;color:var(--text-3)">'+janDia(Y,w-t)+' a '+janDia(Y,w-t,6)+'</small></td>'+
+        '<td>S'+w+'<small style="display:block;color:var(--text-3)">'+janDia(Y,w)+' a '+janDia(Y,w,6)+'</small></td><td>'+janSelo(x.sinal)+'</td><td class="num"><span class="'+(x.d>=0?'pano-up':'pano-down')+'">'+janPct(x.d)+'</span></td><td class="num">'+x.acima+' de '+x.n+' anos</td>'+
+        B.anos.slice().reverse().map(y=>'<td class="num">'+(B.P[y][w]!=null?'&euro; '+nf(B.P[y][w],2):'&ndash;')+'</td>').join('')+
+        '<td class="num">'+cxTx(v.o['Brasil'])+'</td><td class="num">'+cxTx(v.o['Peru'])+'</td><td class="num">'+cxTx(v.t)+'</td></tr>'; }).join('')+'</tbody></table>';
+
+  const saf = B.anosV.filter(y=>B.P[y]).map(y => { let tot=0, boa=0, fr=0, val=0, pv=0; L.forEach(w => { const q = brV(y,w); tot+=q; if(B.sem[w].sinal==='boa') boa+=q; if(B.sem[w].sinal==='fraca') fr+=q; if(B.P[y][w]!=null){ val+=q*B.P[y][w]; pv+=q; } });
+      return {y, tot, boa:boa/tot, fr:fr/tot, med:val/pv}; }).filter(x=>x.tot>0);
+  const tabSaf = '<table class="pano-tab"><thead><tr><th>Safra</th><th style="text-align:right">Hass do Brasil</th><th style="text-align:right">Em semana boa</th><th style="text-align:right">Em semana fraca</th><th style="text-align:right">Pre&ccedil;o m&eacute;dio na chegada</th></tr></thead><tbody>'+
+      saf.map(x=>'<tr><td style="color:var(--text);font-weight:600">'+x.y+'</td><td class="num">'+nf(x.tot,0)+'</td><td class="num">'+nf(x.boa*100,0)+'%</td><td class="num">'+nf(x.fr*100,0)+'%</td><td class="usd">&euro; '+nf(x.med,2)+'</td></tr>').join('')+'</tbody></table>';
+
+  $('page-janela').innerHTML = topo+
+    '<div class="barra" style="justify-content:flex-start;gap:.8rem"><span style="font-size:.75rem;color:var(--text-2)">Tempo de viagem at&eacute; o mercado</span>'+chipsDe('chips-viagem', [['2','2 semanas'],['3','3 semanas'],['4','4 semanas']], String(t))+'</div>'+
+    card('<div class="chart-header"><span class="chart-title">Quando embarcar</span><span class="badge">safra '+Y+'</span></div>'+manchete+faixa, 'chart-card')+
+    '<div class="col-2-1">'+
+      chartCard('Pre&ccedil;o por semana de chegada', 'chartJanP', '<span class="badge">&euro; por caixa de 4 kg</span>', 'Hass calibre 18, refer&ecirc;ncia da CIRAD. O fundo verde marca as semanas boas.', 'tall')+
+      card(comp, 'chart-card')+
+    '</div>'+
+    card('<div class="chart-header"><span class="chart-title">Quem chega junto, '+volY+(prev?' (previsto)':'')+'</span>'+chipsDe('chips-janvol', B.anosV.slice().reverse().map(y=>[String(y), y+(y>=Y?' previsto':'')]), String(volY))+'</div>'+
+      '<div class="chart-wrap tall"><canvas id="chartJanV"></canvas></div><div class="chart-note">Hass na Europa por semana de chegada, em mil caixas de 4 kg. Fonte: SAAGA.'+(B.anosV.includes(Y) ? '' : ' A previs&atilde;o de '+Y+' entra aqui sozinha quando a SAAGA publicar.')+'</div>', 'chart-card')+
+    card('<div class="chart-header"><span class="chart-title">Semana a semana</span><span class="badge">&euro; por caixa &middot; volume em mil caixas</span></div><div class="table-wrap">'+tab+'</div>', 'chart-card')+
+    card('<div class="chart-header"><span class="chart-title">Como o Brasil se saiu nas &uacute;ltimas safras</span><span class="badge">chegada da S'+JAN_INI+' &agrave; S'+JAN_FIM+', mil caixas</span></div><div class="table-wrap">'+tabSaf+'</div>'+
+      '<div class="chart-note">Pre&ccedil;o m&eacute;dio na chegada: refer&ecirc;ncia da CIRAD em cada semana, pesada pelo volume do Brasil. N&atilde;o &eacute; o pre&ccedil;o que a fruta brasileira recebeu, &eacute; o do mercado no momento em que ela chegou.</div>', 'chart-card')+
+    verMais('Como a avalia&ccedil;&atilde;o &eacute; feita e at&eacute; onde confiar', '<ul class="cirad-sec" style="padding-left:1.1rem;font-size:.75rem;line-height:1.6;color:var(--text-2)">'+
+      '<li>Para cada safra ('+lista+'), o pre&ccedil;o de cada semana &eacute; comparado com a m&eacute;dia da pr&oacute;pria safra, da S'+JAN_INI+' &agrave; S'+JAN_FIM+'. A avalia&ccedil;&atilde;o &eacute; a m&eacute;dia dessas compara&ccedil;&otilde;es.</li>'+
+      '<li>S&atilde;o s&oacute; '+B.anos.length+' safras. Elas mostram um padr&atilde;o, n&atilde;o garantem o pre&ccedil;o de '+Y+'.</li>'+
+      (B.P['2024'] ? '<li>2024 fugiu do padr&atilde;o: o pre&ccedil;o caiu pouco depois da S17. Um ano com pouca fruta no mercado muda a janela.</li>' : '')+
+      '<li>A viagem de 3 semanas &eacute; a conta que a SAAGA usa para o Brasil: embarque na S1, mercado na S4. O estudo de rotas da TFruits indica 18 dias de Santos a Roterd&atilde;, com atrasos frequentes.</li>'+
+      '<li>N&atilde;o entram aqui ponto de colheita, calibre da fruta, frete nem custo.</li></ul>', 'bloco');
+
+  ouveChips('chips-viagem', k => { janViagem = +k; RENDER.janela(); });
+  ouveChips('chips-janvol', k => { janVol = +k; RENDER.janela(); });
+  $('jan-a').addEventListener('change', ev => { janA = +ev.target.value; RENDER.janela(); });
+  $('jan-b').addEventListener('change', ev => { janB = +ev.target.value; RENDER.janela(); });
+  $('jan-faixa').addEventListener('click', ev => { const x = ev.target.closest('[data-w]'); if(!x) return; janA = +x.dataset.w; RENDER.janela(); });
+
+  const rotX = L.map(w=>'S'+w), fundo = {id:'janFundo', beforeDatasetsDraw(c){ const x = c.scales.x, A = c.chartArea, g = c.ctx, p = (x.getPixelForValue(1)-x.getPixelForValue(0))/2; g.save(); g.fillStyle = 'rgba(141,198,63,.13)';
+    L.forEach((w,i) => { if(B.sem[w].sinal!=='boa') return; const c0 = Math.max(A.left, x.getPixelForValue(i)-p), c1 = Math.min(A.right, x.getPixelForValue(i)+p); g.fillRect(c0, A.top, c1-c0, A.bottom-A.top); }); g.restore(); }};
+  mk('chartJanP', {type:'line', plugins:[fundo], data:{labels:rotX, datasets:B.anos.map(y=>({label:y, data:L.map(w=>B.P[y][w]!=null?B.P[y][w]:null), borderColor:ANO_COR[y]||'#9B59B6', backgroundColor:ANO_COR[y]||'#9B59B6', borderWidth:2, pointRadius:0, tension:.25, spanGaps:true}))},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{title:i=>'Chegada '+i[0].label+', embarque S'+(L[i[0].dataIndex]-t), label:c=>c.dataset.label+': € '+nf(c.parsed.y,2)}}},
+      scales:{x:{grid:NOGRID, title:{display:true, text:'semana de chegada na Europa'}}, y:{grid:GRID, ticks:{callback:v=>'€ '+nf(v,0)}}}}});
+  const G = [['Brasil','#8DC63F'],['Peru','#E74C3C'],['Colômbia','#F0C040'],['Outras origens','#6B7280']], vq = (w,o) => { const v = B.vol[volY+'|'+w]; if(!v) return 0; return o==='Outras origens' ? v.t-['Brasil','Peru','Colômbia'].reduce((q,k)=>q+(v.o[k]||0),0) : (v.o[o]||0); };
+  mk('chartJanV', {type:'bar', data:{labels:rotX, datasets:G.map(([o,c])=>({label:o, data:L.map(w=>+vq(w,o).toFixed(1)), backgroundColor:c, stack:'v', maxBarThickness:30}))},
+    options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{title:i=>'Chegada '+i[0].label, label:c=>c.dataset.label+': '+nf(c.parsed.y,0)+' mil caixas'}}},
+      scales:{x:{stacked:true, grid:NOGRID, title:{display:true, text:'semana de chegada na Europa'}}, y:{stacked:true, grid:GRID, ticks:{callback:v=>nf(v,0)}}}}});
 };
 
 /* ── Logcomex ──────────────────────────────────────────────── */

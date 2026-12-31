@@ -572,3 +572,9 @@ def test_logo_e_favicon_da_tfruits():
     for f in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "logo_tfruits.png"):
         assert f in html and (Path(__file__).parents[1] / f).exists()
         assert f"!{f}" in (Path(__file__).parents[1] / ".vercelignore").read_text(encoding="utf-8").split()   # senao a Vercel nao publica
+
+
+def test_janela_de_embarque_no_menu_e_com_ressalva():
+    html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
+    assert html.count('data-page="janela"') == 2 and 'id="page-janela"' in html and "RENDER.janela" in html
+    assert "n&atilde;o garantem o pre&ccedil;o" in html

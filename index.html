@@ -504,6 +504,34 @@
   .subtabs { display: flex; gap: .5rem; flex-wrap: wrap; margin: -.25rem 0 1rem; }
   .dot-or { display: inline-block; width: 8px; height: 8px; border-radius: 99px; margin-right: .45rem; vertical-align: middle; }
   .pano-nota p { font-size: .78rem; color: var(--text-2); line-height: 1.55; margin: .25rem 0; }
+
+  /* leitura simples: navegador de semana, "ver mais" e etapas do preco */
+  .barra { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; margin-bottom: 1.2rem; }
+  .semnav { display: inline-flex; align-items: center; gap: .4rem; }
+  .semnav button { width: 2.1rem; height: 2.1rem; border-radius: .6rem; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 1rem; cursor: pointer; }
+  .semnav button:disabled { opacity: .3; cursor: default; }
+  .semnav .styled-select { height: 2.1rem; font-size: .8rem; color: var(--text); padding: 0 .7rem; }
+  .semnav button:focus-visible, .styled-select:focus-visible, .filter-chip:focus-visible, details.mais summary:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  details.mais { margin-top: .7rem; }
+  details.mais summary { cursor: pointer; font-size: .74rem; font-weight: 600; color: var(--text-2); }
+  details.mais summary:hover { color: var(--text); }
+  details.mais > *:not(summary) { margin-top: .6rem; }
+  details.bloco { border: 1px solid var(--border); border-radius: 1rem; padding: .9rem 1.2rem; margin: 0 0 1.5rem; }
+  .manchete { font-size: 1.05rem; font-weight: 600; line-height: 1.45; color: var(--text); margin: .15rem 0 0; }
+  .resumo-ul li b { color: var(--text); font-weight: 600; }
+  .resumo-ul li + li { margin-top: .4rem; }
+  .preco-tab td { padding-top: .75rem; padding-bottom: .75rem; }
+  .preco-tab .kg { font-size: 1.15rem; font-weight: 700; color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+  .preco-tab td small { display: block; color: var(--text-3); font-size: .66rem; }
+  .preco-tab tr.ref td { background: rgba(255,255,255,.035); }
+  .etapas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .etapas > div { border-top: 3px solid var(--border); padding-top: .7rem; }
+  .etapas h4 { font-size: .82rem; font-weight: 700; color: var(--text); margin-bottom: .2rem; }
+  .etapas p { font-size: .75rem; line-height: 1.5; color: var(--text-2); }
+  .barra .chip-row { margin-bottom: 0; }
+  .col-2-1 .pano-tab th, .col-2-1 .pano-tab td { padding-left: .45rem; padding-right: .45rem; }
+  .tabela-nav { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
+  @media (max-width: 768px) { .etapas { grid-template-columns: 1fr; } .manchete { font-size: .95rem; } }
 </style>
 </head>
 <body>
@@ -522,7 +550,7 @@
     <div class="nav-item active" data-page="volume"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Brasil e Peru</div>
     <div class="nav-section" style="margin-top:.75rem">MERCADOS</div>
     <div class="nav-item" data-page="panorama"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>Panorama Mundial</div>
-    <div class="nav-item" data-page="projecao"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Projeção Europa</div>
+    <div class="nav-item" data-page="projecao"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume na Europa</div>
     <div class="nav-item" data-page="resumo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Resumo CIRAD</div>
     <div class="nav-item" data-page="preditiva"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-6 4 4 8-9"/><circle cx="9" cy="14" r="1"/><circle cx="13" cy="18" r="1"/><path d="M17 4h4v4"/></svg>Conta Preditiva</div>
     <div class="nav-item" data-page="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>Clima</div>
@@ -558,7 +586,7 @@
 <div class="mobile-bar">
     <div class="mb-item active" data-page="volume"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>BR/PE</div>
     <div class="mb-item" data-page="panorama"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>Panorama</div>
-    <div class="mb-item" data-page="projecao"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Projeção</div>
+    <div class="mb-item" data-page="projecao"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume</div>
     <div class="mb-item" data-page="resumo"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>CIRAD</div>
     <div class="mb-item" data-page="preditiva"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-6 4 4 8-9"/><circle cx="9" cy="14" r="1"/><circle cx="13" cy="18" r="1"/><path d="M17 4h4v4"/></svg>Preditiva</div>
     <div class="mb-item" data-page="news"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>Clima</div>
@@ -926,6 +954,9 @@ async function carregaEuropa(){
   const E = DATA.precos.europa;
   E.series = hass;
   E.green  = serie('Green 18');
+  E.porSemana = {};
+  l.forEach(r => (E.porSemana[r.ano+'-'+r.semana] = E.porSemana[r.ano+'-'+r.semana] || []).push(
+    {grade:r.grade, preco:+r.preco, unidade:r.unidade, variacao_eur:num(r.variacao_eur), variacao_media_pct:num(r.variacao_media_pct)}));
   E.porGrade = {};
   l.forEach(r => { const g = E.porGrade[r.grade] = E.porGrade[r.grade] || {unidade:r.unidade, series:{}};
     (g.series[String(r.ano)] = g.series[String(r.ano)] || []).push({semana:+r.semana, valor:+r.preco}); });
@@ -1236,7 +1267,7 @@ RENDER.precos = function(){
   const chips = ORIGENS.map(o=>'<button class="filter-chip'+(o.key===precoAtual?' active':'')+'" data-origem="'+o.key+'">'+o.label+'</button>').join('');
   $('page-precos').innerHTML =
     pageHeader('Mercados &middot; Pre&ccedil;o semanal Hass', 'Panorama Mundial',
-               'Pre&ccedil;o de mercado por origem e destino, semana a semana.') + subPano('precos') +
+               'Escolha um mercado para ver o pre&ccedil;o semana a semana e comparar os anos.') + subPano('historico') +
     '<div class="filter-bar chip-row" id="chips-precos">'+chips+'</div><div id="precos-body"></div>';
   $('chips-precos').addEventListener('click', ev=>{
     const b = ev.target.closest('.filter-chip'); if(!b) return;
@@ -1604,109 +1635,63 @@ RENDER.resumo = function(){
   const atrasado = maisNova && ult && !mesmaSemana &&
     (ult.ano > c.ano || (ult.ano === c.ano && ult.semana > c.semana));
 
-  const conclusao = secoes.filter(s => /produtor/i.test(s.titulo || ''));
-  const corpo = secoes.filter(s => !/produtor/i.test(s.titulo || ''));
-
-  const selo = meta.conferido
-    ? aviso('<b>Cifras conferidas.</b> Todo pre&ccedil;o em euro citado neste resumo foi '+
-            'encontrado em <code>europa_cirad_precos</code> / <code>europa_cirad_calibre</code> '+
-            'da mesma semana. O ETL n&atilde;o grava resumo que cite valor fora do banco.', true)
-    : aviso('<b>Sem conferência de cifras.</b> Este texto entrou antes da trava que '+
-            'compara cada valor em euro com o banco &mdash; provavelmente a carga manual '+
-            'do <code>Tropisens_summary.txt</code>. Os n&uacute;meros dele podem n&atilde;o bater com a aba de pre&ccedil;os.');
+  const acha = re => secoes.find(x => re.test(x.titulo||'')) || {};
+  const txtDe = x => topicos([x.texto].concat(x.itens||[]).filter(Boolean).join('\n'));
+  const oferta = txtDe(acha(/panorama/i)), origens = txtDe(acha(/origens/i)), eua = txtDe(acha(/estados unidos/i)), brasil = txtDe(acha(/produtor/i));
+  // manchete curta demais ("Semana 46 decepcionou um pouco.") leva a frase seguinte junto
+  if(oferta.length > 1 && oferta[0].length < 65) oferta.splice(0, 2, oferta[0]+' '+oferta[1]);
+  const b = (DATA.boletim||[]).find(x => +x.ano===c.ano && +x.semana===c.semana) || null;
+  const frase = oferta.slice(1).find(x=>/estoque/i.test(x));   // ja aparece ao lado do sinal
+  const lista = semanas.length ? semanas : [c];
+  const arq = (b && b.arquivo) || meta.arquivo;
 
   $('page-resumo').innerHTML =
-    pageHeader('Mercados &middot; Boletim CIRAD / Tropisens', 'Resumo Executivo',
-      'Leitura da semana para o produtor brasileiro. O texto &eacute; redigido a partir do '+
-      'boletim, e os pre&ccedil;os citados vêm do banco do projeto &mdash; os mesmos da p&aacute;gina Panorama.') +
-    '<div class="kpi-grid">'+
-      kpi('Semana do resumo', 'S'+c.semana+'/'+c.ano,
-          meta.relatorio_semana == null
-            ? 'edi&ccedil;&atilde;o n&atilde;o registrada'
-            : (meta.relatorio_semana !== c.semana
-                ? 'edi&ccedil;&atilde;o da semana '+meta.relatorio_semana
-                : 'edi&ccedil;&atilde;o da mesma semana'))+
-      kpi('Refer&ecirc;ncia Hass 18',
-          ponto ? '&euro;&nbsp;'+nf(ponto.valor) : '&mdash;',
-          ponto ? '&euro;/caixa 4kg &middot; o mesmo do Panorama' : 'sem pre&ccedil;o desta semana no banco',
-          (ref && ref.semana === c.semana && ref.anterior && ref.anterior.valor)
-            ? trendTag((ref.valor - ref.anterior.valor)/ref.anterior.valor) : '')+
-      kpi('vs. m&eacute;dia 2 safras',
-          (ref && ref.semana === c.semana && ref.variacao_media_pct != null)
-            ? sgn(ref.variacao_media_pct, 1, '%') : '&mdash;',
-          'como o boletim publica')+
-      kpi('Redigido por', esc(meta.modelo || 'carga manual'),
-          meta.em ? 'em '+dtBR(meta.em) : '&mdash;')+
+    pageHeader('Mercados &middot; Boletim semanal CIRAD', 'Resumo do mercado europeu',
+      'O que aconteceu com o abacate na Europa nesta semana, em portugu&ecirc;s e com os pre&ccedil;os por quilo.') +
+    '<div class="barra">'+navSemana('nav-semres', lista.map(x=>[x.ano+'-'+x.semana, 'Semana '+x.semana+' de '+x.ano]), c.ano+'-'+c.semana)+
+      (arq ? linkBoletim(arq) : '')+'</div>'+
+    (atrasado ? '<div style="margin-bottom:1rem">'+aviso('J&aacute; h&aacute; pre&ccedil;o da <b>semana '+ult.semana+'/'+ult.ano+'</b>, mas o resumo dela ainda n&atilde;o saiu.')+'</div>' : '')+
+    '<div class="col-2-1">'+blocoSemaforo(b, c, oferta)+blocoPrevisao(b)+'</div>'+
+    blocoPrecosKg(E, c)+
+    '<div class="tres-col">'+
+      [['Oferta e demanda', oferta.slice(1).filter(x=>x!==frase), 4], ['Origens', origens, 5], ['Estados Unidos', eua, 4]].filter(x=>x[1].length).map(([t,l,n]) =>
+        card('<div class="chart-header"><span class="chart-title">'+t+'</span></div>'+listaTopicos(l, n), 'chart-card')).join('')+
     '</div>'+
-    (atrasado
-      ? card(aviso('O &uacute;ltimo pre&ccedil;o publicado &eacute; da <b>semana '+ult.semana+'/'+ult.ano+
-                   '</b>, mas o resumo mais novo &eacute; da <b>semana '+c.semana+'/'+c.ano+'</b>. '+
-                   'Chegou boletim novo e o resumo n&atilde;o foi gerado &mdash; conferir o job '+
-                   '<code>Resumo executivo</code> no GitHub Actions.'))
-      : '')+
-    blocoSemaforo()+
-    '<div class="region-title">Resumo da semana '+c.semana+'/'+c.ano+'</div>'+
-    (semanas.length > 1 ? chipsDe('chips-semres', semanas.map(x => [x.ano+'-'+x.semana, 'S'+x.semana]), c.ano+'-'+c.semana) : '')+
-    '<div class="two-col" style="align-items:start">'+
-      '<div>'+corpo.filter((_,i)=>i%2===0).map(cardCirad).join('')+'</div>'+
-      '<div>'+corpo.filter((_,i)=>i%2===1).map(cardCirad).join('')+'</div>'+
-    '</div>'+
-    (conclusao.length
-      ? card('<div class="chart-header"><span class="chart-title">'+esc(conclusao[0].titulo)+
-             '</span><span class="badge">conclus&atilde;o</span></div>'+
-             (conclusao[0].texto ? '<p class="resumo-p">'+esc(conclusao[0].texto)+'</p>' : '')+
-             (conclusao[0].itens ? '<ul class="resumo-ul">'+conclusao[0].itens.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>' : ''),
-             'chart-card')
-      : '')+
+    (brasil.length ? card('<div class="chart-header"><span class="chart-title">O que isso muda para o produtor brasileiro</span></div>'+listaTopicos(brasil, 5), 'chart-card') : '')+
     blocoComparativo()+
-    blocoCalibre()+
-    '<div class="region-title">Previs&atilde;o da CIRAD</div>'+
-    blocoPrevisao()+
-    '<div class="region-title">Proced&ecirc;ncia</div>'+
-    '<div class="col-2-1">'+
-      card('<div class="chart-header"><span class="chart-title">N&uacute;meros que o resumo cita</span>'+
-        '<span class="badge">semana '+c.semana+'/'+c.ano+'</span></div>'+
-        (mesmaSemana
-          ? '<div class="table-wrap">'+tblGradesEuropa(E.grades)+'</div>'
-          : tblPrecosSemana(E, c))+
-        '<div class="chart-note"><b>Fonte dos n&uacute;meros:</b> <code>europa_cirad_precos</code> e '+
-        '<code>europa_cirad_calibre</code>, boletim CIRAD / FruiTrop. '+
-        'S&atilde;o os mesmos valores da p&aacute;gina Panorama.</div>')+
-      card('<div class="chart-header"><span class="chart-title">Como este texto foi feito</span></div>'+
-        selo+
-        '<div class="chart-note">'+
-        (meta.metodo ? '<b>M&eacute;todo:</b> '+esc(meta.metodo)+'<br>' : '')+
-        (meta.arquivo ? '<b>Boletim:</b> <code>'+esc(meta.arquivo)+'</code><br>' : '')+
-        '<b>Fonte:</b> <code>cirad_resumo</code> no Supabase'+
-        (meta.temMeta === false
-          ? ' &mdash; a view <code>v_cirad_resumo_atual</code> ainda n&atilde;o existe no banco, '+
-            'ent&atilde;o a procedência veio incompleta (rodar <code>supabase_schema_v4_resumo.sql</code>)'
-          : '')+
-        '</div>')+
-    '</div>';
+    blocoCalibre(c)+
+    verMais('De onde v&ecirc;m estes n&uacute;meros e como o texto &eacute; feito', '<div class="chart-note" style="margin-top:0">'+
+      'Pre&ccedil;os: boletim semanal CIRAD / FruiTrop. S&atilde;o pre&ccedil;os de venda do importador na Europa, antes da matura&ccedil;&atilde;o, m&eacute;dia ponderada pelas chegadas. '+
+      'O boletim publica por caixa de 4 kg; aqui o valor foi dividido por 4 para mostrar o quilo. Do calibre 26 em diante a CIRAD j&aacute; publica por quilo.<br>'+
+      'Texto: escrito por intelig&ecirc;ncia artificial'+(meta.modelo ? ' ('+esc(meta.modelo)+')' : '')+' a partir do boletim'+(meta.em ? ', em '+dtBR(meta.em) : '')+'. '+
+      (meta.conferido ? 'Todo pre&ccedil;o em euro citado foi conferido com o banco antes de entrar.' : 'Este texto entrou antes da confer&ecirc;ncia autom&aacute;tica: confirme os n&uacute;meros nas tabelas.')+
+      (arq ? '<br>Arquivo: '+esc(arq) : '')+'</div>', 'bloco');
   chartComparativo();
   ouveChips('chips-grade', k => { gradeSel = k; RENDER.resumo(); });
-  ouveChips('chips-semres', k => { semResumo = k; RENDER.resumo(); });
+  ouveSemana('nav-semres', k => { semResumo = k; RENDER.resumo(); });
   ouveChips('chips-varcal', k => { varCal = k; RENDER.resumo(); });
+  ouveChips('chips-unical', k => { uniCal = k; RENDER.resumo(); });
 };
 
-/* precos do banco na semana do resumo escolhido */
-function tblPrecosSemana(E, c){
-  const G = E.porGrade || {};
-  const l = Object.keys(G).sort().map(g => {
-    const x = ((G[g].series||{})[String(c.ano)]||[]).find(p => p.semana === c.semana);
-    return x ? '<tr><td class="col-pais">'+esc(g)+(G[g].unidade!=='EUR/caixa 4kg' ? ' <span class="badge">'+esc(G[g].unidade)+'</span>' : '')+
-      '</td><td class="col-num">'+EU_HTML+'&nbsp;'+nf(x.valor)+'</td></tr>' : '';
-  }).join('');
-  return l ? '<div class="table-wrap"><table class="table-mes"><thead><tr><th class="col-pais">Grade</th><th class="col-num">Pre&ccedil;o</th></tr></thead><tbody>'+l+'</tbody></table></div>'
-    : '<div class="fontes-list">Sem pre&ccedil;o desta semana no banco.</div>';
-}
-
-function cardCirad(s){
-  return card('<div class="chart-header"><span class="chart-title">'+esc(s.titulo)+'</span></div>'+
-    (s.texto ? '<p class="resumo-p">'+esc(s.texto)+'</p>' : '')+
-    (s.itens ? '<ul class="resumo-ul">'+s.itens.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>' : ''),
-    'chart-card');
+/* preco de referencia por calibre, em euro por quilo */
+const CALIBRES_CIRAD = [['Hass 12/14','Calibre 12 e 14','Grande'],['Hass 16/18/20','Calibre 16, 18 e 20','M&eacute;dio'],
+  ['Hass 18','Calibre 18','M&eacute;dio, refer&ecirc;ncia do mercado'],['Hass 22/24','Calibre 22 e 24','Pequeno'],['Hass 26','Calibre 26','Muito pequeno'],['Green 18','Green, calibre 18','Casca verde, m&eacute;dio']];
+function blocoPrecosKg(E, c){
+  const L = (E.porSemana||{})[c.ano+'-'+c.semana] || [], de = g => L.find(x=>x.grade===g);
+  const linhas = CALIBRES_CIRAD.filter(x=>de(x[0]));
+  if(!linhas.length) return card(vazio('Sem pre&ccedil;o desta semana no banco.'), 'chart-card');
+  const falta = CALIBRES_CIRAD.filter(x=>!de(x[0]));
+  const corpo = linhas.map(([g,nome,tam]) => { const x = de(g), kg = x.unidade==='EUR/kg', v = x.variacao_eur, ant = v==null ? null : x.preco - v;
+    return '<tr'+(g==='Hass 18'?' class="ref"':'')+'><td style="color:var(--text);font-weight:600">'+nome+'<small>'+tam+'</small></td>'+
+      '<td class="kg">&euro; '+nf(kg ? x.preco : x.preco/4, 2)+'</td>'+
+      '<td class="num">'+(kg ? '<span style="color:var(--text-3)">vendido por kg</span>' : '&euro; '+nf(x.preco,2))+'</td>'+
+      '<td class="num">'+(v==null || !ant ? '<span style="color:var(--text-3)">n&atilde;o publicado</span>' : panoDelta(v/ant)+'<small>'+(v>0?'+':'')+nf(v,2)+(kg?' por kg':' por caixa')+'</small>')+'</td>'+
+      '<td class="num">'+(x.variacao_media_pct==null ? '<span style="color:var(--text-3)">n&atilde;o publicado</span>' : panoDelta(x.variacao_media_pct/100))+'</td></tr>'; }).join('');
+  return card('<div class="chart-header"><span class="chart-title">Pre&ccedil;o na Europa por calibre, semana '+c.semana+'</span><span class="badge">&euro; por kg</span></div>'+
+    '<div class="table-wrap"><table class="pano-tab preco-tab"><thead><tr><th>Calibre</th><th style="text-align:right">Pre&ccedil;o por kg</th><th style="text-align:right">Caixa de 4 kg</th>'+
+    '<th style="text-align:right">Na semana</th><th style="text-align:right">Contra a m&eacute;dia de 2 safras</th></tr></thead><tbody>'+corpo+'</tbody></table></div>'+
+    '<div class="chart-note">O n&uacute;mero do calibre &eacute; quantos frutos cabem na caixa de 4 kg: quanto menor o n&uacute;mero, maior a fruta.'+
+    (falta.length>2 ? ' Nesta semana a CIRAD n&atilde;o publicou pre&ccedil;o novo para os demais calibres.' : '')+'</div>', 'chart-card');
 }
 
 function secCirad(s){
@@ -2052,7 +2037,7 @@ const PANO_MERCADOS = [
   {key:'uruguai',   label:'Uruguai',   fonte:'UAM (Montevid&eacute;u)',              estagio:'atacado',    orig:'US$/kg',       moeda:'US$',    dec:2},
   {key:'europa',    label:'Europa',    fonte:'CIRAD, Hass calibre 18',               estagio:'importacao', orig:'&euro;/caixa 4kg', moeda:'&euro;', dec:2},
 ];
-const PANO_ESTAGIO = {atacado:'Atacado interno', importacao:'Importa&ccedil;&atilde;o (destino)'};
+const PANO_ESTAGIO = {atacado:'Atacado', importacao:'Importa&ccedil;&atilde;o'};
 const PANO_COR = {atacado:'#8DC63F', importacao:'#F47C20'};
 
 function panoFx(){
@@ -2121,33 +2106,23 @@ RENDER.panorama = function(){
   // a semana do Excel parte a virada em duas (S53 e S1), entao quem vem do ano passado ganha uma de desconto
   const atrasada = x => (agoraIx - x.ult.ix - (new Date().getFullYear() > x.ult.ano ? 1 : 0)) > 3;
 
-  const tabSem = '<table class="pano-tab"><thead><tr><th>Mercado</th><th>Est&aacute;gio</th><th>Fonte</th><th>Semana</th>'+
-    '<th style="text-align:right">Pre&ccedil;o publicado</th><th style="text-align:right">US$/kg</th>'+
-    '<th style="text-align:right">&Delta; 1 sem</th><th style="text-align:right">&Delta; 4 sem</th>'+
-    '<th style="text-align:right">FOB/FOT Brasil para o mercado</th></tr></thead><tbody>'+
-    sem.slice().sort((a,b)=>(b.usd||0)-(a.usd||0)).map(x=>'<tr><td style="color:var(--text);font-weight:600">'+x.label+'</td>'+
+  const tabSem = '<table class="pano-tab preco-tab"><thead><tr><th>Mercado</th><th>Tipo de pre&ccedil;o</th><th style="text-align:right">US$ por kg</th>'+
+    '<th style="text-align:right">Na semana</th><th style="text-align:right">Em 4 semanas</th>'+
+    '<th style="text-align:right">O que o Brasil recebe (FOB)</th><th style="text-align:right">Pre&ccedil;o na moeda local</th></tr></thead><tbody>'+
+    sem.slice().sort((a,b)=>(b.usd||0)-(a.usd||0)).map(x=>'<tr><td style="color:var(--text);font-weight:600">'+x.label+'<small>'+x.fonte+'</small></td>'+
       '<td><span class="ntag"'+(x.estagio==='importacao'?' style="color:#F47C20;border-color:rgba(244,124,32,.35)"':'')+'>'+PANO_ESTAGIO[x.estagio]+'</span></td>'+
-      '<td>'+x.fonte+'</td>'+
-      '<td>S'+x.ult.semana+'/'+x.ult.ano+(atrasada(x)?' <span class="ntag orange">sem atualiza&ccedil;&atilde;o recente</span>':'')+'</td>'+
-      '<td class="num">'+x.moeda+' '+nf(x.ult.valor,x.dec)+' <span style="color:var(--text-3);font-size:.65rem">'+x.orig+'</span></td>'+
-      '<td class="usd">'+(x.usd!=null?nf(x.usd,2):'&ndash;')+'</td>'+
+      '<td class="kg">'+(x.usd!=null?nf(x.usd,2):'&ndash;')+'</td>'+
       '<td class="num">'+panoDelta(x.d1)+'</td><td class="num">'+panoDelta(x.d4)+'</td>'+
       '<td class="num">'+(x.key==='brasil' ? '<span style="color:var(--text-3)">mercado interno</span>'
-        : x.fobBr ? '<b style="color:var(--text)">US$ '+nf(x.fobBr.usd_kg,2)+'</b> <span style="color:var(--text-3);font-size:.65rem">'+x.fobBr.periodo+' &middot; '+nf(x.fobBr.t,0)+' t</span>'
-        : '<span style="color:var(--text-3)">sem embarque relevante</span>')+'</td></tr>').join('')+
+        : x.fobBr ? '<b style="color:var(--text)">US$ '+nf(x.fobBr.usd_kg,2)+'</b><small>'+x.fobBr.periodo+'</small>'
+        : '<span style="color:var(--text-3)">sem embarque relevante</span>')+'</td>'+
+      '<td class="num">'+x.moeda+' '+nf(x.ult.valor,x.dec)+'<small>'+x.orig.replace(/^[^/]+\//,'por ')+', semana '+x.ult.semana+'/'+x.ult.ano+(atrasada(x)?' <span class="ntag orange">sem atualiza&ccedil;&atilde;o recente</span>':'')+'</small></td></tr>').join('')+
     '</tbody></table>';
 
   const G = panoFobSeries(), gl = Object.values(G);
-  const br = k => G[k] && G[k].ult;
-  const bTodas = br('Brasil FOB (todas as vias)'), bFot = br('Brasil FOT (rodovi&aacute;rio)'),
-        bMar = br('Brasil FOB mar&iacute;timo'), bAer = br('Brasil FOB a&eacute;reo');
-  const kFob = (rot, r) => kpi(rot, r ? 'US$ '+nf(r.usd_kg,2) : '&ndash;',
-    r ? 'por kg &middot; '+panoMes(r)+' &middot; '+nf(r.peso_kg/1000,0)+' t' : 'sem dado ainda', null, 'kpi-value-sm');
-
   const concorrentes = gl.filter(g=>g.r0.fonte==='census').sort((a,b)=>b.vol12-a.vol12);
-  const fimCensus = concorrentes.length ? Math.max.apply(null, concorrentes.map(g=>g.ult.ano*12+g.ult.mes)) : 0;
   const tabFob = gl.length ? '<table class="pano-tab"><thead><tr><th>Origem</th><th>Incoterm</th><th>Via</th><th>Destino</th><th>&Uacute;ltimo m&ecirc;s</th>'+
-    '<th style="text-align:right">US$/kg</th><th style="text-align:right">Volume</th><th style="text-align:right">&Delta; m&ecirc;s anterior</th></tr></thead><tbody>'+
+    '<th style="text-align:right">US$ por kg</th><th style="text-align:right">Volume (toneladas)</th><th style="text-align:right">No m&ecirc;s</th></tr></thead><tbody>'+
     gl.slice().sort((a,b)=>(a.r0.fonte===b.r0.fonte?0:a.r0.fonte==='comexstat'?-1:1) || b.vol12-a.vol12).map(g=>{
       const r=g.ult, viaTx = {TODAS:'todas',MARITIMA:'mar&iacute;tima',AEREA:'a&eacute;rea',RODOVIARIA:'rodovi&aacute;ria'}[r.via]||r.via;
       return '<tr><td style="color:var(--text);font-weight:600">'+esc(r.origem)+'</td><td><span class="ntag">'+r.incoterm+'</span></td>'+
@@ -2174,35 +2149,35 @@ RENDER.panorama = function(){
     '<li><b>Leitura.</b> O FOB &eacute; m&eacute;dia mensal ponderada por volume; o semanal &eacute; pre&ccedil;o de mercado. Use o FOB para tend&ecirc;ncia e posicionamento do Brasil frente aos concorrentes, n&atilde;o para comparar com a semana corrente. Meses com menos de 1 tonelada embarcada ficam de fora, porque uma remessa de amostra distorce a m&eacute;dia.</li></ul>'+
     '</div>', 'chart-card');
 
-  $('page-panorama').innerHTML =
-    pageHeader('Mercados &middot; Vis&atilde;o r&aacute;pida', 'Panorama Mundial',
-      'Pre&ccedil;o de todos os mercados em US$/kg, na semana mais recente de cada fonte, e pre&ccedil;o de exporta&ccedil;&atilde;o FOB/FOT mensal.')+subPano('panorama')+
-    '<div class="kpi-grid">'+
-      ord.map(x=>kpi(x.label, 'US$ '+nf(x.usd,2), 'por kg &middot; S'+x.ult.semana+'/'+x.ult.ano+'<br>'+PANO_ESTAGIO[x.estagio], x.d1==null ? null : zero1(x.d1) ? '<span class="kpi-trend">0,0% na semana</span>' : '<span class="kpi-trend '+(x.d1>=0?'up':'down')+'">'+(x.d1>=0?'&uarr; ':'&darr; ')+nf(Math.abs(x.d1)*100,1)+'% na semana</span>', 'kpi-value-sm')).join('')+
-    '</div>'+
-    '<div class="region-title">Pre&ccedil;o semanal de mercado</div>'+
-    '<div>'+
-      chartCard('US$/kg: pre&ccedil;o no mercado e FOB/FOT do Brasil para ele', 'chartPanoSem', '<span class="badge">laranja = importa&ccedil;&atilde;o &middot; verde = atacado</span>')+
-      card('<div class="chart-header"><span class="chart-title">Mercados lado a lado</span><span class="badge">'+sem.length+' mercados</span></div><div class="table-wrap">'+tabSem+'</div>', 'chart-card')+
-    '</div>'+
-    blocoImport()+
-    blocoAtacado()+
-    '<div class="region-title">Pre&ccedil;o de exporta&ccedil;&atilde;o (FOB / FOT, mensal)</div>'+
-    (gl.length
-      ? '<div class="kpi-grid">'+kFob('FOB Brasil &middot; todas as vias', bTodas)+kFob('FOB Brasil &middot; mar&iacute;timo', bMar)+
-          kFob('FOB Brasil &middot; a&eacute;reo', bAer)+kFob('FOT Brasil &middot; rodovi&aacute;rio', bFot)+
-          concorrentes.filter(g=>(fimCensus-(g.ult.ano*12+g.ult.mes))<=3).slice(0,4).map(g=>kFob('FOB '+esc(g.ult.origem)+' &middot; aos EUA', g.ult)).join('')+'</div>'+
-        chartCard('FOB/FOT em US$/kg, &uacute;ltimos 12 meses', 'chartPanoFob', '<span class="badge">m&eacute;dia mensal ponderada</span>')+
-        card('<div class="chart-header"><span class="chart-title">Pre&ccedil;o de exporta&ccedil;&atilde;o por origem</span></div><div class="table-wrap">'+tabFob+'</div>', 'chart-card')
-      : card(vazio('Pre&ccedil;o de exporta&ccedil;&atilde;o ainda n&atilde;o carregado. Ele aparece depois da primeira rodada do ETL FOB/FOT.'), 'chart-card'))+
-    nota;
+  const SUBT = {resumo:'Quanto vale o abacate Hass hoje em cada mercado. Tudo na mesma medida: d&oacute;lar por quilo.',
+    importacao:'Quanto cada pa&iacute;s paga, em m&eacute;dia, pela fruta que importa. Dado oficial, mensal, com cerca de 2 meses de atraso.',
+    atacado:'Pre&ccedil;o de venda no atacado, semana a semana, por origem da fruta.',
+    fob:'Quanto o exportador recebe por quilo na sa&iacute;da do pa&iacute;s de origem. Dado oficial, mensal.'};
+  const etapas = card('<div class="chart-header"><span class="chart-title">Tr&ecirc;s pre&ccedil;os diferentes, do pomar ao mercado</span></div><div class="etapas">'+
+    '<div style="border-color:#C8E68A"><h4>1. Exporta&ccedil;&atilde;o (FOB)</h4><p>O que o exportador recebe com a fruta embarcada, sem frete. Costuma ser o mais baixo dos tr&ecirc;s.</p></div>'+
+    '<div style="border-color:'+PANO_COR.importacao+'"><h4>2. Importa&ccedil;&atilde;o</h4><p>A fruta j&aacute; na Europa, na venda do importador. Inclui o frete e o seguro da viagem.</p></div>'+
+    '<div style="border-color:'+PANO_COR.atacado+'"><h4>3. Atacado</h4><p>A venda dentro do pa&iacute;s, com transporte interno e margem do atacadista.</p></div></div>'+
+    '<div class="chart-note">Compare pre&ccedil;os da mesma etapa. A diferen&ccedil;a entre etapas &eacute; frete, imposto e margem, n&atilde;o &eacute; mercado mais caro ou mais barato.</div>', 'chart-card');
+  const CORPO = {
+    resumo: () => chartCard('Pre&ccedil;o no mercado e o que o Brasil recebe ao vender para ele', 'chartPanoSem', '<span class="badge">US$ por kg</span>', 'Barra verde: atacado. Laranja: importa&ccedil;&atilde;o. Cinza: o que o Brasil recebe (FOB), m&eacute;dia dos &uacute;ltimos 3 meses.')+
+      card('<div class="chart-header"><span class="chart-title">Mercados lado a lado</span><span class="badge">US$ por kg</span></div><div class="table-wrap">'+tabSem+'</div>', 'chart-card')+etapas,
+    importacao: () => blocoImport() || card(vazio('Dado de importa&ccedil;&atilde;o ainda n&atilde;o carregado.'), 'chart-card'),
+    atacado: blocoAtacado,
+    fob: () => gl.length
+      ? chartCard('Pre&ccedil;o de exporta&ccedil;&atilde;o, &uacute;ltimos 12 meses', 'chartPanoFob', '<span class="badge">US$ por kg</span>', 'Brasil: vendas a todos os destinos. Os demais: o que receberam nas vendas aos Estados Unidos.')+
+        card('<div class="chart-header"><span class="chart-title">&Uacute;ltimo m&ecirc;s, por origem</span><span class="badge">US$ por kg</span></div><div class="table-wrap">'+tabFob+'</div>'+
+          '<div class="chart-note">FOB: fruta embarcada em navio ou avi&atilde;o. FOT: o mesmo, no caminh&atilde;o. No Brasil o c&oacute;digo oficial soma Hass e tropical, e o tropical vendido aos vizinhos puxa a m&eacute;dia para baixo.</div>', 'chart-card')
+      : card(vazio('Pre&ccedil;o de exporta&ccedil;&atilde;o ainda n&atilde;o carregado.'), 'chart-card')};
+  if(!CORPO[panoAba]) panoAba = 'resumo';
+  $('page-panorama').innerHTML = pageHeader('Mercados', 'Panorama Mundial', SUBT[panoAba])+subPano(panoAba)+CORPO[panoAba]()+
+    verMais('Como os n&uacute;meros s&atilde;o calculados e de onde v&ecirc;m', nota, 'bloco');
 
-  // grafico semanal: barras horizontais, cor pelo estagio
+  // grafico semanal: cor pela etapa do preco
   mk('chartPanoSem', {type:'bar', plugins:[barLabels],
     data:{labels:ord.map(x=>x.label), datasets:[
       {label:'Pre\u00e7o no mercado', data:ord.map(x=>+x.usd.toFixed(2)),
        backgroundColor:ord.map(x=>PANO_COR[x.estagio]), borderRadius:6, maxBarThickness:30},
-      {label:'FOB/FOT Brasil para o mercado (3 meses)', data:ord.map(x=>x.fobBr?+x.fobBr.usd_kg.toFixed(2):null),
+      {label:'O que o Brasil recebe (FOB)', data:ord.map(x=>x.fobBr?+x.fobBr.usd_kg.toFixed(2):null),
        backgroundColor:'rgba(255,255,255,.28)', borderRadius:6, maxBarThickness:30}]},
     options:{indexAxis:'x', plugins:{legend:{display:true, position:'bottom'}, barLabels:{prefix:'', dec:2},
       tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
@@ -2375,10 +2350,14 @@ function atualizaRodape(){
    Volume vem da SAAGA (Excel semanal EU-UK-SUPPLY), via saaga_oferta_europa. */
 
 /* subabas do Panorama Mundial: Panorama e Precos viraram uma tela so */
-const PANO_SUB = [['precos','Pre&ccedil;os por mercado'],['panorama','Comparativo US$/kg e FOB']];
-const subPano = ativo => '<div class="subtabs">'+PANO_SUB.map(([k,l]) =>
-  '<button type="button" class="filter-chip'+(k===ativo?' active':'')+'" data-ir="'+k+'">'+l+'</button>').join('')+'</div>';
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if(b) irPara(b.dataset.ir); });
+const PANO_ABAS = [['resumo','Pre&ccedil;os lado a lado'],['historico','Hist&oacute;rico por mercado'],['importacao','Importa&ccedil;&atilde;o por pa&iacute;s'],
+  ['atacado','Atacado: Paris e Nova York'],['fob','Exporta&ccedil;&atilde;o (FOB)']];
+let panoAba = 'resumo';
+const subPano = ativo => '<div class="subtabs">'+PANO_ABAS.map(([k,l]) =>
+  '<button type="button" class="filter-chip'+(k===ativo?' active':'')+'" data-pano="'+k+'">'+l+'</button>').join('')+'</div>';
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-pano]'); if(!b) return;
+  if(b.dataset.pano==='historico') return irPara('precos');
+  panoAba = b.dataset.pano; jaRenderizou.panorama = false; irPara('panorama'); });
 
 /* ── SAAGA ─────────────────────────────────────────────────── */
 async function carregaSaaga(){
@@ -2423,7 +2402,7 @@ function saagaSoma(rows, ano, porOrigem){
 const SEMANAS = Array.from({length:52}, (_,i)=>i+1);     // SAAGA: a planilha vai ate a S52
 const SEMANAS53 = Array.from({length:53}, (_,i)=>i+1);   // CIRAD, Aschenberger e Qeneto: 2026 tem S53
 const COR_ORIGEM = {'Peru':'#E74C3C','Chile':'#3498DB','Brasil':'#8DC63F','Colômbia':'#F0C040','Israel':'#9B59B6',
-  'Espanha':'#F47C20','África do Sul':'#1ABC9C','Quênia e Tanzânia':'#E67E22','México':'#C8E68A',
+  'Espanha':'#F47C20','África do Sul':'#1ABC9C','Quênia e Tanzânia':'#A1795B','México':'#C8E68A',
   'Marrocos':'#7FC7E8','Argentina':'#FBD38D'};
 const corOrigem = o => COR_ORIGEM[o] || '#909090';
 const alfa = (hex, a) => { const h=hex.replace('#',''); return 'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+a+')'; };
@@ -2437,13 +2416,15 @@ function ultimaReal(rows, ano){
 }
 
 /* ── Projecao de volume Europa ─────────────────────────────── */
-let projVar = 'Hass';
+let projVar = 'Hass', projUni = 'cx', projAno = null, projIni = null, projMes = 'todas';
+const mesDaSemana = (ano, sem) => new Date((segundaISO(ano,sem)*7+7)*864e5).getUTCMonth();   // o mes da quinta-feira
 RENDER.projecao = function(){
   const S = saaga();
-  if(!S){ $('page-projecao').innerHTML = pageHeader('Mercados &middot; Oferta na Europa','Proje&ccedil;&atilde;o de volume Europa')+
+  if(!S){ $('page-projecao').innerHTML = pageHeader('Mercados','Volume de abacate na Europa')+
       card(vazio('Sem dado da SAAGA ainda. Aparece depois da primeira rodada do ETL SAAGA.'),'chart-card'); return; }
   const ano = S.meta.ano, ant = ano-1;
-  const rows = saagaFiltra(S.rows, projVar);
+  const fu = projUni==='t' ? 4 : 1, UV = projUni==='t' ? 't' : 'mil cx', UVX = projUni==='t' ? 'toneladas' : 'mil caixas de 4 kg';   // mil caixas de 4 kg = 4 t
+  const rows = saagaFiltra(S.rows, projVar).map(r => ({...r, cx:r.cx==null?null:r.cx*fu, est:r.est==null?null:r.est*fu}));
   const atual = saagaSoma(rows, ano), passado = saagaSoma(rows, ant);
   let uReal = 0; SEMANAS.forEach(s => { if(atual[s] && atual[s].real) uReal = s; });
   const semHoje = semanaNoAno(ano), fechado = semHoje > 52;
@@ -2471,26 +2452,31 @@ RENDER.projecao = function(){
 
   const chips = ['Hass','Green','Total'].map(v=>'<button class="filter-chip'+(v===projVar?' active':'')+'" data-var="'+v+'">'+(v==='Green'?'Green (G/Sk)':v)+'</button>').join('');
 
-  // tabela: 2 semanas para tras e 8 para frente, por origem
-  const ini = fechado ? 43 : Math.max(1, semHoje-2), fim = Math.min(52, semHoje+8);
+  // tabela por origem: abre na semana de hoje e anda pelo ano todo, em qualquer ano da fonte
+  const anosS = Array.from(new Set(S.rows.map(r=>r.ano))).sort((a,b)=>b-a), JAN = 10;
+  if(!anosS.includes(projAno)) projAno = ano;
+  if(projIni==null) projIni = fechado ? 43 : Math.min(43, Math.max(1, semHoje-2));
   const porO = saagaSoma(rows, ano, true);
-  const origens = S.origens.filter(o => { for(let s=ini;s<=fim;s++){ const x=porO[o+'|'+s]; if(x&&x.cx>0) return true; } return false; })
-    .sort((a,b)=>soma2(b)-soma2(a));
-  function soma2(o){ let t=0; for(let s=ini;s<=fim;s++){ const x=porO[o+'|'+s]; if(x) t+=x.cx; } return t; }
-  const cel = x => !x || !x.cx ? '<td class="num" style="color:var(--text-3)">&ndash;</td>'
-    : '<td class="num"'+(x.real?'':' style="font-style:italic;color:var(--text-2)"')+'>'+cxTx(x.cx)+'</td>';
-  let tab = '<table class="pano-tab"><thead><tr><th>Origem</th>';
-  for(let s=ini;s<=fim;s++) tab += '<th style="text-align:right'+(s===semHoje?';color:var(--orange)':'')+'">S'+s+'</th>';
-  tab += '</tr></thead><tbody>';
-  origens.forEach(o => { tab += '<tr><td style="color:var(--text);font-weight:600"><span class="dot-or" style="background:'+corOrigem(o)+'"></span>'+esc(o)+'</td>';
-    for(let s=ini;s<=fim;s++) tab += cel(porO[o+'|'+s]); tab += '</tr>'; });
-  tab += '<tr style="border-top:1px solid var(--border)"><td style="font-weight:700;color:var(--text)">Total '+ano+'</td>';
-  for(let s=ini;s<=fim;s++){ const x=atual[s]; tab += '<td class="num" style="font-weight:700;color:var(--text)'+(x&&!x.real?';font-style:italic':'')+'">'+cxTx(x&&x.cx)+'</td>'; }
-  tab += '</tr><tr><td style="color:var(--text-3)">Total '+ant+'</td>';
-  for(let s=ini;s<=fim;s++){ const x=passado[s]; tab += '<td class="num" style="color:var(--text-3)">'+cxTx(x&&x.cx)+'</td>'; }
-  tab += '</tr><tr><td style="color:var(--text-3)">&Delta; vs '+ant+'</td>';
-  for(let s=ini;s<=fim;s++){ const a=atual[s], b=passado[s]; tab += '<td class="num">'+panoDelta(a&&b&&b.cx?d(a.cx,b.cx):null)+'</td>'; }
-  tab += '</tr></tbody></table>';
+  function tabelaSemanas(){
+    const A = projAno, tudo = projIni===0, ini = tudo ? 1 : projIni, fim = tudo ? 52 : ini+JAN-1;
+    const pO = saagaSoma(rows, A, true), tA = saagaSoma(rows, A), tP = anosS.includes(A-1) ? saagaSoma(rows, A-1) : null;
+    const tot = o => { let t=0; for(let w=ini;w<=fim;w++){ const x=pO[o+'|'+w]; if(x) t+=x.cx; } return t; };
+    const os = S.origens.filter(o=>tot(o)>0).sort((a,b)=>tot(b)-tot(a));
+    const cel = x => !x || !x.cx ? '<td class="num" style="color:var(--text-3)">&ndash;</td>'
+      : '<td class="num"'+(x.real?'':' style="font-style:italic;color:var(--text-2)"')+'>'+cxTx(x.cx)+'</td>';
+    const ws = Array.from({length:fim-ini+1}, (_,k)=>ini+k), linha = (nome, f, est) => '<tr'+(est||'')+'><td>'+nome+'</td>'+ws.map(f).join('')+'</tr>';
+    return '<div class="chart-header"><span class="chart-title">Semana a semana por origem, '+A+'</span><div class="tabela-nav">'+
+        anosS.map(a=>'<button type="button" class="filter-chip'+(a===A?' active':'')+'" data-tano="'+a+'">'+a+'</button>').join('')+
+        '<div class="semnav"><button type="button" data-tnav="-1" aria-label="Semanas anteriores"'+(tudo||ini<=1?' disabled':'')+'>&lsaquo;</button>'+
+        '<button type="button" data-tnav="1" aria-label="Pr&oacute;ximas semanas"'+(tudo||fim>=52?' disabled':'')+'>&rsaquo;</button></div>'+
+        '<button type="button" class="filter-chip'+(tudo?' active':'')+'" data-tnav="0">Ano todo</button></div></div>'+
+      '<div class="table-wrap"><table class="pano-tab table-mes"><thead><tr><th class="col-pais">Origem</th>'+ws.map(w=>'<th style="text-align:right'+(A===ano&&w===semHoje?';color:var(--orange)':'')+'">S'+w+'</th>').join('')+'</tr></thead><tbody>'+
+      os.map(o=>'<tr><td class="col-pais"><span class="dot-or" style="background:'+corOrigem(o)+'"></span>'+esc(o)+'</td>'+ws.map(w=>cel(pO[o+'|'+w])).join('')+'</tr>').join('')+
+      '<tr style="border-top:1px solid var(--border)"><td class="col-pais" style="font-weight:700">Total '+A+'</td>'+ws.map(w=>{ const x=tA[w]; return '<td class="num" style="font-weight:700;color:var(--text)'+(x&&!x.real?';font-style:italic':'')+'">'+cxTx(x&&x.cx)+'</td>'; }).join('')+'</tr>'+
+      (tP ? '<tr><td class="col-pais" style="color:var(--text-3)">Total '+(A-1)+'</td>'+ws.map(w=>'<td class="num" style="color:var(--text-3)">'+cxTx(tP[w]&&tP[w].cx)+'</td>').join('')+'</tr>'+
+        '<tr><td class="col-pais" style="color:var(--text-3)">Diferen&ccedil;a</td>'+ws.map(w=>{ const a=tA[w], b=tP[w]; return '<td class="num">'+panoDelta(a&&b&&b.cx?d(a.cx,b.cx):null)+'</td>'; }).join('')+'</tr>' : '')+
+      '</tbody></table></div><div class="chart-note">Em '+UVX+'. N&uacute;mero em it&aacute;lico &eacute; proje&ccedil;&atilde;o; os demais j&aacute; chegaram.</div>';
+  }
 
   // estimativa inicial x realizado, por origem, ate a ultima semana realizada
   const estO = {};
@@ -2505,29 +2491,45 @@ RENDER.projecao = function(){
     '</tbody></table>';
 
   $('page-projecao').innerHTML =
-    pageHeader('Mercados &middot; Oferta na Europa (UE + Reino Unido)', 'Proje&ccedil;&atilde;o de volume Europa',
-      'Chegadas semanais de abacate por origem, projetadas e confirmadas. A cada edi&ccedil;&atilde;o semanal da SAAGA, a proje&ccedil;&atilde;o vira realizado.')+
+    pageHeader('Mercados', 'Volume de abacate na Europa',
+      'Quanto abacate chega por semana na Uni&atilde;o Europeia e no Reino Unido, por pa&iacute;s de origem. Aqui s&oacute; h&aacute; volume, n&atilde;o h&aacute; pre&ccedil;o.')+
+    '<div style="margin-bottom:1rem">'+aviso('<b>Como ler.</b> O que j&aacute; chegou &eacute; dado confirmado; as semanas seguintes s&atilde;o <b>proje&ccedil;&atilde;o</b>. Fonte &uacute;nica: SAAGA, a associa&ccedil;&atilde;o dos produtores da &Aacute;frica do Sul, edi&ccedil;&atilde;o da semana '+(S.meta.edicao_semana||'?')+', de '+dtBR(S.meta.atualizado_em)+'. '+
+      (projUni==='t' ? 'Valores em <b>toneladas</b>.' : 'Valores em <b>mil caixas de 4 kg</b>: 1.000 quer dizer 1 milh&atilde;o de caixas, ou 4.000 toneladas.'), true)+'</div>'+
     (fechado ? '<div style="margin-bottom:1rem">'+aviso('A oferta de <b>'+(ano+1)+'</b> ainda n&atilde;o saiu na SAAGA. Os n&uacute;meros abaixo s&atilde;o de <b>'+ano+'</b>, j&aacute; encerrado.')+'</div>' : '')+
-    '<div class="filter-bar chip-row" id="chips-proj">'+chips+'</div>'+
+    '<div class="barra"><div class="filter-bar" id="chips-proj">'+chips+'</div>'+chipsDe('chips-projuni', [['cx','Mil caixas de 4 kg'],['t','Toneladas']], projUni)+'</div>'+
     '<div class="kpi-grid">'+
-      (fechado ? kpi('Pr&oacute;ximas semanas', '&ndash;', 'a SAAGA ainda n&atilde;o publicou a oferta de '+(ano+1)) :
-      kpi(nProx>1 ? 'Pr&oacute;ximas '+nProx+' semanas' : 'Semana atual', cxTx(prox), 'mil cx &middot; S'+semHoje+(nProx>1 ? ' a S'+fimProx : '')+' de '+ano, trendTag(d(prox,proxAnt))))+
-      (!uYtd ? kpi('Realizado no ano', '&ndash;', 'nenhuma semana de '+ano+' confirmada ainda') :
-      kpi('Realizado no ano', cxTx(ytd), 'mil cx confirmadas &middot; S1 a S'+uYtd+' &middot; vs as mesmas origens e semanas de '+ant, trendTag(d(ytd,ytdAnt))))+
-      kpi('Projetado no ano', cxTx(ano26), 'mil cx &middot; '+ano+' fechado, vs '+nf(ano25,0)+' em '+ant, trendTag(d(ano26,ano25)))+
-      kpi('Estimativa inicial', estYtd==null?'&ndash;':cxTx(estYtd), (uReal ? 'mil cx &middot; S1 a S'+uReal+' &middot; desvio sobre linhas realizadas' : 'nenhuma semana de '+ano+' confirmada ainda'), estYtd?trendTag(d(ytdEst,estReal)):null)+
-      kpi('Edi&ccedil;&atilde;o SAAGA', 'S'+(S.meta.edicao_semana||'?'), 'atualizada em '+dtBR(S.meta.atualizado_em))+
+      kpi('Total de '+ano, cxTx(ano26), UVX+', com proje&ccedil;&atilde;o &middot; '+nf(ano25,0)+' em '+ant, trendTag(d(ano26,ano25)))+
+      (!uYtd ? kpi('J&aacute; confirmado', '&ndash;', 'nenhuma semana de '+ano+' confirmada ainda') :
+      kpi('J&aacute; confirmado', cxTx(ytd), UVX+', at&eacute; a S'+uYtd+' &middot; contra as mesmas origens e semanas de '+ant, trendTag(d(ytd,ytdAnt))))+
+      (fechado ? '' : kpi(nProx>1 ? 'Pr&oacute;ximas '+nProx+' semanas' : 'Semana atual', cxTx(prox), UVX+', S'+semHoje+(nProx>1 ? ' a S'+fimProx : ''), trendTag(d(prox,proxAnt))))+
     '</div>'+
-    chartCard('Chegadas semanais na Europa por origem, '+ano+' (mil caixas de 4 kg)', 'chartProj',
-      '<span class="badge">cor cheia = realizado &middot; esmaecida = proje&ccedil;&atilde;o &middot; linha = '+ant+'</span>', saagaFonte(S), 'tall')+
-    card('<div class="chart-header"><span class="chart-title">'+(fechado ? '&Uacute;ltimas semanas de '+ano : 'Pr&oacute;ximas semanas')+' por origem</span><span class="badge">it&aacute;lico = proje&ccedil;&atilde;o</span></div>'+
-      '<div class="table-wrap">'+tab+'</div>', 'chart-card')+
-    '<div class="col-2-1">'+
-      chartCard('Total acumulado no ano: '+ano+' x '+ant+' x estimativa inicial', 'chartProjAcum', null, null)+
-      card('<div class="chart-header"><span class="chart-title">Estimativa inicial x realizado</span><span class="badge">S1 a S'+uReal+'</span></div>'+
+    chartCard('Chegadas por semana e por origem, '+ano, 'chartProj', '<span class="badge">'+UVX+'</span>',
+      'Cor cheia: j&aacute; chegou. Cor clara: proje&ccedil;&atilde;o. Linha tracejada: total de '+ant+'.', 'tall')+
+    '<div id="proj-tab">'+card(tabelaSemanas(), 'chart-card')+'</div>'+
+    '<div class="region-title">Compara&ccedil;&atilde;o entre anos</div>'+
+    card('<div class="chart-header"><span class="chart-title">Volume por m&ecirc;s</span><div class="tabela-nav"><select class="styled-select" id="proj-mes" aria-label="Escolher a origem"><option value="todas">Todas as origens</option>'+
+      S.origens.map(o=>'<option value="'+esc(o)+'"'+(o===projMes?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select><span class="badge">'+UVX+'</span></div></div>'+
+      '<div class="chart-wrap tall"><canvas id="chartProjMes"></canvas></div><div class="chart-note">Cada semana entra no m&ecirc;s da quinta-feira dela. A SAAGA publica s&oacute; o ano corrente e o anterior; os pr&oacute;ximos anos se somam a partir daqui.</div>', 'chart-card')+
+    verMais('Estimativa do in&iacute;cio do ano contra o que chegou', '<div class="col-2-1">'+
+      chartCard('Total acumulado no ano', 'chartProjAcum', '<span class="badge">'+UVX+'</span>', null)+
+      card('<div class="chart-header"><span class="chart-title">Por origem</span><span class="badge">S1 a S'+uReal+'</span></div>'+
         '<div class="table-wrap scroll-y">'+tabEst+'</div>', 'chart-card')+
-    '</div>';
+    '</div>', 'bloco');
 
+  ouveChips('chips-projuni', k => { projUni = k; RENDER.projecao(); });
+  $('proj-tab').addEventListener('click', ev => { const a = ev.target.closest('[data-tano]'), n = ev.target.closest('[data-tnav]'); if(!a && !n) return;
+    if(a) projAno = +a.dataset.tano;
+    else if(n.dataset.tnav==='0') projIni = projIni===0 ? 43 : 0;
+    else projIni = Math.min(43, Math.max(1, projIni + JAN*+n.dataset.tnav));
+    $('proj-tab').innerHTML = card(tabelaSemanas(), 'chart-card'); });
+  const grafMes = () => { const R = projMes==='todas' ? rows : rows.filter(r=>r.origem===projMes);
+    mk('chartProjMes', {type:'bar', data:{labels:MES_CURTO, datasets:anosS.slice().reverse().map(a=>{ const m = Array(12).fill(0);
+        R.filter(r=>r.ano===a && r.cx!=null).forEach(r=>m[mesDaSemana(a,r.semana)] += r.cx);
+        return {label:String(a), data:m.map(v=>+v.toFixed(1)), backgroundColor:ANO_COR[a]||'#909090', borderRadius:4, maxBarThickness:26}; })},
+      options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.parsed.y,0)+' '+UV}}},
+        scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true, title:{display:true, text:UVX}, ticks:{callback:v=>nf(v,0)}}}}}); };
+  $('proj-mes').addEventListener('change', ev => { projMes = ev.target.value; grafMes(); });
+  grafMes();
   $('chips-proj').addEventListener('click', ev => { const b = ev.target.closest('[data-var]'); if(!b) return; projVar = b.dataset.var; RENDER.projecao(); });
 
   const porOAll = porO, ds = S.origens.filter(o => SEMANAS.some(s => porOAll[o+'|'+s] && porOAll[o+'|'+s].cx>0)).map(o => ({
@@ -2539,11 +2541,11 @@ RENDER.projecao = function(){
     borderColor:'#E8E8E8', backgroundColor:'#E8E8E8', borderWidth:1.5, borderDash:[4,3], pointRadius:0, tension:.3, order:-1});
   mk('chartProj', {type:'bar', data:{labels:SEMANAS.map(s=>'S'+s), datasets:ds},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
-      plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
-        tooltip:{callbacks:{label:c => c.dataset.label+': '+nf(c.parsed.y,0)+' mil cx'+
+      plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}, generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>{ if(COR_ORIGEM[l.text]) l.fillStyle = l.strokeStyle = COR_ORIGEM[l.text]; return l; })}},
+        tooltip:{callbacks:{label:c => c.dataset.label+': '+nf(c.parsed.y,0)+' '+UV+
           (c.dataset.type!=='line' && (porOAll[c.dataset.label+'|'+(c.dataIndex+1)]||{}).real===false ? ' (projeção)' : '')},
           filter: c => c.parsed.y > 0}},
-      scales:{x:{stacked:true, grid:{display:false}}, y:{stacked:true, title:{display:true, text:'mil caixas 4 kg'}}}}});
+      scales:{x:{stacked:true, grid:{display:false}}, y:{stacked:true, title:{display:true, text:UVX}}}}});
 
   const acum = (m, est) => { let t=0, ok=false; return SEMANAS.map(s => { const x=m[s]; if(x){ if(est){ if(x.temEst){ t+=x.est; ok=true; } } else t+=x.cx; } return (est&&!ok)?null:+t.toFixed(0); }); };
   mk('chartProjAcum', {type:'line', data:{labels:SEMANAS.map(s=>'S'+s), datasets:[
@@ -2552,8 +2554,8 @@ RENDER.projecao = function(){
       {label:'Estimativa inicial '+ano, data:acum(atual,true), borderColor:'#909090', borderDash:[4,3], borderWidth:1.5, pointRadius:0, tension:.2}]},
     options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
       plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
-        tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.parsed.y,0)+' mil cx'}}},
-      scales:{x:{grid:{display:false}, ticks:{maxTicksLimit:13}}, y:{title:{display:true, text:'mil caixas acumuladas'}}}}});
+        tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.parsed.y,0)+' '+UV}}},
+      scales:{x:{grid:{display:false}, ticks:{maxTicksLimit:13}}, y:{title:{display:true, text:UVX}}}}});
 };
 
 /* ══ V2 (safra 2027) ═════════════════════════════════════════
@@ -2569,6 +2571,26 @@ const chipsDe = (id, itens, ativo) => '<div class="filter-bar chip-row" id="'+id
 const ouveChips = (id, fn) => { const el = $(id); if(el) el.addEventListener('click', ev => {
   const b = ev.target.closest('[data-k]'); if(!b) return;
   el.querySelectorAll('.filter-chip').forEach(x=>x.classList.toggle('active', x===b)); fn(b.dataset.k); }); };
+
+/* navegador de semanas: anterior, lista, proxima. itens do mais novo ao mais velho */
+const navSemana = (id, itens, ativo) => { const i = itens.findIndex(x=>x[0]===ativo);
+  return '<div class="semnav" id="'+id+'"><button type="button" data-d="1" aria-label="Semana anterior"'+(i>=itens.length-1?' disabled':'')+'>&lsaquo;</button>'+
+    '<select class="styled-select" aria-label="Escolher a semana">'+itens.map(([k,l])=>'<option value="'+k+'"'+(k===ativo?' selected':'')+'>'+l+'</option>').join('')+'</select>'+
+    '<button type="button" data-d="-1" aria-label="Pr&oacute;xima semana"'+(i<=0?' disabled':'')+'>&rsaquo;</button></div>'; };
+const ouveSemana = (id, fn) => { const el = $(id); if(!el) return; const sel = el.querySelector('select');
+  sel.addEventListener('change', () => fn(sel.value));
+  el.addEventListener('click', ev => { const b = ev.target.closest('[data-d]'); if(!b || b.disabled) return;
+    const o = sel.options[sel.selectedIndex + +b.dataset.d]; if(o) fn(o.value); }); };
+const verMais = (titulo, html, cls) => '<details class="mais'+(cls?' '+cls:'')+'"><summary>'+titulo+'</summary><div>'+html+'</div></details>';
+/* o texto do resumo em topicos: uma linha por item; paragrafo corrido vira uma frase por item */
+function topicos(txt){
+  let l = String(txt||'').split('\n').map(x=>x.replace(/^\s*[-\u2022]\s*/,'').trim()).filter(Boolean);
+  if(l.length < 3) l = l.flatMap(x => x.split(/(?<=[a-z\u00e0-\u00fa)%0-9][.!?])\s+(?=[A-Z\u00c0-\u00da0-9])/));
+  return l;
+}
+const itemTopico = x => { const m = x.match(/^([^:.]{2,30}):\s+(.+)$/); return '<li>'+(m ? '<b>'+esc(m[1])+':</b> '+esc(m[2]) : esc(x))+'</li>'; };
+const listaTopicos = (l, max) => '<ul class="resumo-ul">'+l.slice(0,max).map(itemTopico).join('')+'</ul>'+
+  (l.length>max ? verMais('Ver mais '+(l.length-max), '<ul class="resumo-ul">'+l.slice(max).map(itemTopico).join('')+'</ul>') : '');
 
 async function carregaBoletim(){
   const l = await sbFetch('cirad_boletim', {select:'ano,semana,semaforo,semaforo_texto,abertura,previsao,arquivo', order:'ano.desc,semana.desc'});
@@ -2640,95 +2662,100 @@ const tendTag = l => (l||[]).map(t => { const x = TEND[t]; if(!x) return '';
 const linkBoletim = arq => arq ? '<a class="btn-boletim" href="'+PASTA_CIRAD+encodeURIComponent(arq)+'" target="_blank" rel="noopener">'+ico('link')+
   '<span>Abrir o boletim completo</span></a>' : '';
 
-let gradeSel = 'Hass 18', varCal = 'Hass';
+let gradeSel = 'Hass 18', varCal = 'Hass', uniCal = 'kg';
 const GRADES_COMP = ['Hass 18','Green 18','Hass 12/14','Hass 16/18/20','Hass 22/24','Hass 26'];
 
-function blocoSemaforo(){
-  const b = (DATA.boletim||[])[0], arq = b ? b.arquivo : ((SNAP.cirad||{}).meta||{}).arquivo;
-  if(!b) return naoLiberado('Sem&aacute;foro dos estoques e abertura do boletim',
-    CARREGANDO)+
-    (arq ? '<div style="margin:-.4rem 0 1rem">'+linkBoletim(arq)+'</div>' : '');
-  const s = SEMAFORO[b.semaforo];
-  const luz = k => '<i style="'+(b.semaforo===k?'background:'+SEMAFORO[k][0]+';box-shadow:0 0 14px '+SEMAFORO[k][0]:'')+'"></i>';
-  return card('<div class="chart-header"><span class="chart-title">Estoques e leitura da semana</span><span class="badge">semana '+b.semana+'/'+b.ano+'</span></div>'+
-    '<div class="sema"><div class="sema-luz" role="img" aria-label="'+(s?s[1]:'Sem sinal')+'">'+luz('verde')+luz('laranja')+luz('vermelho')+'</div>'+
-    '<div class="sema-txt"><b style="color:'+(s?s[0]:'var(--text-3)')+'">'+(s?s[1]:'Sinal n&atilde;o lido nesta edi&ccedil;&atilde;o')+'</b>'+
-      (b.semaforo_texto?'<p class="sema-com">'+esc(b.semaforo_texto)+'</p>':'')+
-      (b.abertura?'<p>'+esc(b.abertura)+'</p>':'')+'</div></div>'+
-    '<div class="chart-note">Texto do boletim, no idioma original. '+linkBoletim(b.arquivo)+'</div>', 'chart-card');
+function blocoSemaforo(b, c, oferta){
+  if(!DATA.boletim) return naoLiberado('Sinal dos estoques', CARREGANDO);
+  const s = b && SEMAFORO[b.semaforo], est = oferta.slice(1).find(x=>/estoque/i.test(x));
+  const luz = k => '<i style="'+(s && b.semaforo===k?'background:'+SEMAFORO[k][0]+';box-shadow:0 0 14px '+SEMAFORO[k][0]:'')+'"></i>';
+  return card('<div class="chart-header"><span class="chart-title">A semana em uma frase</span><span class="badge">semana '+c.semana+' de '+c.ano+'</span></div>'+
+    '<div class="sema">'+(b ? '<div class="sema-luz" role="img" aria-label="'+(s?s[1]+' para os estoques':'Sem sinal')+'">'+luz('vermelho')+luz('laranja')+luz('verde')+'</div>' : '')+
+    '<div class="sema-txt"><p class="manchete">'+esc(oferta[0]||'Sem texto nesta semana.')+'</p>'+
+      '<p><b style="color:'+(s?s[0]:'var(--text-3)')+'">'+(s ? s[1]+' nos estoques.' : b ? 'Sinal dos estoques n&atilde;o publicado.' : 'Esta edi&ccedil;&atilde;o n&atilde;o tem o sinal dos estoques no banco.')+'</b> '+(est?esc(est):'')+'</p></div></div>'+
+    (b && (b.abertura||b.semaforo_texto) ? verMais('Ver o texto original da CIRAD, em ingl&ecirc;s', '<div class="chart-note" style="font-size:.74rem;margin-top:0">'+
+      (b.semaforo_texto?'<b>'+esc(b.semaforo_texto)+'</b><br>':'')+esc(b.abertura||'')+'</div>') : ''), 'chart-card');
 }
 
-function blocoPrevisao(){
-  const b = (DATA.boletim||[]).find(x => x.previsao);
-  if(!b) return DATA.boletim ? card(vazio('Nenhuma edi&ccedil;&atilde;o recente trouxe a tabela de previs&atilde;o.'),'chart-card')
-    : naoLiberado('Previs&atilde;o da CIRAD: volume e pre&ccedil;o', CARREGANDO);
-  const novo = DATA.boletim[0], velha = b.semana!==novo.semana || b.ano!==novo.ano;
-  const tab = (t, o) => card('<div class="chart-header"><span class="chart-title">'+t+'</span><span class="badge">edi&ccedil;&atilde;o S'+b.semana+'/'+b.ano+'</span></div>'+
-    '<div class="table-wrap"><table class="pano-tab"><thead><tr><th></th><th>Tend&ecirc;ncia</th><th>Observa&ccedil;&atilde;o do boletim</th></tr></thead><tbody>'+
-    ['Hass','Green'].filter(v=>o&&o[v]).map(v=>'<tr><td style="color:var(--text);font-weight:600">'+v+'</td><td>'+tendTag(o[v].tendencia)+'</td>'+
-      '<td style="white-space:normal">'+esc(o[v].obs)+'</td></tr>').join('')+'</tbody></table></div>', 'chart-card');
-  return (velha ? aviso('A edi&ccedil;&atilde;o da semana '+novo.semana+' saiu sem a tabela de previs&atilde;o. Esta &eacute; a da semana '+b.semana+'.') : '')+
-    '<div class="col-2">'+tab('Previs&atilde;o de volume na Europa', b.previsao.oferta)+tab('Previs&atilde;o de pre&ccedil;o de importa&ccedil;&atilde;o (FOT)', b.previsao.preco)+'</div>';
+function blocoPrevisao(b){
+  if(!DATA.boletim) return naoLiberado('Perspectiva', CARREGANDO);
+  const p = b && b.previsao, tit = '<div class="chart-header"><span class="chart-title">Perspectiva para as pr&oacute;ximas semanas</span></div>';
+  if(!p) return card(tit+vazio('Esta edi&ccedil;&atilde;o n&atilde;o trouxe a previs&atilde;o da CIRAD.'), 'chart-card');
+  const cel = (o,v) => '<td>'+(o && o[v] ? tendTag(o[v].tendencia) : '&ndash;')+'</td>', vars = ['Hass','Green'].filter(v=>(p.oferta&&p.oferta[v])||(p.preco&&p.preco[v]));
+  const obs = [['Volume',p.oferta],['Pre&ccedil;o',p.preco]].flatMap(([t,o]) => vars.filter(v=>o&&o[v]&&o[v].obs).map(v=>'<b>'+t+', '+v+':</b> '+esc(o[v].obs))).join('<br>');
+  return card(tit+'<table class="pano-tab"><thead><tr><th></th>'+vars.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+
+    '<tr><td style="color:var(--text);font-weight:600">Volume</td>'+vars.map(v=>cel(p.oferta,v)).join('')+'</tr>'+
+    '<tr><td style="color:var(--text);font-weight:600">Pre&ccedil;o</td>'+vars.map(v=>cel(p.preco,v)).join('')+'</tr></tbody></table>'+
+    (obs ? verMais('Ver as observa&ccedil;&otilde;es da CIRAD, em ingl&ecirc;s', '<div class="chart-note" style="font-size:.74rem;margin-top:0">'+obs+'</div>') : ''), 'chart-card');
 }
 
 /* preco da mesma semana em cada ano, e a tabela do que falta */
+const nomeGrade = g => (g.startsWith('Green') ? 'Green, calibre ' : 'Calibre ')+g.replace(/^(Hass|Green) /,'').replace(/\/(?=[^/]*$)/,' e ').replace('/',', ');
 function blocoComparativo(){
   const G = (DATA.precos.europa||{}).porGrade; if(!G || !Object.keys(G).length) return '';
   const itens = GRADES_COMP.filter(g=>G[g]); if(!G[gradeSel]) gradeSel = itens[0];
   const s = G[gradeSel].series, anos = Object.keys(s).sort(), ano = anos[anos.length-1];
-  const ult = s[ano][s[ano].length-1], kg = G[gradeSel].unidade==='EUR/kg';
-  const em = (a, sem) => { const x = (s[a]||[]).find(p=>p.semana===sem); return x ? x.valor : null; };
-  const cel = v => '<td class="num">'+(v==null?'<span style="color:var(--text-3)">sem dado</span>':'&euro; '+nf(v,2))+'</td>';
+  const dv = G[gradeSel].unidade==='EUR/kg' ? 1 : 4;
+  const em = (a, sem) => { const x = (s[a]||[]).find(p=>p.semana===sem); return x ? x.valor/dv : null; };
+  const cel = v => '<td class="num">'+(v==null?'<span style="color:var(--text-3)">&ndash;</span>':nf(v,2))+'</td>';
   const sems = s[ano].slice(-6).map(p=>p.semana).reverse();
-  return '<div class="region-title">Comparativo de pre&ccedil;o por ano</div>'+chipsDe('chips-grade', itens.map(g=>[g,g]), gradeSel)+
+  return '<div class="region-title">Compara&ccedil;&atilde;o de pre&ccedil;o entre os anos</div>'+chipsDe('chips-grade', itens.map(g=>[g,nomeGrade(g)]), gradeSel)+
     '<div class="col-2-1">'+
-    chartCard(gradeSel+' na Europa, semana a semana ('+(kg?'&euro;/kg':'&euro;/caixa de 4 kg')+')', 'chartComp', null,
-      (anos.length===1 ? 'O boletim s&oacute; tem esta grade no banco a partir de '+ano+'. ' : '')+'Semana sem ponto n&atilde;o tem boletim no acervo.', 'tall')+
-    card('<div class="chart-header"><span class="chart-title">Mesma semana, ano a ano</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Semana</th>'+
+    chartCard(nomeGrade(gradeSel)+', semana a semana', 'chartComp', '<span class="badge">&euro; por kg</span>',
+      (anos.length===1 ? 'O boletim s&oacute; tem esta grade no banco a partir de '+ano+'. ' : '')+'Trecho sem linha: semana sem boletim.', 'tall')+
+    card('<div class="chart-header"><span class="chart-title">Mesma semana, ano a ano</span><span class="badge">&euro; por kg</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Semana</th>'+
       anos.map(a=>'<th style="text-align:right">'+a+'</th>').join('')+'</tr></thead><tbody>'+
       sems.map(w=>'<tr><td>S'+w+'</td>'+anos.map(a=>cel(em(a,w))).join('')+'</tr>').join('')+'</tbody></table></div>'+
-      '<div class="chart-note">&Uacute;ltima: S'+ult.semana+'/'+ano+', &euro; '+nf(ult.valor,2)+'. Fonte: CIRAD / FruiTrop.</div>', 'chart-card')+'</div>';
+      '<div class="chart-note">Tra&ccedil;o: semana sem boletim. Fonte: CIRAD / FruiTrop.</div>', 'chart-card')+'</div>';
 }
 function chartComparativo(){
   const G = (DATA.precos.europa||{}).porGrade; if(!G || !G[gradeSel]) return;
-  const s = G[gradeSel].series, anos = Object.keys(s).sort(), ult = anos[anos.length-1];
-  mk('chartComp', {type:'line', data:{labels:SEMANAS53.map(w=>'S'+w), datasets:anos.map(a=>{ const m={}; s[a].forEach(p=>m[p.semana]=p.valor);
+  const s = G[gradeSel].series, anos = Object.keys(s).sort(), ult = anos[anos.length-1], dv = G[gradeSel].unidade==='EUR/kg' ? 1 : 4;
+  mk('chartComp', {type:'line', data:{labels:SEMANAS53.map(w=>'S'+w), datasets:anos.map(a=>{ const m={}; s[a].forEach(p=>m[p.semana]=+(p.valor/dv).toFixed(3));
       return {label:a, data:SEMANAS53.map(w=>m[w]!=null?m[w]:null), borderColor:ANO_COR[a], backgroundColor:ANO_COR[a],
         borderWidth:a===ult?2.8:1.6, pointRadius:a===ult?2:0, tension:.25, spanGaps:false}; })},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'},
       tooltip:{callbacks:{label:c=>c.dataset.label+': € '+nf(c.parsed.y,2)}}},
-      scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'€ '+nf(v,gradeSel==='Hass 26'?1:0)}}}}});
+      scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'€ '+nf(v,1)}}}}});
 }
 
 /* tabela calibre x origem da ultima edicao, com a seta contra a edicao anterior */
 function calMeio(r){ return r && r.preco_min!=null ? (+r.preco_min + +r.preco_max)/2 : null; }
+const PRACA = {north:'Norte', fr:'Fran&ccedil;a', spot:'Spot'};
 function calTexto(r){
-  if(!r) return '<span style="color:var(--text-3)">&ndash;</span>';
-  if(r.preco_min!=null) return +r.preco_min===+r.preco_max ? nf(r.preco_min,2) : nf(r.preco_min,2)+' a '+nf(r.preco_max,2);
-  // celula com duas pracas (Norte e Franca, spot): vale o texto do boletim
+  const nada = '<span style="color:var(--text-3)">&ndash;</span>'; if(!r) return nada;
+  const d = uniCal==='kg' && r.unidade!=='EUR/kg' ? 4 : 1, fx = (a,b) => +a===+b ? nf(a/d,2) : nf(a/d,2)+' a '+nf(b/d,2);
+  if(r.preco_min!=null) return fx(+r.preco_min, +r.preco_max);
   const t = String(r.texto_original||'').replace(/\([^)]*\)|=/g,' ').replace(/\s+/g,' ').trim();
-  return /\d/.test(t) ? '<small>'+esc(t)+'</small>' : '<span style="color:var(--text-3)">&ndash;</span>';
+  if(!/\d/.test(t)) return /commission/i.test(t) ? '<small>consigna&ccedil;&atilde;o</small>' : nada;
+  // celula com duas pracas (Norte e Franca, spot): uma linha para cada
+  const p = r.unidade==='EUR/kg' ? [] : Array.from(t.matchAll(/(North|FR|Spot)?\s*:?\s*(\d+[.,]\d+)\s*\/\s*(\d+[.,]\d+)/gi));
+  return p.length ? p.map(m=>(m[1]?'<small>'+PRACA[m[1].toLowerCase()]+'</small> ':'')+fx(+m[2].replace(',','.'), +m[3].replace(',','.'))).join('<br>')
+    : '<small title="O n&uacute;mero saiu assim no boletim e parece erro de digita&ccedil;&atilde;o">'+esc(t)+' (conferir)</small>';
 }
-function blocoCalibre(){
+function blocoCalibre(c){
   const L = (DATA.calibre||[]).filter(r=>r.origem); if(!L.length) return '';
-  const eds = Array.from(new Set(L.map(r=>r.ano*100+ +r.semana))).sort((a,b)=>b-a);
-  const at = eds[0], de = ed => L.filter(r=>r.ano*100+ +r.semana===ed);
-  const rows = de(at), ant = eds[1] ? de(eds[1]) : [];
+  const eds = Array.from(new Set(L.map(r=>r.ano*100+ +r.semana))).sort((a,b)=>b-a).filter(e=>e<=c.ano*100+c.semana);
+  const at = eds[0]; if(at !== c.ano*100+c.semana) return '';
+  const de = ed => L.filter(r=>r.ano*100+ +r.semana===ed), rows = de(at), ant = eds[1] ? de(eds[1]) : [];
   const vars = ['Hass','Green'].filter(v=>rows.some(r=>r.variedade===v)); if(!vars.includes(varCal)) varCal = vars[0];
   const R = rows.filter(r=>r.variedade===varCal && /\d/.test(r.texto_original||''));
   const or = Array.from(new Set(R.map(r=>r.origem))).sort(), cal = Array.from(new Set(R.map(r=>r.calibre))).sort((a,b)=>parseInt(a)-parseInt(b));
   const PT = {'Colombia':'Col&ocirc;mbia','Morocco':'Marrocos','Morocco/Spain':'Marrocos e Espanha','Spain':'Espanha','South Africa':'&Aacute;frica do Sul',
-    'Kenya':'Qu&ecirc;nia','Israel Ettinger':'Israel (Ettinger)','Peru/South Africa':'Peru e &Aacute;frica do Sul','Kenya/Tanzania':'Qu&ecirc;nia e Tanz&acirc;nia'};
-  const acha = (l,o,c) => l.find(r=>r.variedade===varCal && r.origem===o && r.calibre===c);
+    'Kenya':'Qu&ecirc;nia','Israel Ettinger':'Israel (Ettinger)','Peru/South Africa':'Peru e &Aacute;frica do Sul','Kenya/Tanzania':'Qu&ecirc;nia e Tanz&acirc;nia',
+    'Israel Pinkerton':'Israel (Pinkerton)','Israel Pinkerton/Arad':'Israel (Pinkerton e Arad)','Peru Fuerte':'Peru (Fuerte)','Israel Galil':'Israel (Galil)','South Africa Ryan':'&Aacute;frica do Sul (Ryan)'};
+  const acha = (l,o,k) => l.find(r=>r.variedade===varCal && r.origem===o && r.calibre===k);
   const seta = (a,b) => { const x=calMeio(a), y=calMeio(b); if(x==null||y==null||Math.abs(x-y)<.005) return '';
-    return ' <span class="'+(x>y?'pano-up':'pano-down')+'" title="'+(x>y?'+':'')+nf(x-y,2)+' contra a S'+(eds[1]%100)+'">'+(x>y?'&#9650;':'&#9660;')+'</span>'; };
-  return '<div class="region-title">Pre&ccedil;o por calibre e origem</div>'+(vars.length>1?chipsDe('chips-varcal', vars.map(v=>[v,v]), varCal):'')+
-    card('<div class="chart-header"><span class="chart-title">'+varCal+' na Europa, semana '+(at%100)+'/'+Math.floor(at/100)+'</span><span class="badge">&euro;</span></div>'+
-    '<div class="table-wrap"><table class="pano-tab tab-cal"><thead><tr><th>Calibre</th><th>Unidade</th>'+or.map(o=>'<th style="text-align:right">'+(PT[o]||esc(o))+'</th>').join('')+'</tr></thead><tbody>'+
-    cal.map(c=>{ const u = R.find(r=>r.calibre===c); return '<tr><td style="color:var(--text);font-weight:600">'+esc(c)+'</td><td>'+(u.unidade==='EUR/kg'?'kg':'caixa 4 kg')+'</td>'+
-      or.map(o=>{ const r=acha(rows,o,c); return '<td class="num">'+calTexto(r)+seta(r, acha(ant,o,c))+'</td>'; }).join('')+'</tr>'; }).join('')+
-    '</tbody></table></div><div class="chart-note">Faixa da maioria das vendas do importador, fruta verde e convencional. '+
-    (eds[1]?'Tri&acirc;ngulo = meio da faixa contra a S'+(eds[1]%100)+'. ':'')+'Onde o boletim separa pra&ccedil;as, vale o texto dele. Fonte: CIRAD / FruiTrop.</div>', 'chart-card');
+    return ' <span class="'+(x>y?'pano-up':'pano-down')+'" title="'+(x>y?'Subiu':'Caiu')+' contra a semana '+(eds[1]%100)+'">'+(x>y?'&#9650;':'&#9660;')+'</span>'; };
+  return '<div class="region-title">Pre&ccedil;o por calibre e origem</div>'+
+    '<div class="barra">'+(vars.length>1?chipsDe('chips-varcal', vars.map(v=>[v,v]), varCal):'<span></span>')+
+      (varCal==='Hass'||R.some(r=>r.unidade!=='EUR/kg') ? chipsDe('chips-unical', [['kg','Por quilo'],['cx','Por caixa de 4 kg']], uniCal) : '')+'</div>'+
+    card('<div class="chart-header"><span class="chart-title">'+varCal+' na Europa, semana '+(at%100)+' de '+Math.floor(at/100)+'</span><span class="badge">'+(uniCal==='kg'?'&euro; por kg':'&euro; por caixa de 4 kg')+'</span></div>'+
+    '<div class="table-wrap"><table class="pano-tab tab-cal"><thead><tr><th>Calibre</th>'+or.map(o=>'<th style="text-align:right">'+(PT[o]||esc(o))+'</th>').join('')+'</tr></thead><tbody>'+
+    cal.map(k=>{ const u = R.find(r=>r.calibre===k); return '<tr><td style="color:var(--text);font-weight:600">'+esc(k)+(uniCal==='cx' && u.unidade==='EUR/kg' ? ' <small>(por kg)</small>' : '')+'</td>'+
+      or.map(o=>{ const r=acha(rows,o,k); return '<td class="num">'+calTexto(r)+seta(r, acha(ant,o,k))+'</td>'; }).join('')+'</tr>'; }).join('')+
+    '</tbody></table></div><div class="chart-note">Faixa em que saiu a maioria das vendas do importador, fruta convencional, antes da matura&ccedil;&atilde;o. '+
+    (eds[1]?'O tri&acirc;ngulo mostra se subiu ou caiu contra a semana '+(eds[1]%100)+'. ':'')+'Fonte: CIRAD / FruiTrop.</div>', 'chart-card');
 }
 
 /* ── Panorama: importacao por pais (mensal) ─────────────────── */
@@ -2752,12 +2779,10 @@ function blocoImport(){
     const d = b => b ? (a-b)/b : null;
     return {p, k, a, t:S[p].Mundo[k].kg/1000, d1:d(v(p,'Mundo',k-1)), d12:d(v(p,'Mundo',k-12)), br:v(p,'Brasil',k), pe:v(p,'Peru',k)}; }).sort((x,y)=>y.a-x.a);
   const falta = IMP_PAISES.filter(p=>!P.includes(p));
-  return '<div class="region-title">Estados Unidos e Europa por pa&iacute;s (importa&ccedil;&atilde;o, mensal)</div>'+
-    '<div class="kpi-grid">'+linhas.map(x=>kpi(x.p, 'US$ '+nf(x.a,2), 'por kg &middot; '+impMes(x.k)+' &middot; '+nf(x.t,0)+' t', trendTag(x.d1), 'kpi-value-sm')).join('')+'</div>'+
-    chartCard('Pre&ccedil;o m&eacute;dio de importa&ccedil;&atilde;o em US$/kg, &uacute;ltimos 13 meses', 'chartImp', '<span class="badge">m&eacute;dia ponderada por volume</span>', null, 'tall')+
+  return chartCard('Pre&ccedil;o m&eacute;dio de importa&ccedil;&atilde;o, &uacute;ltimos 13 meses', 'chartImp', '<span class="badge">US$ por kg</span>', null, 'tall')+
     card('<div class="chart-header"><span class="chart-title">Pa&iacute;s a pa&iacute;s</span><span class="badge">&uacute;ltimo m&ecirc;s completo</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Mercado</th><th>M&ecirc;s</th>'+
-      '<th style="text-align:right">US$/kg</th><th style="text-align:right">Volume</th><th style="text-align:right">&Delta; m&ecirc;s</th><th style="text-align:right">&Delta; 12 meses</th>'+
-      '<th style="text-align:right">Fruta do Brasil</th><th style="text-align:right">Fruta do Peru</th></tr></thead><tbody>'+
+      '<th style="text-align:right">US$ por kg</th><th style="text-align:right">Volume (toneladas)</th><th style="text-align:right">No m&ecirc;s</th><th style="text-align:right">Em 12 meses</th>'+
+      '<th style="text-align:right">Paga pela fruta do Brasil</th><th style="text-align:right">Paga pela fruta do Peru</th></tr></thead><tbody>'+
       linhas.map(x=>'<tr><td style="color:var(--text);font-weight:600">'+x.p+'</td><td>'+impMes(x.k)+'</td><td class="usd">'+nf(x.a,2)+'</td><td class="num">'+nf(x.t,0)+' t</td>'+
         '<td class="num">'+panoDelta(x.d1)+'</td><td class="num">'+panoDelta(x.d12)+'</td><td class="num">'+(x.br==null?'&ndash;':nf(x.br,2))+'</td><td class="num">'+(x.pe==null?'&ndash;':nf(x.pe,2))+'</td></tr>').join('')+
       '</tbody></table></div><div class="chart-note"><b>Como ler.</b> Europa: valor na entrada do pa&iacute;s, com frete e seguro (CIF), todas as variedades e calibres. '+
@@ -2779,35 +2804,36 @@ function chartImport(){
 const segundaISO = (ano, sem) => { const j4 = new Date(Date.UTC(ano,0,4)); return Math.round((j4.getTime()/864e5 - ((j4.getUTCDay()+6)%7) + (sem-1)*7 - 4)/7); };
 const ATA_COR = {'México':'#1ABC9C','Peru':'#F47C20','Espanha':'#E74C3C','Marrocos':'#F0C040','Chile':'#3498DB','Brasil':'#8DC63F'};
 const ATA = [
-  {id:'ru', m:'Rungis', t:'Atacado semanal na Fran&ccedil;a (Rungis, Paris)', s:'&euro;', cx:'caixa de 4 kg', cal:['16','20'],
+  {id:'ru', m:'Rungis', t:'Paris (Rungis)', s:'&euro;', cx:'caixa de 4 kg', kg:4, cal:['16','20'],
    nota:'Pre&ccedil;o de venda do atacadista em Rungis, fruta convencional. Fica acima do pre&ccedil;o de importa&ccedil;&atilde;o do CIRAD porque j&aacute; tem a margem do atacado. '+
-     'Caixa de 16 ou de 20 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 4 kg. Semana sem ponto &eacute; origem sem cota&ccedil;&atilde;o. '+
-     'Alemanha, Espanha e Reino Unido n&atilde;o t&ecirc;m cota&ccedil;&atilde;o semanal de atacado com uso liberado: para eles vale o pre&ccedil;o mensal acima. Fonte: FranceAgriMer, RNM, via Cotavista.'},
-  {id:'ny', m:'Nova York', t:'Atacado semanal nos Estados Unidos (Nova York)', s:'US$', cx:'caixa de 11,3 kg', cal:['48','60'],
-   nota:'Meio da faixa em que saiu a maioria das vendas do atacadista, fruta convencional de qualidade normal; lotes selecionados, mais caros, e com defeito ficam de fora. Caixa de 48 ou de 60 &eacute; o calibre: quantos frutos v&atilde;o numa caixa de 25 libras. Fonte: USDA Market News.'}
+     'Semana sem ponto &eacute; origem sem cota&ccedil;&atilde;o. '+
+     'Alemanha, Espanha e Reino Unido n&atilde;o t&ecirc;m cota&ccedil;&atilde;o semanal de atacado com uso liberado: para eles, veja a aba Importa&ccedil;&atilde;o por pa&iacute;s. Fonte: FranceAgriMer, RNM, via Cotavista.'},
+  {id:'ny', m:'Nova York', t:'Nova York', s:'US$', cx:'caixa de 11,3 kg', kg:11.34, cal:['48','60'],
+   nota:'Meio da faixa em que saiu a maioria das vendas do atacadista, fruta convencional de qualidade normal; lotes selecionados, mais caros, e com defeito ficam de fora. A caixa americana tem 25 libras. Fonte: USDA Market News.'}
 ];
-const ataCal = {ru:'16', ny:'48'};
+const ataCal = {ru:'16', ny:'48'}; let ataPraca = 'ru';
 function ataSeries(M){
   const S = {};
   (DATA.atacado||[]).filter(r=>r.m===M.m).forEach(r => { const id = r.v+'|'+r.o+'|'+r.c; (S[id]=S[id]||{v:r.v,o:r.o,c:r.c,p:{}}).p[r.k] = r; });
   return Object.values(S).map(s => { s.fim = Math.max.apply(null, Object.keys(s.p).map(Number)); s.u = s.p[s.fim]; return s; });
 }
-const blocoAtacado = () => ATA.map(M => {
-  const S = ataSeries(M); if(!S.length) return '';
+function blocoAtacado(){
+  const M = ATA.find(x=>x.id===ataPraca), S = ataSeries(M), cal = ataCal[M.id];
+  const topo = '<div class="barra">'+chipsDe('chips-praca', ATA.map(x=>[x.id,x.t]), ataPraca)+
+    chipsDe('chips-ata-'+M.id, M.cal.map(k=>[k,'Calibre '+k]), cal)+'</div>';
+  if(!S.length) return topo+card(vazio('Cota&ccedil;&atilde;o de atacado ainda n&atilde;o carregada.'), 'chart-card');
   const fim = Math.max.apply(null, S.map(s=>s.fim)), d = (a,b) => b ? (a.p-b.p)/b.p : null;
   const L = S.filter(s=>fim-s.fim<=52).sort((a,b)=>(b.fim-a.fim)||(a.v<b.v?-1:a.v>b.v?1:0)||(a.c<b.c?-1:a.c>b.c?1:0)||b.u.p-a.u.p);
-  const nome = s => (s.v==='Hass'?'Hass ':'Tropical ')+esc(s.o)+(s.c?', caixa de '+esc(s.c):'');
-  return '<div class="region-title">'+M.t+'</div>'+
-    '<div class="kpi-grid">'+L.filter(s=>s.fim===fim).map(s=>kpi(nome(s), M.s+' '+nf(s.u.p,2), (s.c?'por '+M.cx:'por kg')+' &middot; S'+s.u.semana+'/'+s.u.ano, trendTag(d(s.u, s.p[fim-1])), 'kpi-value-sm')).join('')+'</div>'+
-    chipsDe('chips-ata-'+M.id, M.cal.map(c=>[c,'Caixa de '+c]), ataCal[M.id])+
-    chartCard('Hass no atacado, &uacute;ltimas 53 semanas', 'chartAta-'+M.id, '<span class="badge">'+M.s+' por '+M.cx+'</span>', null, 'tall')+
-    card('<div class="chart-header"><span class="chart-title">Origem a origem</span><span class="badge">m&eacute;dia da semana</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Fruta</th><th>&Uacute;ltima semana</th>'+
-      '<th style="text-align:right">Pre&ccedil;o</th><th style="text-align:right">&Delta; 1 sem</th><th style="text-align:right">&Delta; 4 sem</th><th style="text-align:right">&Delta; 52 sem</th></tr></thead><tbody>'+
-      L.map(s=>'<tr><td style="color:var(--text);font-weight:600">'+nome(s)+'</td><td>S'+s.u.semana+'/'+s.u.ano+(s.fim<fim?' <span class="ntag">sem cota&ccedil;&atilde;o agora</span>':'')+'</td>'+
-        '<td class="num">'+M.s+' '+nf(s.u.p,2)+' <span style="color:var(--text-3);font-size:.65rem">'+(s.c?'caixa':'kg')+'</span></td>'+
+  return topo+
+    chartCard('Hass em '+M.t+', calibre '+cal, 'chartAta-'+M.id, '<span class="badge">'+M.s+' por '+M.cx+'</span>',
+      'Calibre '+cal+' quer dizer '+cal+' frutos na '+M.cx+'. &Uacute;ltimas 53 semanas; semana sem ponto n&atilde;o teve cota&ccedil;&atilde;o.', 'tall')+
+    card('<div class="chart-header"><span class="chart-title">&Uacute;ltima cota&ccedil;&atilde;o de cada origem</span><span class="badge">m&eacute;dia da semana</span></div><div class="table-wrap"><table class="pano-tab preco-tab"><thead><tr><th>Fruta</th><th>Calibre</th><th>Semana</th>'+
+      '<th style="text-align:right">Por kg</th><th style="text-align:right">Por '+M.cx+'</th><th style="text-align:right">Na semana</th><th style="text-align:right">Em 4 semanas</th><th style="text-align:right">Em 1 ano</th></tr></thead><tbody>'+
+      L.map(s=>'<tr><td style="color:var(--text);font-weight:600">'+(s.v==='Hass'?'Hass ':'Tropical ')+esc(s.o)+'</td><td>'+(s.c?esc(s.c):'&ndash;')+'</td><td>'+s.u.semana+'/'+s.u.ano+(s.fim<fim?' <span class="ntag">sem cota&ccedil;&atilde;o agora</span>':'')+'</td>'+
+        '<td class="kg">'+M.s+' '+nf(s.c ? s.u.p/M.kg : s.u.p, 2)+'</td><td class="num">'+(s.c ? M.s+' '+nf(s.u.p,2) : '<span style="color:var(--text-3)">vendido por kg</span>')+'</td>'+
         [1,4,52].map(n=>'<td class="num">'+panoDelta(d(s.u, s.p[s.fim-n]))+'</td>').join('')+'</tr>').join('')+
-      '</tbody></table></div><div class="chart-note"><b>Como ler.</b> '+M.nota+'</div>', 'chart-card');
-}).join('');
+      '</tbody></table></div><div class="chart-note">'+M.nota+'</div>', 'chart-card');
+}
 function chartAtacado(M){
   const T = ataSeries(M), S = T.filter(s=>s.v==='Hass' && s.c===ataCal[M.id]); if(!T.length) return;
   const fim = Math.max.apply(null, T.map(s=>s.fim)), eixo = Array.from({length:53},(_,i)=>fim-52+i), moeda = M.id==='ru' ? '€' : 'US$';
@@ -2818,7 +2844,8 @@ function chartAtacado(M){
       scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>moeda+' '+nf(v,0)}}}}});
 }
 function ligaAtacado(){
-  ATA.forEach(M => { chartAtacado(M); ouveChips('chips-ata-'+M.id, k => { ataCal[M.id] = k; chartAtacado(M); }); });
+  ATA.forEach(M => { chartAtacado(M); ouveChips('chips-ata-'+M.id, k => { ataCal[M.id] = k; RENDER.panorama(); }); });
+  ouveChips('chips-praca', k => { ataPraca = k; RENDER.panorama(); });
 }
 
 /* ── Volume Brasil (Aschenberger), no formato do BI Limao ───── */
@@ -2837,7 +2864,7 @@ function blocoContainers(){
   return '<div class="region-title">Volume do Brasil em containers (Aschenberger)</div>'+
     chipsDe('chips-ctf', [['Embarcado','Embarcado'],['Chegada','Chegada']], ctFluxo)+chipsDe('chips-ctd', dests.map(d=>[d,esc(d)]), ctDest)+
     '<div class="kpi-grid">'+anos.filter(a=>T[a]!=null).slice(0,3).map((a,i,arr)=>kpi('Total '+a, ni(T[a]), "containers de 40' no ano &middot; Hass", trendTag(T[arr[i+1]]?(T[a]-T[arr[i+1]])/T[arr[i+1]]:null))).join('')+'</div>'+
-    (comMov.length ? '<div class="col-2-1">'+chartCard('Containers por semana', 'chartCt', null, null, 'tall')+
+    (comMov.length ? '<div class="col-2-1">'+chartCard('Containers por semana', 'chartCt', '<span class="badge">containers de 40 p&eacute;s</span>', null, 'tall')+
       card('<div class="chart-header"><span class="chart-title">Semana a semana</span></div><div class="table-wrap scroll-y"><table class="pano-tab"><thead><tr><th>Semana</th>'+
         anos.map(a=>'<th style="text-align:right">'+a+'</th>').join('')+'<th style="text-align:right">&Delta;</th></tr></thead><tbody>'+
         comMov.slice().reverse().map(w=>{ const x=m[a0+'|'+w], y=m[a1+'|'+w]; return '<tr><td>S'+w+'</td>'+anos.map(a=>'<td class="num">'+(m[a+'|'+w]==null?'&ndash;':ni(m[a+'|'+w]))+'</td>').join('')+
@@ -2864,11 +2891,11 @@ function blocoPeru(){
   const an = a => { const x=L.filter(r=>r.ano===a), kg=x.reduce((t,r)=>t+r.kg,0); return {kg, p:kg?x.reduce((t,r)=>t+r.p*r.kg,0)/kg:null, n:x.length}; };
   const h = new Date(), u = DATA.peru.reduce((a,b)=>b.ano*100+b.semana > a.ano*100+a.semana ? b : a);
   const velho = segundaISO(anoISO(h), semanaISO(h)) - segundaISO(u.ano, u.semana) > 10;   // atraso em semanas: trocar de ano nao envelhece a base
-  return '<div class="region-title">Pre&ccedil;o do Hass do Peru por mercado (Qeneto)</div>'+chipsDe('chips-pe', M.map(k=>[k,esc(k)]), peMk)+
+  return '<div class="region-title">Pre&ccedil;o de exporta&ccedil;&atilde;o do Hass do Peru, por destino</div>'+chipsDe('chips-pe', M.map(k=>[k,esc(k)]), peMk)+
     (velho ? aviso('A base no SharePoint vai at&eacute; a <b>semana '+u.semana+'/'+u.ano+'</b>. Para atualizar, basta salvar l&aacute; o relat&oacute;rio novo do Qeneto.') : '')+
-    '<div class="kpi-grid">'+anos.slice(0,4).map((a,i,arr)=>{ const x=an(a), y=arr[i+1]?an(arr[i+1]):null; return kpi('M&eacute;dia '+a, 'US$ '+nf(x.p,2),
+    '<div class="kpi-grid">'+anos.map((a,i,arr)=>{ const x=an(a), y=arr[i+1]?an(arr[i+1]):null; return kpi('M&eacute;dia '+a, 'US$ '+nf(x.p,2),
       'FOB por kg &middot; '+nf(x.kg/1000,0)+' t', trendTag(y&&y.p?(x.p-y.p)/y.p:null)); }).join('')+'</div>'+
-    chartCard('FOB m&eacute;dio por semana de embarque, '+esc(peMk)+' (US$/kg)', 'chartPe', null, 'M&eacute;dia ponderada pelo peso; semana com um embarque s&oacute; fica fora do gr&aacute;fico. S&oacute; Hass fresco, por mar. Fonte: Qeneto, embarques do Peru.', 'tall');
+    chartCard('Peru para '+esc(peMk)+', semana a semana', 'chartPe', '<span class="badge">US$ FOB por kg</span>', 'O que o exportador peruano recebeu, por semana de embarque. M&eacute;dia ponderada pelo peso; semana com um embarque s&oacute; fica fora do gr&aacute;fico. S&oacute; Hass fresco, por mar. Fonte: Qeneto, embarques do Peru desde '+anos[anos.length-1]+'.', 'tall');
 }
 function chartPeru(){
   if(!DATA.peru) return; const L = DATA.peru.filter(r=>r.mercado===peMk && r.n>=2), anos = Array.from(new Set(L.map(r=>r.ano))).sort();
@@ -2932,14 +2959,14 @@ RENDER.volume = function(){
     const dd = (x,y) => y ? (x-y)/y : null;
     // no comeco do ano a origem ainda nao tem semana confirmada (o Brasil so chega em marco)
     const kVol = (n, x) => !x.u ? kpi(n, '&ndash;', 'nenhuma chegada de '+ano+' confirmada ainda') :
-      kpi(n+' &middot; semana S'+x.u, cxTx(x.ult), 'mil cx 4 kg &middot; vs S'+x.u+'/'+ant, trendTag(dd(x.ult, x.b[x.u]&&x.b[x.u].cx)))+
-      kpi(n+' &middot; acumulado', cxTx(x.ytd), 'mil cx &middot; S1 a S'+x.u+' vs '+ant, trendTag(dd(x.ytd,x.ytdA)));
-    h += '<div class="region-title">Volume na Europa (Hass, SAAGA)</div><div class="kpi-grid">'+
+      kpi(n+' &middot; semana S'+x.u, cxTx(x.ult), 'mil caixas de 4 kg &middot; contra a S'+x.u+'/'+ant, trendTag(dd(x.ult, x.b[x.u]&&x.b[x.u].cx)))+
+      kpi(n+' &middot; acumulado', cxTx(x.ytd), 'mil caixas de 4 kg &middot; S1 a S'+x.u+', contra '+ant, trendTag(dd(x.ytd,x.ytdA)));
+    h += '<div class="region-title">Volume de Peru e Brasil que chega na Europa</div><div class="kpi-grid">'+
       kVol('Peru', pe)+kVol('Brasil', br)+
       '</div>'+
       '<div class="col-2">'+
-        chartCard('Peru &rarr; Europa, Hass (mil cx 4 kg)', 'chartVolPe', null, null)+
-        chartCard('Brasil &rarr; Europa, Hass (mil cx 4 kg)', 'chartVolBr', null, null)+
+        chartCard('Peru para a Europa, Hass', 'chartVolPe', '<span class="badge">mil caixas de 4 kg</span>', null)+
+        chartCard('Brasil para a Europa, Hass', 'chartVolBr', '<span class="badge">mil caixas de 4 kg</span>', null)+
       '</div><div class="chart-note" style="margin:-.5rem 0 1rem">'+saagaFonte(S)+'</div>';
     RENDER.volume._d = {pe, br, ano, ant};
   } else h += card(vazio('Sem dado da SAAGA ainda.'),'chart-card');
@@ -3033,7 +3060,7 @@ RENDER.preditiva = function(){
 
 /* ── Logcomex ──────────────────────────────────────────────── */
 const LX_VIA = {MARITIMA:['Mar&iacute;timo','Marítimo','#2E86C1'], AEREA:['A&eacute;reo','Aéreo','#F47C20'], RODOVIARIA:['Rodovi&aacute;rio','Rodoviário','#8DC63F']};
-let lxMes = null;
+let lxMes = null, lxVia = 'TODAS';
 const lxRot = ym => MESA[ym%100].toLowerCase()+'/'+Math.floor(ym/100);
 const lxT = kg => !kg ? '&ndash;' : kg<50 ? '&lt; 0,1' : nf(kg/1000, 1);
 const lxP = x => x && x.kg ? 'US$ '+nf(x.fob/x.kg, 2) : '&ndash;';
@@ -3041,10 +3068,10 @@ const LX_SEM = 'NAO IDENTIFICADO';
 function blocoEmpresas(T){
   const titulo = '<div class="region-title">Exportadores e importadores</div>', E = DATA.empresasBR;
   if(!E) return titulo+card(vazio((FONTES.empresas||{}).erro ? 'A lista de empresas n&atilde;o respondeu. Recarregue a p&aacute;gina.' : 'Lendo do banco.'), 'chart-card');
-  const M = E.filter(r=>r.ym===lxMes);
+  const M = E.filter(r=>r.ym===lxMes && (lxVia==='TODAS' || r.via===lxVia));
   if(!M.length){
     const c = Array.from(new Set(E.map(r=>r.ym))).sort((a,b)=>a-b).map(lxRot).join(', ');
-    return titulo+card(vazio('Sem carga da Logcomex para '+lxRot(lxMes)+'. Meses com empresas: '+c+'.'), 'chart-card');
+    return titulo+card(vazio('Sem exportadores e importadores '+(lxVia==='TODAS'?'':'no '+LX_VIA[lxVia][0].toLowerCase()+' ')+'para '+lxRot(lxMes)+'. Meses com empresas: '+c+'.'), 'chart-card');
   }
   const tem = v => v && v!==LX_SEM, N = M.filter(r=>tem(r.exp)||tem(r.imp)).sort((a,b)=>b.kg-a.kg), S = M.filter(r=>!N.includes(r));
   const som = (l,k) => l.reduce((t,r)=>t+r[k],0), quem = k => new Set(N.map(r=>r[k]).filter(tem)).size;
@@ -3061,6 +3088,12 @@ function blocoEmpresas(T){
         'A fonte n&atilde;o informa empresa em nenhum dos '+som(M,'n')+' registros do m&ecirc;s. ')+
       'S&atilde;o exportadores e importadores prov&aacute;veis, segundo a Logcomex. Cada registro soma os embarques de um estado para um destino no m&ecirc;s, e parte do peso pode ser de outra empresa.</div>', 'chart-card');
 }
+/* destinos do mes. O dado oficial por pais nao separa o modal; com o filtro ligado vale o da Logcomex */
+function lxDestinos(){
+  if(lxVia==='TODAS') return DATA.expoBR.pais.filter(r=>r.ym===lxMes && r.kg>0).sort((a,b)=>b.kg-a.kg);
+  const m = {}; (DATA.empresasBR||[]).filter(r=>r.ym===lxMes && r.via===lxVia).forEach(r=>{ const x = m[r.pais] = m[r.pais]||{ym:lxMes, k:r.pais, kg:0, fob:0}; x.kg+=r.kg; x.fob+=r.fob; });
+  return Object.values(m).filter(r=>r.kg>0).sort((a,b)=>b.kg-a.kg);
+}
 RENDER.logcomex = function(){
   const h = pageHeader('Com&eacute;rcio &middot; Atualiza&ccedil;&atilde;o mensal', 'Exporta&ccedil;&atilde;o por modal, destino e pre&ccedil;o',
       'Quanto abacate o Brasil exporta por m&ecirc;s, por qual modal (a&eacute;reo, rodovi&aacute;rio, mar&iacute;timo), para onde e a que pre&ccedil;o.');
@@ -3069,51 +3102,57 @@ RENDER.logcomex = function(){
   const meses = Array.from(new Set(D.via.map(r=>r.ym))).sort((a,b)=>b-a);
   if(!meses.includes(lxMes)) lxMes = meses[0];
   const via = (ym,k) => D.via.find(r=>r.ym===ym && r.k===k) || {kg:0, fob:0};
-  const T = via(lxMes,'TODAS'), A = via(lxMes-100,'TODAS'), pr = x => x.kg ? x.fob/x.kg : null;
-  const P = D.pais.filter(r=>r.ym===lxMes && r.kg>0).sort((a,b)=>b.kg-a.kg), topo = P.slice(0,15), resto = P.slice(15);
+  const filtrado = lxVia!=='TODAS', G = via(lxMes,'TODAS'), T = via(lxMes,lxVia), A = via(lxMes-100,lxVia), pr = x => x.kg ? x.fob/x.kg : null;
+  const P = lxDestinos(), topo = P.slice(0,15), resto = P.slice(15), nomeVia = filtrado ? LX_VIA[lxVia][0].toLowerCase() : '';
   const soma = l => l.reduce((t,r)=>({kg:t.kg+r.kg, fob:t.fob+r.fob}), {kg:0, fob:0});
   const lin = (n, x) => '<tr><td style="color:var(--text);font-weight:600">'+n+'</td><td class="num">'+lxT(x.kg)+'</td><td class="num">'+(T.kg?nf(100*x.kg/T.kg,1)+'%':'&ndash;')+'</td><td class="usd">'+lxP(x)+'</td></tr>';
   const cab = n => '<thead><tr><th>'+n+'</th><th style="text-align:right">Toneladas</th><th style="text-align:right">% do m&ecirc;s</th><th style="text-align:right">US$ FOB por kg</th></tr></thead>';
   const maior = Object.keys(LX_VIA).sort((a,b)=>via(lxMes,b).kg-via(lxMes,a).kg)[0];
 
   $('page-logcomex').innerHTML = h+
-    chipsDe('chips-lxm', meses.slice(0,12).map(m=>[String(m), lxRot(m)]), String(lxMes))+
+    '<div class="barra">'+chipsDe('chips-lxv', [['TODAS','Todos os modais']].concat(Object.keys(LX_VIA).map(k=>[k,LX_VIA[k][0]]).sort((a,b)=>a[1]<b[1]?-1:1)), lxVia)+
+      navSemana('nav-lxm', meses.map(m=>[String(m), lxRot(m)]), String(lxMes)).replace('Semana anterior','M&ecirc;s anterior').replace('Pr&oacute;xima semana','Pr&oacute;ximo m&ecirc;s').replace('Escolher a semana','Escolher o m&ecirc;s')+'</div>'+
     '<div class="kpi-grid">'+
-      kpi('Exporta&ccedil;&atilde;o em '+lxRot(lxMes), lxT(T.kg)+' t', A.kg ? 'contra '+lxT(A.kg)+' t em '+lxRot(lxMes-100) : 'todos os modais', trendTag(A.kg?(T.kg-A.kg)/A.kg:null))+
+      kpi('Exporta&ccedil;&atilde;o em '+lxRot(lxMes), lxT(T.kg)+' t', A.kg ? 'contra '+lxT(A.kg)+' t em '+lxRot(lxMes-100) : (filtrado ? nomeVia : 'todos os modais'), trendTag(A.kg?(T.kg-A.kg)/A.kg:null))+
       kpi('Pre&ccedil;o m&eacute;dio', lxP(T), 'FOB por kg'+(A.kg ? ' &middot; '+lxP(A)+' em '+lxRot(lxMes-100) : ''), trendTag(pr(A)&&pr(T)?(pr(T)-pr(A))/pr(A):null))+
-      kpi('Principal modal', LX_VIA[maior][0], T.kg?nf(100*via(lxMes,maior).kg/T.kg,0)+'% do volume do m&ecirc;s':'', null, 'kpi-value-sm')+
-      kpi('Principal destino', topo.length?esc(topo[0].k):'&ndash;', topo.length?nf(100*topo[0].kg/T.kg,0)+'% do volume, de '+P.length+' destinos':'', null, 'kpi-value-sm')+
+      (filtrado ? kpi('Parte do '+nomeVia, G.kg ? nf(100*T.kg/G.kg,0)+'%' : '&ndash;', 'do volume exportado no m&ecirc;s') :
+        kpi('Principal modal', LX_VIA[maior][0], T.kg?nf(100*via(lxMes,maior).kg/T.kg,0)+'% do volume do m&ecirc;s':'', null, 'kpi-value-sm'))+
+      kpi('Principal destino', topo.length?esc(topo[0].k):'&ndash;', topo.length?nf(100*topo[0].kg/soma(P).kg,0)+'% do volume, de '+P.length+(P.length===1?' destino':' destinos'):'sem destino por modal neste m&ecirc;s', null, 'kpi-value-sm')+
     '</div>'+
-    '<div class="region-title">Modal de transporte</div><div class="col-2-1">'+
+    (filtrado ? chartCard('Volume '+nomeVia+', m&ecirc;s a m&ecirc;s', 'chartLxV', '<span class="badge">toneladas</span>', null, 'tall') :
+    '<div class="col-2-1">'+
       chartCard('Volume por modal, m&ecirc;s a m&ecirc;s', 'chartLxV', '<span class="badge">toneladas</span>', null, 'tall')+
       card('<div class="chart-header"><span class="chart-title">Volume e pre&ccedil;o por modal</span><span class="badge">'+lxRot(lxMes)+'</span></div>'+
         '<div class="table-wrap"><table class="pano-tab">'+cab('Modal')+'<tbody>'+Object.keys(LX_VIA).filter(k=>via(lxMes,k).kg).sort((a,b)=>via(lxMes,b).kg-via(lxMes,a).kg).map(k=>lin(LX_VIA[k][0], via(lxMes,k))).join('')+lin('Total', T)+'</tbody></table></div>', 'chart-card')+
-    '</div>'+
-    '<div class="region-title">Destinos</div><div class="two-col">'+
+    '</div>')+
+    '<div class="region-title">Destinos'+(filtrado ? ' do '+nomeVia : '')+'</div>'+
+    (!topo.length ? card(vazio('O destino por modal vem da Logcomex, que ainda n&atilde;o tem carga para '+lxRot(lxMes)+'.'), 'chart-card') :
+    '<div class="two-col">'+
       card('<div class="chart-header"><span class="chart-title">Volume e pre&ccedil;o por destino</span><span class="badge">'+lxRot(lxMes)+'</span></div>'+
         '<div class="table-wrap"><table class="pano-tab">'+cab('Destino')+'<tbody>'+topo.map(r=>lin(esc(r.k), r)).join('')+(resto.length?lin('Outros '+resto.length+' destinos', soma(resto)):'')+'</tbody></table></div>', 'chart-card')+
       chartCard('Pre&ccedil;o FOB por destino', 'chartLxP', '<span class="badge">US$ por kg</span>', 'Destinos com 1 tonelada ou mais no m&ecirc;s.', 'tall')+
-    '</div>'+
+    '</div>')+
     blocoEmpresas(T)+
     '<div class="chart-note" style="margin:-.5rem 0 1rem">Volume e pre&ccedil;o por modal e destino: Comex Stat (MDIC), exporta&ccedil;&atilde;o do Brasil, NCM 0804.40.00, que junta Hass e abacate tropical. O total inclui embarques sem modal declarado. Exportadores e importadores: Logcomex.</div>';
   RENDER.logcomexCharts();
-  ouveChips('chips-lxm', k => { lxMes = +k; RENDER.logcomex(); });
+  ouveSemana('nav-lxm', k => { lxMes = +k; RENDER.logcomex(); });
+  ouveChips('chips-lxv', k => { lxVia = k; RENDER.logcomex(); });
 };
 RENDER.logcomexCharts = function(){
   const D = DATA.expoBR; if(!D) return;
   const eixo = Array.from(new Set(D.via.map(r=>r.ym))).sort((a,b)=>a-b).slice(-24);
-  mk('chartLxV', {type:'bar', data:{labels:eixo.map(lxRot), datasets:Object.keys(LX_VIA).map(v=>({label:LX_VIA[v][1], backgroundColor:LX_VIA[v][2], borderRadius:2,
+  mk('chartLxV', {type:'bar', data:{labels:eixo.map(lxRot), datasets:Object.keys(LX_VIA).filter(v=>lxVia==='TODAS'||v===lxVia).map(v=>({label:LX_VIA[v][1], backgroundColor:LX_VIA[v][2], borderRadius:2,
       data:eixo.map(m=>{ const r=D.via.find(x=>x.ym===m && x.k===v); return r ? r.kg/1000 : 0; })}))},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.parsed.y,1)+' t'}}},
       scales:{x:{stacked:true, grid:NOGRID}, y:{stacked:true, grid:GRID, ticks:{callback:v=>nf(v,0)+' t'}}}}});
-  const l = D.pais.filter(r=>r.ym===lxMes && r.kg>=1000).map(r=>[r.k, r.fob/r.kg]).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  const l = lxDestinos().filter(r=>r.kg>=1000).map(r=>[r.k, r.fob/r.kg]).sort((a,b)=>b[1]-a[1]).slice(0,15);
   mk('chartLxP', {type:'bar', data:{labels:l.map(x=>x[0]), datasets:[{data:l.map(x=>x[1]), backgroundColor:'#8DC63F', borderRadius:4}]},
     options:{indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'US$ '+nf(c.parsed.x,2)+' por kg'}}}, scales:{x:{grid:GRID, beginAtZero:true, ticks:{callback:v=>'US$ '+nf(v,1)}}, y:{grid:NOGRID}}}});
 };
 
 async function init(){
   atualizaRodape();
-  document.querySelectorAll('.nav-item,.mb-item').forEach(el=>el.addEventListener('click',()=>irPara(el.dataset.page==='panorama'?'precos':el.dataset.page)));
+  document.querySelectorAll('.nav-item,.mb-item').forEach(el=>el.addEventListener('click',()=>irPara(el.dataset.page)));
   RENDER.volume(); jaRenderizou.volume = true;
 
   // tenta o Supabase depois de pintar a tela: se responder, repinta com o dado vivo

@@ -423,9 +423,9 @@ def test_variacao_vazia_sai_da_conta_entre_semanas():
 
 def test_resumo_cirad_tem_seletor_de_semana_e_quebra_de_linha():
     html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
-    assert "chips-semres" in html and "semResumo = k" in html
+    assert "nav-semres" in html and "semResumo = k" in html
     assert "l.every(r => r.conferido === true)" in html
-    assert ".resumo-p { white-space: pre-line" in html
+    assert "function topicos(" in html
 
 
 def test_green_com_o_nome_dentro_da_coluna():

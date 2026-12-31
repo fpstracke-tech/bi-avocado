@@ -572,3 +572,25 @@ def test_logo_e_favicon_da_tfruits():
     for f in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "logo_tfruits.png"):
         assert f in html and (Path(__file__).parents[1] / f).exists()
         assert f"!{f}" in (Path(__file__).parents[1] / ".vercelignore").read_text(encoding="utf-8").split()   # senao a Vercel nao publica
+
+
+def test_janela_de_embarque_no_menu_e_com_ressalva():
+    html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
+    assert html.count('data-page="janela"') == 2 and 'id="page-janela"' in html and "RENDER.janela" in html
+    assert "n&atilde;o garantem o pre&ccedil;o" in html
+
+
+def test_alertas_so_para_a_empresa_e_sem_repetir():
+    import pytest
+    import alertas_mercado as a
+    assert a.destinatarios("Ana@tfruits.com.br, bia@tradeconnex.com") == ["ana@tfruits.com.br", "bia@tradeconnex.com"]
+    with pytest.raises(RuntimeError):
+        a.destinatarios("ana@tfruits.com.br, x@cliente.com")
+    s = [{"dispara": True, "chave": "preco:2026-53"}, {"dispara": True, "chave": "estoque:2026-53"}, {"dispara": False, "chave": "cambio:2026-53"}]
+    assert [x["chave"] for x in a.novos(s, {"preco:2026-53"})] == ["estoque:2026-53"]
+
+
+def test_paginas_de_decisao():
+    html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
+    for k in ("semana", "janela", "conta", "fechamento", "alertas"):
+        assert html.count(f'data-page="{k}"') == 2 and f'id="page-{k}"' in html and f"RENDER.{k} = function" in html

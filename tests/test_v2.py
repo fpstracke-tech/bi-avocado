@@ -554,3 +554,20 @@ def test_grafico_nao_apaga_a_variacao_do_banco():
     assert cirad.mantem_variacao(p, banco) == 2 and p[0]["variacao_eur"] == 0.68
     p = novo(11.20)                                  # preço revisado: a antiga não vale
     assert cirad.mantem_variacao(p, banco) == 0 and p[0]["variacao_eur"] is None
+
+
+def test_saaga_guarda_cada_edicao():
+    import etl_saaga as e
+    assert [e.revisao(f"EU-UK-SUPPLY-2026-Week-44{x}.xlsx") for x in ("", "-update", "-update-1")] == [0, 1, 2]
+    base = {"semana": 5, "origem": "Peru", "variedade": "Hass", "status": "projetado", "edicao_semana": 44,
+            "atualizado_em": "2026-10-30", "arquivo": "x", "extracted_at": "2026-10-30", "estimativa_inicial": 1.0}
+    meta = {"arquivo": "EU-UK-SUPPLY-2026-Week-44-update.xlsx", "ano": 2026, "edicao_semana": 44}
+    h = e.historico([{**base, "ano": 2026, "caixas_mil": 3.0}, {**base, "ano": 2025, "caixas_mil": 2.0},
+                     {**base, "ano": 2026, "semana": 6, "caixas_mil": None}], meta)
+    assert len(h) == 1 and h[0]["revisao"] == 1 and set(e.CHAVE_HIST.split(",")) <= set(h[0])
+
+
+def test_logo_e_favicon_da_tfruits():
+    html = (Path(__file__).parents[1] / "index.html").read_text(encoding="utf-8")
+    for f in ("favicon.svg", "favicon-32x32.png", "apple-touch-icon.png", "logo_tfruits.png"):
+        assert f in html and (Path(__file__).parents[1] / f).exists()

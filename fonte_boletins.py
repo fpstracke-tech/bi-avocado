@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import io
 import os
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -38,6 +39,21 @@ except Exception:         # noqa: BLE001
 
 GRAPH = "https://graph.microsoft.com/v1.0"
 TRANSITORIOS = {408, 429, 500, 502, 503, 504}
+
+
+def nome_original(nome: str) -> str:
+    """
+    O nome sem o carimbo que o flow põe na frente ("20261231-1643 CIRAD ...").
+    Sem tirar, "31-1643" era lido como semana 31 do ano 1643 e desligava as
+    conferências de semana e de ano pelo nome do arquivo.
+    """
+    return re.sub(r"^\d{8}-\d{4}\s+", "", nome)
+
+
+def edicao_do_nome(nome: str) -> tuple[int, int] | None:
+    """(ano, semana) pelo nome do arquivo."""
+    m = re.search(r"(\d{1,2})\s*-\s*(20\d{2})", nome_original(nome))
+    return (int(m.group(2)), int(m.group(1))) if m else None
 
 
 @dataclass
@@ -155,7 +171,10 @@ def listar_sharepoint() -> list[Boletim]:
         saida.append(Boletim(nome, _quando(it.get("lastModifiedDateTime")),
                              baixar, "SharePoint"))
 
-    saida.sort(key=lambda b: (b.quando or datetime.min.replace(tzinfo=timezone.utc),
+    # Pela EDIÇÃO, não pela data do arquivo: a S50/2026 foi enviada fora de
+    # ordem e ficava fora das "5 mais recentes", sem semáforo nem previsão.
+    saida.sort(key=lambda b: (edicao_do_nome(b.nome) or (0, 0),
+                              b.quando or datetime.min.replace(tzinfo=timezone.utc),
                               b.nome), reverse=True)
     print(f"  SharePoint: {len(saida)} PDFs em {cfg['M365_PASTA']}", flush=True)
     return saida

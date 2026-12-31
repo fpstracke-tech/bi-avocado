@@ -4,7 +4,7 @@
 Alarme do boletim CIRAD. Roda no monitor_boletim.yml, separado do ETL, para
 continuar avisando quando o próprio ETL não roda.
 
-Dois casos, porque o boletim pode se perder em dois trechos:
+Três casos, porque o boletim pode se perder em dois trechos:
 
   1. PDF parado: há na pasta do SharePoint um boletim de semana mais nova que
      o último preço do banco, gravado há mais de 6 horas. O ETL não rodou ou
@@ -13,6 +13,10 @@ Dois casos, porque o boletim pode se perder em dois trechos:
      corrente. O boletim da semana N sai na sexta da semana N, então na
      segunda seguinte a distância normal é 1. Em 21/12/2026 o flow vigiava a
      pasta errada do Outlook e o PDF nem chegou ao SharePoint: é este caso.
+
+  3. Leitura incompleta: a última edição entrou, mas falta um bloco (semáforo,
+     previsão, resumo, Green) ou sobrou preço que o extrator não reconheceu. Na
+     S53/2026 o ETL saiu verde sem o Green e sem o semáforo.
 
 A semana é a ISO, a da numeração europeia da CIRAD. O WEEKNUM do Excel coincide
 em 2026 mas fica uma semana adiantado em 2027 e daria alarme falso toda segunda.
@@ -65,6 +69,28 @@ def avalia(ultima: tuple[int, int], boletins, agora: datetime,
     return motivos
 
 
+def lacunas(boletim: dict | None, calibres: list[dict], tem_resumo: bool) -> list[str]:
+    """O que falta na última edição gravada. Sem rede, para testar."""
+    b, faltas = boletim or {}, []
+    for campo, nome in (("semaforo", "a cor do semáforo"), ("semaforo_texto", "o comentário dos estoques"),
+                        ("abertura", "o parágrafo de abertura"), ("previsao", "a previsão")):
+        if not b.get(campo):
+            faltas.append(nome)
+    for var in ("Hass", "Green"):
+        if not any(c["variedade"] == var and re.search(r"\d[.,]\d", c.get("texto_original") or "")
+                   for c in calibres):
+            faltas.append(f"o preço por calibre do {var}")
+    if not tem_resumo:
+        faltas.append("o resumo")
+    # duas praças ou spot na mesma célula é normal; número só, sem faixa, não é
+    for c in calibres:
+        t = c.get("texto_original") or ""
+        if (c.get("preco_min") is None and re.search(r"\d[.,]\d", t)
+                and not re.search(r":|spot|stock", t, re.I)):
+            faltas.append(f"faixa confiável em {c['origem']} {c['calibre']} (\"{t}\")")
+    return faltas
+
+
 def main() -> int:
     import fonte_boletins
     import supabase_upsert
@@ -83,6 +109,17 @@ def main() -> int:
     motivos = avalia(ultima, fonte_boletins.listar_boletins(), datetime.now(timezone.utc),
                      opcao("--limite", 2), opcao("--horas", 6))
     print(f"  último preço no banco: {rotulo}")
+    titulo = f"Boletim CIRAD atrasado: último preço {rotulo}"
+    if not motivos:
+        ed = {"ano": f"eq.{ultima[0]}", "semana": f"eq.{ultima[1]}"}
+        bol = supabase_upsert.select("cirad_boletim", {"select": "*", **ed})
+        faltas = lacunas(bol[0] if bol else None,
+                         supabase_upsert.select("europa_cirad_calibre", {"select": "*", **ed}),
+                         bool(supabase_upsert.select("cirad_resumo", {"select": "secao", **ed})))
+        if faltas:
+            titulo = f"Boletim CIRAD lido pela metade: {rotulo}"
+            motivos.append(f"A edição {rotulo} entrou, mas falta: {'; '.join(faltas)}. Conferir "
+                           "no PDF se a CIRAD publicou o bloco e se o layout mudou.")
     for m in motivos:
         print(f"  ALARME: {m}")
 
@@ -90,7 +127,7 @@ def main() -> int:
     if saida:
         with open(saida, "a", encoding="utf-8") as f:
             f.write(f"ultima={rotulo}\nalarme={'sim' if motivos else 'nao'}\n"
-                    f"motivo={' '.join(motivos)}\n")
+                    f"titulo={titulo}\nmotivo={' '.join(motivos)}\n")
     if not motivos:
         print("  ok")
     return 2 if motivos else 0

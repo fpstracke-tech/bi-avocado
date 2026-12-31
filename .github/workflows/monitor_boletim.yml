@@ -67,6 +67,7 @@ jobs:
           ALARME: ${{ steps.checa.outputs.alarme }}
           ULTIMA: ${{ steps.checa.outputs.ultima }}
           MOTIVO: ${{ steps.checa.outputs.motivo }}
+          TITULO: ${{ steps.checa.outputs.titulo }}
         with:
           script: |
             const repo = { owner: context.repo.owner, repo: context.repo.repo };
@@ -75,7 +76,7 @@ jobs:
             if (process.env.ALARME !== 'sim') {
               for (const i of abertas) {
                 await github.rest.issues.createComment({ ...repo, issue_number: i.number,
-                  body: `Resolvido: último preço no banco é ${process.env.ULTIMA}.` });
+                  body: `Resolvido: último preço no banco é ${process.env.ULTIMA}, com a edição completa.` });
                 await github.rest.issues.update({ ...repo, issue_number: i.number,
                   state: 'closed', state_reason: 'completed' });
               }
@@ -83,9 +84,9 @@ jobs:
             }
             if (abertas.length) { core.info('issue já aberta, sem novo e-mail'); return; }
             const { data: nova } = await github.rest.issues.create({ ...repo,
-              title: `Boletim CIRAD atrasado: último preço ${process.env.ULTIMA}`,
+              title: process.env.TITULO,
               labels: ['boletim-atrasado'],
-              body: `${process.env.MOTIVO}\n\n**Run:** https://github.com/${repo.owner}/${repo.repo}/actions/runs/${context.runId}\n\nFecha sozinha quando o preço novo entrar.` });
+              body: `${process.env.MOTIVO}\n\n**Run:** https://github.com/${repo.owner}/${repo.repo}/actions/runs/${context.runId}\n\nFecha sozinha quando a conferência voltar a passar.` });
             core.setOutput('nova', nova.html_url);
             await github.rest.issues.addAssignees({ ...repo, issue_number: nova.number,
               assignees: ['GiovaneAlmeida44'] }).catch(e => core.warning('Não atribuiu: ' + e.message));

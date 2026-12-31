@@ -13,6 +13,11 @@ on:
         type: boolean
         required: false
         default: false
+      recuperar:
+        description: 'Recuperar as edições antigas (saaga_edicoes_antigas.txt), só no histórico'
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: etl-saaga
@@ -22,7 +27,7 @@ jobs:
   etl:
     name: SAAGA (avocado.co.za → Supabase saaga_oferta_europa)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       issues: write
       contents: read
@@ -57,6 +62,7 @@ jobs:
         run: |
           args=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then args="--dry-run"; fi
+          if [ "${{ inputs.recuperar }}" = "true" ]; then args="$args --recuperar saaga_edicoes_antigas.txt"; fi
           python etl_saaga.py $args
       - name: Abrir issue em caso de falha
         if: failure()
@@ -84,7 +90,7 @@ jobs:
                 'Causas mais comuns:',
                 '1. Página avocado.co.za/export-market sem link .xlsx (mudou o nome do arquivo ou o site caiu).',
                 '2. Layout do Excel mudou: aba Data <ano> sem a linha G/Sk / Hass / Total.',
-                '3. Tabela não criada: rodar supabase_schema_v7_saaga.sql no SQL Editor.',
+                '3. Tabela não criada: rodar supabase_schema_v7_saaga.sql e supabase_schema_v12_saaga_historico.sql no SQL Editor.',
                 '4. Secret `SUPABASE_KEY` expirado ou rotacionado.',
                 '',
                 'Para reproduzir local: `python etl_saaga.py --dry-run`',

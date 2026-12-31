@@ -28,6 +28,13 @@ Uso:
     python etl_saaga.py --dry-run        # só mostra
     python etl_saaga.py --arquivo X.xlsx # lê arquivo local
     python etl_saaga.py --json saida.json
+    python etl_saaga.py --recuperar saaga_edicoes_antigas.txt
+                                         # só o histórico: lê uma lista de edições
+                                         # antigas e NÃO toca em saaga_oferta_europa
+
+Cada rodada também guarda a edição inteira em `saaga_edicoes`, porque a tabela
+principal só tem o retrato mais novo. É o que permite comparar a projeção de uma
+semana qualquer com o que de fato chegou.
 """
 from __future__ import annotations
 
@@ -36,6 +43,7 @@ import io
 import json
 import re
 import sys
+import time
 from datetime import datetime, timezone
 
 import requests
@@ -49,6 +57,8 @@ except ImportError:                                    # pragma: no cover
 PAGINA = "https://avocado.co.za/export-market/"
 TABELA = "saaga_oferta_europa"
 CHAVE = "ano,semana,origem,variedade"
+TABELA_HIST = "saaga_edicoes"
+CHAVE_HIST = "ano,edicao_semana,revisao,semana,origem,variedade"
 HEADERS = {"User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                           "(KHTML, like Gecko) Chrome/125.0 Safari/537.36")}
 
@@ -225,12 +235,73 @@ def resumo(linhas: list[dict], meta: dict) -> None:
             print(f"  {o:10s} S{ult_real}: {s[0]['caixas_mil']:,.1f} mil cx ({s[0]['status']})")
 
 
+def revisao(nome: str) -> int:
+    """0 = original, 1 = '-update', 2 = '-update-1'... A SAAGA republica a mesma semana."""
+    m = re.search(r"-update(?:-(\d+))?(?=\.xlsx)", nome, re.I)
+    return 0 if not m else 1 + int(m.group(1) or 0)
+
+
+def historico(linhas: list[dict], meta: dict) -> list[dict]:
+    """A edição como foi publicada, só com o ano dela (o ano anterior já é fechado)."""
+    if not meta["edicao_semana"]:
+        raise RuntimeError(f"{meta['arquivo']}: sem o número da semana no nome, não dá para guardar a edição")
+    campos = ("ano", "semana", "origem", "variedade", "caixas_mil", "status",
+              "edicao_semana", "atualizado_em", "arquivo", "extracted_at")
+    return [{**{c: r[c] for c in campos}, "revisao": revisao(meta["arquivo"])}
+            for r in linhas if r["ano"] == meta["ano"] and r["caixas_mil"] is not None]
+
+
+def gravar(tabela: str, linhas: list[dict], chave: str) -> None:
+    import supabase_upsert
+    r = supabase_upsert.upsert(tabela, linhas, on_conflict=chave)
+    if r["errors"]:
+        raise RuntimeError(f"{tabela}: {r['errors'][0]}")
+    print(f"  {tabela}: {r['inserted']} linhas gravadas")
+
+
+def baixar(url: str) -> bytes:
+    for t in range(4):
+        try:
+            r = requests.get(url, headers=HEADERS, timeout=120)
+            r.raise_for_status()
+            return r.content
+        except requests.RequestException:
+            if t == 3:
+                raise
+            time.sleep(5 * (t + 1))
+
+
+def recuperar(lista: str, dry_run: bool) -> int:
+    """Edições antigas, uma URL por linha. Uma que falhe não impede as outras."""
+    with open(lista, encoding="utf-8") as f:
+        urls = [u.strip() for u in f if u.strip() and not u.startswith("#")]
+    falhas = []
+    for u in urls:
+        nome = u.split("/")[-1]
+        try:
+            linhas, meta = extrair(baixar(u), nome)
+            hist = historico(linhas, meta)
+            print(f"{nome}: S{meta['edicao_semana']} de {meta['ano']}, {len(hist)} linhas")
+            if not dry_run:
+                gravar(TABELA_HIST, hist, CHAVE_HIST)
+        except Exception as e:                          # noqa: BLE001
+            falhas.append(nome)
+            print(f"  ERRO em {nome}: {e}")
+        time.sleep(1)
+    print(f"recuperadas {len(urls) - len(falhas)} de {len(urls)} edições" + (f"; falharam: {', '.join(falhas)}" if falhas else ""))
+    return 1 if falhas else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--arquivo")
     ap.add_argument("--json")
+    ap.add_argument("--recuperar", metavar="LISTA")
     a = ap.parse_args()
+
+    if a.recuperar:
+        return recuperar(a.recuperar, a.dry_run)
 
     if a.arquivo:
         with open(a.arquivo, "rb") as f:
@@ -238,9 +309,7 @@ def main() -> int:
     else:
         url = achar_xlsx()
         print("baixando", url)
-        r = requests.get(url, headers=HEADERS, timeout=120)
-        r.raise_for_status()
-        conteudo, nome = r.content, url.split("/")[-1]
+        conteudo, nome = baixar(url), url.split("/")[-1]
 
     linhas, meta = extrair(conteudo, nome)
     resumo(linhas, meta)
@@ -249,8 +318,9 @@ def main() -> int:
             json.dump({"meta": meta, "linhas": linhas}, f, ensure_ascii=False)
     if a.dry_run:
         return 0
-    import supabase_upsert
-    supabase_upsert.upsert(TABELA, linhas, on_conflict=CHAVE)
+    # histórico primeiro: se a tabela principal falhar, a edição já está guardada
+    gravar(TABELA_HIST, historico(linhas, meta), CHAVE_HIST)
+    gravar(TABELA, linhas, CHAVE)
     return 0
 
 

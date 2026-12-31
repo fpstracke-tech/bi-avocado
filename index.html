@@ -4,6 +4,9 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>BI Avocado &mdash; TFruits</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32x32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
@@ -62,19 +65,9 @@
     z-index: 100;
   }
 
-  .sidebar-logo {
-    display: flex; align-items: center; gap: .6rem;
-    padding: .6rem .75rem 1.5rem;
-  }
-  .logo-dot {
-    width: 25px; height: 25px; border-radius: 8px;
-    background: var(--green);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 13px; font-weight: 700; color: #0A0D0A;
-    flex-shrink: 0;
-  }
-  .logo-text { font-size: .8rem; font-weight: 700; letter-spacing: .05em; color: var(--text); line-height: 1.2; }
-  .logo-sub  { font-size: .65rem; color: var(--text-2); font-weight: 400; }
+  .sidebar-logo { padding: .4rem .6rem 1.4rem; }
+  .logo-img { display: block; width: 150px; height: auto; }
+  .logo-sub { font-size: .7rem; color: var(--text-2); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; margin-top: .55rem; }
 
   .nav-section { font-size: .6rem; font-weight: 600; letter-spacing: .15em; color: var(--text-3); text-transform: uppercase; padding: 0 .75rem .5rem; margin-top: .25rem; }
 
@@ -483,7 +476,6 @@
 
   /* identidade do produto: logo no verde institucional da marca TFruits */
   :root { --brand-green: #4CAE4F; }
-  .logo-dot { background: var(--brand-green) !important; }
   .status-dot { background: var(--green) !important; box-shadow: 0 0 6px var(--green) !important; }
 
   /* V2 */
@@ -539,11 +531,8 @@
 
   <aside class="sidebar">
     <div class="sidebar-logo">
-      <div class="logo-dot">T</div>
-      <div>
-        <div class="logo-text"><span style="color:var(--text)">T</span><span style="color:var(--orange)">Fruits</span></div>
-        <div class="logo-sub">BI Avocado</div>
-      </div>
+      <img class="logo-img" src="logo_tfruits.png" alt="TFruits" width="150" height="51">
+      <div class="logo-sub">BI Avocado</div>
     </div>
 
     <div class="nav-section">VOLUME E PREÇO</div>
@@ -2415,6 +2404,54 @@ function ultimaReal(rows, ano){
   let u = 0; rows.forEach(r => { if(r.ano===ano && r.real && r.cx>0 && r.semana>u) u = r.semana; }); return u;
 }
 
+/* ── Historico das edicoes da SAAGA (saaga_edicoes) ──────────
+   Le so ao abrir o bloco, uma edicao por vez. Compara o que ainda era projecao
+   na edicao escolhida com o mesmo pedaco (semana, origem) ja confirmado hoje. */
+let histAberto = false, histEd = null, histLista = null; const histCache = {}, HIST_N = 8;
+async function pintaHist(){
+  const S = saaga(), alvo = () => $('hist-corpo'); if(!S || !alvo()) return;
+  try{
+    if(!histLista) histLista = (await sbFetch('v_saaga_edicoes', {select:'ano,edicao_semana,revisao,atualizado_em', order:'ano.desc,edicao_semana.desc'}))
+      .map(e => ({...e, k:e.ano+'-'+e.edicao_semana}));
+    if(!histLista.length){ alvo().innerHTML = card(vazio('Nenhuma edi&ccedil;&atilde;o guardada ainda.'),'chart-card'); return; }
+    if(!histEd) histEd = (histLista[HIST_N] || histLista[histLista.length-1]).k;      // a mais nova com 8 semanas ja decorridas
+    const ed = histEd, e = histLista.find(x=>x.k===ed);
+    if(!histCache[ed]) histCache[ed] = await sbFetch('saaga_edicoes', {select:'semana,origem,variedade,caixas_mil,status',
+      ano:'eq.'+e.ano, edicao_semana:'eq.'+e.edicao_semana, revisao:'eq.'+e.revisao, order:'semana,origem,variedade'});
+    if(ed!==histEd || !alvo()) return;                                               // trocou de edicao enquanto lia
+    const fu = projUni==='t' ? 4 : 1, UVX = projUni==='t' ? 'toneladas' : 'mil caixas de 4 kg', w = e.edicao_semana;
+    const era = saagaFiltra(histCache[ed].map(r=>({...r, cx:+r.caixas_mil*fu})), projVar);
+    const hoje = saagaFiltra(S.rows.filter(r=>r.ano===e.ano && r.cx!=null).map(r=>({...r, cx:r.cx*fu})), projVar), ix = {};
+    hoje.forEach(r => ix[r.semana+'|'+r.origem+'|'+r.variedade] = r);
+    const porO = {}; let prev = 0, veio = 0;
+    era.filter(r=>r.status==='projetado' && r.semana>w && r.semana<=w+HIST_N).forEach(r => { const h = ix[r.semana+'|'+r.origem+'|'+r.variedade];
+      if(!h || !h.real) return; const o = porO[r.origem] = porO[r.origem] || [0,0]; o[0]+=r.cx; o[1]+=h.cx; prev+=r.cx; veio+=h.cx; });
+    const dif = (a,b) => { if(!b) return '&ndash;'; const p = (a/b-1)*100; return Math.abs(p)<.5 ? 'igual' : nf(Math.abs(p),0)+'% '+(p>0?'a mais':'a menos'); };
+    const soma = l => { const m = {}; l.forEach(r=>m[r.semana]=(m[r.semana]||0)+r.cx); return m; }, mE = soma(era), mH = soma(hoje);
+    const nome = x => 'Semana '+x.edicao_semana+' de '+x.ano, nVar = projVar==='Total' ? 'Hass e Green' : projVar;
+    alvo().innerHTML = '<div class="barra">'+navSemana('nav-hist', histLista.map(x=>[x.k, nome(x)]), ed)+'</div>'+
+      card(prev ? '<div class="manchete">Na semana '+w+', a SAAGA previa <b>'+nf(prev,0)+'</b> '+UVX+' para as '+HIST_N+' semanas seguintes. '+
+          (Math.abs(veio/prev-1)<.005 ? 'Chegou praticamente o mesmo.' : 'Chegaram <b>'+nf(veio,0)+'</b>, '+dif(veio,prev)+'.')+'</div>'+
+          '<div class="chart-note">'+nVar+'. Conta s&oacute; o que era proje&ccedil;&atilde;o naquela edi&ccedil;&atilde;o e hoje est&aacute; confirmado; carga j&aacute; embarcada fica de fora.</div>' :
+        vazio('Ainda n&atilde;o h&aacute; o que comparar nesta edi&ccedil;&atilde;o: nada do que ela previa foi confirmado depois.'), 'chart-card')+
+      '<div class="'+(prev?'col-2-1':'')+'">'+
+      chartCard('Previsto na semana '+w+' e o que chegou, '+e.ano, 'chartHist', '<span class="badge">'+UVX+'</span>', 'Total de todas as origens, por semana de chegada na Europa. Fonte: SAAGA.')+
+      (prev ? card('<div class="chart-header"><span class="chart-title">Por origem</span><span class="badge">S'+(w+1)+' a S'+Math.min(52,w+HIST_N)+'</span></div><div class="table-wrap">'+
+        '<table class="pano-tab"><thead><tr><th>Origem</th><th style="text-align:right">Previa</th><th style="text-align:right">Chegou</th><th style="text-align:right">Diferen&ccedil;a</th></tr></thead><tbody>'+
+        Object.entries(porO).filter(([,v])=>v[0]>0||v[1]>0).sort((a,b)=>b[1][1]-a[1][1]).map(([o,v])=>'<tr><td style="color:var(--text);font-weight:600"><span class="dot-or" style="background:'+corOrigem(o)+'"></span>'+esc(o)+'</td>'+
+          '<td class="num">'+cxTx(v[0])+'</td><td class="num">'+cxTx(v[1])+'</td><td class="num">'+dif(v[1],v[0])+'</td></tr>').join('')+'</tbody></table></div>', 'chart-card') : '')+'</div>';
+    ouveSemana('nav-hist', k => { histEd = k; pintaHist(); });
+    const uH = ultimaReal(S.rows, e.ano), v1 = x => x==null ? null : +x.toFixed(1);
+    mk('chartHist', {type:'line', data:{labels:SEMANAS.map(x=>'S'+x), datasets:[
+        {label:'O que chegou', data:SEMANAS.map(x=>x<=uH ? v1(mH[x]) : null), borderColor:'#8DC63F', backgroundColor:'#8DC63F', borderWidth:2, pointRadius:0, tension:.2},
+        {label:'Previsto na semana '+w, data:SEMANAS.map(x=>x>w ? v1(mE[x]) : null), borderColor:'#F47C20', backgroundColor:'#F47C20', borderDash:[5,4], borderWidth:2, pointRadius:w>=50?3:0, tension:.2}]},
+      options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+        plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': '+nf(c.parsed.y,0)+' '+(projUni==='t'?'t':'mil cx')}}},
+        scales:{x:{grid:NOGRID, ticks:{maxTicksLimit:13}}, y:{grid:GRID, beginAtZero:true, title:{display:true, text:UVX}, ticks:{callback:v=>nf(v,0)}}}}});
+  }catch(err){ histLista = histLista && histLista.length ? histLista : null;
+    if(alvo()) alvo().innerHTML = card(vazio('N&atilde;o consegui ler o hist&oacute;rico agora. Feche e abra este bloco para tentar de novo.'),'chart-card'); console.warn('historico SAAGA', err); }
+}
+
 /* ── Projecao de volume Europa ─────────────────────────────── */
 let projVar = 'Hass', projUni = 'cx', projAno = null, projIni = null, projMes = 'todas';
 const mesDaSemana = (ano, sem) => new Date((segundaISO(ano,sem)*7+7)*864e5).getUTCMonth();   // o mes da quinta-feira
@@ -2514,7 +2551,11 @@ RENDER.projecao = function(){
       chartCard('Total acumulado no ano', 'chartProjAcum', '<span class="badge">'+UVX+'</span>', null)+
       card('<div class="chart-header"><span class="chart-title">Por origem</span><span class="badge">S1 a S'+uReal+'</span></div>'+
         '<div class="table-wrap scroll-y">'+tabEst+'</div>', 'chart-card')+
-    '</div>', 'bloco');
+    '</div>', 'bloco')+
+    '<div id="proj-hist">'+verMais('Hist&oacute;rico: o que a SAAGA previa em cada semana e o que chegou', '<div id="hist-corpo">'+card(vazio(CARREGANDO),'chart-card')+'</div>', 'bloco')+'</div>';
+  { const det = document.querySelector('#proj-hist details');
+    det.addEventListener('toggle', () => { histAberto = det.open; if(det.open) pintaHist(); });
+    if(histAberto) det.open = true; }
 
   ouveChips('chips-projuni', k => { projUni = k; RENDER.projecao(); });
   $('proj-tab').addEventListener('click', ev => { const a = ev.target.closest('[data-tano]'), n = ev.target.closest('[data-tnav]'); if(!a && !n) return;

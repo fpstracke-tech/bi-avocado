@@ -542,3 +542,15 @@ def test_resumo_passa_pela_revisao(monkeypatch):
 def test_resumo_sai_sem_asterisco():
     t = resumo.secoes_do_texto(f"## {resumo.SECOES[2]}\n- **Chile:** fim de safra")
     assert t[0][2] == "- Chile: fim de safra"
+
+
+def test_grafico_nao_apaga_a_variacao_do_banco():
+    def novo(preco):
+        return [{"ano": 2026, "semana": 36, "grade": "Hass 18", "preco_eur": preco,
+                 "variacao_eur": None, "variacao_media_pct": None}]
+    banco = [{"ano": 2026, "semana": 36, "grade": "Hass 18", "preco_eur": "11.57",
+              "variacao_eur": "0.68", "variacao_media_pct": "0.0"}]
+    p = novo(11.57)
+    assert cirad.mantem_variacao(p, banco) == 2 and p[0]["variacao_eur"] == 0.68
+    p = novo(11.20)                                  # preço revisado: a antiga não vale
+    assert cirad.mantem_variacao(p, banco) == 0 and p[0]["variacao_eur"] is None

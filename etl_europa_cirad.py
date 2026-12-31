@@ -759,6 +759,25 @@ def green_na_celula(celulas: list[str], pais_coluna: str = "") -> list[tuple]:
     return saida
 
 
+def mantem_variacao(precos: list[dict], gravadas: list[dict]) -> int:
+    """
+    Barra do gráfico só traz o preço. Se o banco já tem a mesma semana com o mesmo
+    preço e a variação da edição original, ela fica: sem isto a edição N+1 apagava a
+    da semana N assim que o PDF N saía da janela de leitura.
+    """
+    banco = {(g["ano"], g["semana"], g["grade"]): g for g in gravadas}
+    n = 0
+    for r in precos:
+        g = banco.get((r["ano"], r["semana"], r["grade"]))
+        if not g or abs(float(g["preco_eur"]) - r["preco_eur"]) > 0.011:
+            continue
+        for campo in ("variacao_eur", "variacao_media_pct"):
+            if r[campo] is None and g.get(campo) is not None:
+                r[campo] = float(g[campo])
+                n += 1
+    return n
+
+
 # ── PARSER ────────────────────────────────────────────────────────────────
 def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
               boletins: list | None = None) -> tuple[list, list]:
@@ -1081,6 +1100,14 @@ def main() -> int:
                 print(f"  Hass 18 S{r['semana']}/{r['ano']}: boletim diz variação "
                       f"{r['variacao_eur']:+.2f}, a conta dá {conta:+.2f}; vale a conta")
                 r["variacao_eur"] = conta
+
+    if supabase_upsert.SUPABASE_URL and supabase_upsert.SUPABASE_KEY and precos:
+        n = mantem_variacao(precos, supabase_upsert.select(TAB_PRECO, {
+            "select": "ano,semana,grade,preco_eur,variacao_eur,variacao_media_pct",
+            "grade": "eq.Hass 18", "variacao_eur": "not.is.null",
+            "ano": f"gte.{min(r['ano'] for r in precos)}", "limit": "1000"}))
+        if n:
+            print(f"  {n} variação(ões) da Hass 18 mantida(s) do banco")
 
     porcal = {}
     for c in sorted(calibres, key=lambda x: (x["ano"], x["semana"])):

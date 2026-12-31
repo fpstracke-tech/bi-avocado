@@ -472,3 +472,8 @@ def test_resumo_passa_pela_revisao(monkeypatch):
     c = _Cliente(txt("rascunho"), "sem seções")
     with pytest.raises(RuntimeError):
         resumo.gera_resumo("boletim", dados, 53, "m")
+
+
+def test_resumo_sai_sem_asterisco():
+    t = resumo.secoes_do_texto(f"## {resumo.SECOES[2]}\n- **Chile:** fim de safra")
+    assert t[0][2] == "- Chile: fim de safra"

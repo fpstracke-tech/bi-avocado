@@ -479,6 +479,37 @@
   :root { --brand-green: #4CAE4F; }
   .status-dot { background: var(--green) !important; box-shadow: 0 0 6px var(--green) !important; }
 
+  /* esta semana, conta do produtor, alertas */
+  .sin { display: grid; grid-template-columns: 1.5fr 1fr; gap: .4rem 1.6rem; border-left: 4px solid var(--border2, #444); padding: .2rem 0 .2rem 1rem; margin-bottom: 1.15rem; }
+  .sin:last-child { margin-bottom: 0; }
+  .sin.alerta { border-color: #F47C20; } .sin.bom { border-color: #8DC63F; } .sin.neutro { border-color: #6B7280; }
+  .sin h4 { font-size: .95rem; line-height: 1.4; color: var(--text); font-weight: 600; margin: 0 0 .25rem; }
+  .sin p { font-size: .76rem; line-height: 1.5; color: var(--text-2); margin: 0; }
+  .sin .faz b { display: block; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); margin-bottom: .2rem; }
+  .sin .faz p { color: var(--text); font-size: .8rem; }
+  .sin a, .lnk { color: var(--green); font-size: .72rem; font-weight: 600; cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; }
+  .campos { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .8rem 1rem; align-items: end; }
+  .campos label { font-size: .7rem; color: var(--text-2); display: block; }
+  .campos .cx { display: flex; align-items: center; margin-top: .3rem; border: 1px solid var(--border2, #444); border-radius: 8px; background: rgba(255,255,255,.03); }
+  .campos .cx:focus-within { border-color: var(--green); }
+  .campos input { flex: 1 1 0; width: 100%; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; font-size: .9rem; font-weight: 600; padding: .5rem .6rem; }
+  .campos .un { font-size: .6rem; color: var(--text-3); padding-right: .6rem; white-space: nowrap; }
+  .campos .tit { grid-column: 1 / -1; font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); font-weight: 700; margin-top: .4rem; }
+  .mailprev { background: #fff; color: #1F2937; border-radius: 10px; padding: 1.2rem 1.3rem; }
+  /* folha do fechamento: branca na tela e no papel */
+  .folha { background: #fff; color: #1F2937; border-radius: 12px; padding: 2rem 2.2rem; max-width: 860px; }
+  .folha .topo { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #4CAE4F; padding-bottom: .8rem; margin-bottom: 1rem; font-size: .7rem; color: #4B5563; }
+  .folha h2 { font-size: 1.35rem; margin: 0 0 .35rem; color: #111827; } .folha .lead { font-size: .92rem; line-height: 1.5; margin: 0 0 1rem; }
+  .folha h3 { font-size: .85rem; margin: 1.1rem 0 .45rem; color: #111827; }
+  .folha .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; } .folha .nums div { border: 1px solid #E5E7EB; border-radius: 8px; padding: .6rem .7rem; }
+  .folha .nums b { display: block; font-size: 1.15rem; color: #111827; } .folha .nums span { font-size: .64rem; color: #4B5563; line-height: 1.35; display: block; }
+  .folha .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; } .folha .gr { height: 175px; position: relative; }
+  .folha table { width: 100%; border-collapse: collapse; font-size: .74rem; } .folha th { text-align: left; font-size: .62rem; color: #4B5563; border-bottom: 1px solid #D1D5DB; padding: .3rem .2rem; background: none; letter-spacing: 0; text-transform: none; } .folha td { border-bottom: 1px solid #E5E7EB; padding: .32rem .2rem; color: #1F2937; }
+  .folha th.n, .folha td.n { text-align: right; font-variant-numeric: tabular-nums; } .folha ul { margin: 0; padding-left: 1.1rem; font-size: .8rem; line-height: 1.55; } .folha .fonte { font-size: .62rem; color: #6B7280; margin-top: 1rem; line-height: 1.45; }
+  @media (max-width: 768px) { .sin { grid-template-columns: 1fr; } .folha { padding: 1.2rem 1rem; } .folha .nums { grid-template-columns: 1fr 1fr; } .folha .dois { grid-template-columns: 1fr; } }
+  @media print { @page { size: A4; margin: 12mm; } html, body, .app, .main { background: #fff !important; display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; }
+    .sidebar, .mobile-bar, .nao-imprime { display: none !important; } #page-fechamento .page-header { display: none; } .folha { padding: 0; max-width: none; border-radius: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
   /* janela de embarque */
   .jan-faixa { display: grid; grid-template-columns: repeat(23, minmax(0,1fr)); gap: 3px; margin: .9rem 0 .5rem; }
   .jan-faixa button { border: 1px solid transparent; border-radius: 6px; padding: .45rem 0 .4rem; font: inherit; font-size: .66rem; font-weight: 700; color: #0A0D0A; cursor: pointer; line-height: 1.25; }
@@ -554,10 +585,14 @@
       <div class="logo-sub">BI Avocado</div>
     </div>
 
-    <div class="nav-section">VOLUME E PREÇO</div>
-    <div class="nav-item active" data-page="volume"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Brasil e Peru</div>
-    <div class="nav-section" style="margin-top:.75rem">DECISÃO</div>
+    <div class="nav-section">DECISÃO</div>
+    <div class="nav-item active" data-page="semana"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>Esta Semana</div>
     <div class="nav-item" data-page="janela"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2.5 4h-13z"/><path d="M6 17V9h5v8"/><path d="M11 12h6v5"/><path d="M14 3v5"/><path d="M11.5 5.5L14 3l2.5 2.5"/></svg>Janela de Embarque</div>
+    <div class="nav-item" data-page="conta"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>Conta do Produtor</div>
+    <div class="nav-item" data-page="fechamento"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 17v-3M13 17v-6M16 17v-2"/></svg>Fechamento de Safra</div>
+    <div class="nav-item" data-page="alertas"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Alertas</div>
+    <div class="nav-section" style="margin-top:.75rem">VOLUME E PREÇO</div>
+    <div class="nav-item" data-page="volume"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>Brasil e Peru</div>
     <div class="nav-section" style="margin-top:.75rem">MERCADOS</div>
     <div class="nav-item" data-page="panorama"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>Panorama Mundial</div>
     <div class="nav-item" data-page="projecao"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume na Europa</div>
@@ -578,7 +613,11 @@
   </aside>
 
   <main class="main">
-    <section class="page active" id="page-volume"></section>
+    <section class="page active" id="page-semana"></section>
+    <section class="page" id="page-conta"></section>
+    <section class="page" id="page-fechamento"></section>
+    <section class="page" id="page-alertas"></section>
+    <section class="page" id="page-volume"></section>
     <section class="page" id="page-janela"></section>
     <section class="page" id="page-precos"></section>
     <section class="page" id="page-projecao"></section>
@@ -595,8 +634,12 @@
 </div>
 
 <div class="mobile-bar">
-    <div class="mb-item active" data-page="volume"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>BR/PE</div>
+    <div class="mb-item active" data-page="semana"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>Semana</div>
     <div class="mb-item" data-page="janela"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h18l-2.5 4h-13z"/><path d="M6 17V9h5v8"/><path d="M11 12h6v5"/><path d="M14 3v5"/><path d="M11.5 5.5L14 3l2.5 2.5"/></svg>Embarque</div>
+    <div class="mb-item" data-page="conta"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg>Conta</div>
+    <div class="mb-item" data-page="fechamento"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 17v-3M13 17v-6M16 17v-2"/></svg>Safra</div>
+    <div class="mb-item" data-page="alertas"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Alertas</div>
+    <div class="mb-item" data-page="volume"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>BR/PE</div>
     <div class="mb-item" data-page="panorama"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg>Panorama</div>
     <div class="mb-item" data-page="projecao"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume</div>
     <div class="mb-item" data-page="resumo"><svg class="mb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>CIRAD</div>
@@ -3103,6 +3146,218 @@ RENDER.preditiva = function(){
       scales:{x:{title:{display:true, text:'volume na semana, mil caixas de 4 kg'}}, y:{title:{display:true, text:'€ por caixa de 4 kg'}}}}});
 };
 
+/* ══ DECISAO ═════════════════════════════════════════════════
+   Esta Semana e Alertas usam as MESMAS regras (sinaisMercado). O e-mail de alerta
+   (alertas_mercado.py) abre esta pagina e le resumoAlertas(): a regra mora so aqui.
+   Regras fixas, sem texto de IA. */
+const LIM = {preco1:.05, preco4:.10, calibre:.05, cambio:.03, saaga:.10, janela:4};
+const RUMO = {sobe:'em alta', sobe_forte:'em forte alta', cai:'em queda', cai_forte:'em forte queda', estavel:'est&aacute;vel', estavel_sobe:'est&aacute;vel a subir', estavel_cai:'est&aacute;vel a cair'};
+const ir = (k, t) => '<button type="button" class="lnk" data-ir="'+k+'">'+t+'</button>';
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-ir]'); if(b) irPara(b.dataset.ir); });
+let decP = null;
+/* cambio dos ultimos dias e as duas edicoes mais novas da SAAGA; o que falhar fica de fora */
+function dadosDecisao(){
+  if(decP) return decP;
+  return decP = (async () => { const D = {};
+    try{ const de = new Date(Date.now()-45*864e5).toISOString().slice(0,10), m = {};
+      (await sbFetch('cambio', {select:'par,data,valor', par:'in.("USD/BRL","USD/EUR")', data:'gte.'+de, order:'data.asc,par.asc'})).forEach(r => (m[r.data]=m[r.data]||{})[r.par] = +r.valor);
+      D.eur = Object.keys(m).sort().filter(d=>m[d]['USD/BRL'] && m[d]['USD/EUR']).map(d=>({d, v:m[d]['USD/BRL']/m[d]['USD/EUR'], usd:m[d]['USD/BRL']}));
+    }catch(e){ console.warn('cambio historico', e.message); }
+    try{ const e = await sbFetch('v_saaga_edicoes', {select:'ano,edicao_semana,revisao', order:'ano.desc,edicao_semana.desc'});
+      if(e.length > 1 && e[0].ano === e[1].ano) D.ed = await Promise.all(e.slice(0,2).map(async x => ({w:x.edicao_semana, ano:x.ano,
+        l:await sbFetch('saaga_edicoes', {select:'semana,origem,caixas_mil', ano:'eq.'+x.ano, edicao_semana:'eq.'+x.edicao_semana, revisao:'eq.'+x.revisao, variedade:'eq.Hass', order:'semana,origem'})})));
+    }catch(e){ console.warn('edicoes SAAGA', e.message); }
+    DATA.decisao = D; return D; })();
+}
+const pct1 = d => nf(Math.abs(d)*100,1)+'%';
+const mov = (d, sobe, cai, igual) => Math.abs(d)<.0005 ? (igual||'ficou igual') : (d>0?sobe:cai)+' '+pct1(d);
+function sinaisMercado(){
+  const L = [], E = DATA.precos.europa||{}, r = E.referencia, D = DATA.decisao||{}, B = janBase();
+  const add = (id, nome, regra, atual, dispara, tom, frase, detalhe, acao, pag, link) => L.push({id, nome, regra, atual, dispara:!!dispara, tom, frase, detalhe, acao, pag, link});
+  if(r && r.valor && E.series){
+    const pts = Object.keys(E.series).flatMap(a=>E.series[a].map(x=>({k:segundaISO(+a,x.semana), v:x.valor}))), k = segundaISO(r.ano,r.semana), em = n => (pts.find(x=>x.k===k-n)||{}).v;
+    const d1 = em(1) ? r.valor/em(1)-1 : null, d4 = em(4) ? r.valor/em(4)-1 : null, m2 = r.variacao_media_pct;
+    add('preco','Pre&ccedil;o do Hass na Europa','Mudan&ccedil;a de 5% na semana ou 10% em 4 semanas',(d1==null?'':janPct(d1)+' na semana')+(d4==null?'':(d1==null?'':', ')+janPct(d4)+' em 4 semanas'),
+      Math.abs(d1||0)>=LIM.preco1 || Math.abs(d4||0)>=LIM.preco4, (d4||d1||0)<=-.02?'alerta':(d4||d1||0)>=.02?'bom':'neutro',
+      'O Hass calibre 18 est&aacute; em &euro; '+nf(r.valor,2)+' a caixa'+(d4!=null ? ': '+mov(d4,'subiu','caiu')+' em 4 semanas' : '')+'.',
+      (d1!=null ? 'Na semana, '+mov(d1,'subiu','caiu')+'. ' : '')+(m2!=null ? (Math.abs(m2)<.5 ? 'Est&aacute; na m&eacute;dia das duas &uacute;ltimas safras.' : 'Est&aacute; '+nf(Math.abs(m2),0)+'% '+(m2<0?'abaixo':'acima')+' da m&eacute;dia das duas &uacute;ltimas safras.') : ''),
+      (d4||0)<=-.02 ? 'Negociar com base no pre&ccedil;o de hoje. N&atilde;o fechar conta contando com alta.' : (d4||0)>=.02 ? 'Aproveitar a alta para acertar pre&ccedil;o e volume das pr&oacute;ximas cargas.' : 'Manter a refer&ecirc;ncia atual nas negocia&ccedil;&otilde;es.', 'resumo','Ver pre&ccedil;os por calibre');
+  }
+  const bo = (DATA.boletim||[]), b0 = bo[0], b1 = bo[1], cor = {verde:'verde', laranja:'amarelo', vermelho:'vermelho'}, peso = {verde:0, laranja:1, vermelho:2};
+  if(b0 && cor[b0.semaforo]){ const pior = b1 && peso[b0.semaforo]>peso[b1.semaforo], mudou = b1 && cor[b1.semaforo] && b1.semaforo!==b0.semaforo;
+    add('estoque','Sinal dos estoques','Piorou contra o boletim anterior, ou est&aacute; vermelho','Sinal '+cor[b0.semaforo], pior||b0.semaforo==='vermelho', b0.semaforo==='verde'?'bom':'alerta',
+      mudou ? 'O sinal dos estoques na Europa '+(pior?'piorou':'melhorou')+': de '+cor[b1.semaforo]+' para '+cor[b0.semaforo]+'.' : 'O sinal dos estoques na Europa segue '+cor[b0.semaforo]+'.',
+      'Boletim da CIRAD da semana '+b0.semana+(mudou ? ', contra o da semana '+b1.semana : '')+'.',
+      b0.semaforo==='verde' ? 'H&aacute; espa&ccedil;o para oferecer volume. Confirmar com os importadores o que falta de calibre.' : b0.semaforo==='laranja' ? 'Perguntar ao importador quanto ele tem em estoque, por calibre, antes de confirmar carga.' : 'Evitar embarque sem venda acertada.', 'resumo','Ver o resumo da semana'); }
+  const pv = b0 && b0.previsao, po = pv && pv.oferta && pv.oferta.Hass && pv.oferta.Hass.tendencia, pp = pv && pv.preco && pv.preco.Hass && pv.preco.Hass.tendencia;
+  if(po && pp && TEND[po[0]] && TEND[pp[0]]){ const sobe = /sobe/.test(po[0]), cai = /cai/.test(pp[0]);
+    add('perspectiva','Perspectiva da CIRAD','Volume subindo forte ou pre&ccedil;o caindo','Volume: '+TEND[po[0]][1]+'. Pre&ccedil;o: '+TEND[pp[0]][1], po[0]==='sobe_forte'||pp[0]==='cai'||pp[0]==='cai_forte', cai?'alerta':/sobe/.test(pp[0])?'bom':'neutro',
+      'Para as pr&oacute;ximas semanas, a CIRAD espera volume '+RUMO[po[0]]+' e pre&ccedil;o '+RUMO[pp[0]]+'.',
+      'Hass, boletim da semana '+b0.semana+'.', cai&&sobe ? 'Fechar logo o pre&ccedil;o do que j&aacute; est&aacute; pronto para embarcar.' : cai ? 'Evitar deixar carga em aberto, sem pre&ccedil;o acertado.' : 'Sem press&atilde;o para vender: d&aacute; para negociar com calma.', 'resumo','Ver a perspectiva'); }
+  if(r && E.grades){ const g = E.grades.filter(x=>/^Hass/.test(x.grade) && x.grade!=='Hass 18' && x.variacao_media_pct!=null).sort((a,b)=>b.variacao_media_pct-a.variacao_media_pct);
+    if(g.length>1){ const a = g[0], z = g[g.length-1], q = E.grades.filter(x=>x.variacao_eur!=null).map(x=>({g:x.grade, d:x.variacao_eur/(x.preco-x.variacao_eur)})).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d))[0], n = x => nomeGrade(x.grade).toLowerCase(), m = v => Math.abs(v)<.5 ? 'na m&eacute;dia' : nf(Math.abs(v),0)+'% '+(v<0?'abaixo da':'acima da')+' m&eacute;dia';
+      add('calibre','Pre&ccedil;o por calibre','Algum calibre muda 5% ou mais na semana', q ? nomeGrade(q.g)+': '+janPct(q.d) : 'sem varia&ccedil;&atilde;o publicada', q && Math.abs(q.d)>=LIM.calibre, 'neutro',
+        'O '+n(a)+' &eacute; o mais firme e o '+n(z)+' &eacute; o que mais sofre.', 'Contra as duas &uacute;ltimas safras: '+n(a)+' '+m(a.variacao_media_pct)+', '+n(z)+' '+m(z.variacao_media_pct)+'.',
+        'Dar prefer&ecirc;ncia ao '+n(a)+' na sele&ccedil;&atilde;o e s&oacute; embarcar '+n(z)+' com pre&ccedil;o combinado.', 'resumo','Ver pre&ccedil;os por calibre'); } }
+  if(D.eur && D.eur.length){ const u = D.eur[D.eur.length-1], lim = new Date(new Date(u.d+'T12:00:00Z')-7*864e5).toISOString().slice(0,10), a = D.eur.filter(x=>x.d<=lim).pop(), d = a ? u.v/a.v-1 : null;
+    add('cambio','Euro em real','Mudan&ccedil;a de 3% em 7 dias','R$ '+nf(u.v,2)+(d==null?'':', '+janPct(d)+' em 7 dias'), Math.abs(d||0)>=LIM.cambio, (d||0)<=-.01?'alerta':(d||0)>=.01?'bom':'neutro',
+      'O euro est&aacute; em R$ '+nf(u.v,2)+(d==null?'':Math.abs(d)<.005?', praticamente igual &agrave; semana passada':': '+mov(d,'subiu','caiu')+' em 7 dias')+'.', 'Cota&ccedil;&atilde;o de '+dtBR(u.d)+'.'+(r&&r.valor?' Cada R$ 0,10 no euro muda R$ '+nf(r.valor/4*.1,2)+' por kg na venda.':''),
+      Math.abs(d||0)>=.01 ? 'Refazer a conta do produtor com o euro de hoje.' : 'Nada a mudar na conta por causa do c&acirc;mbio.', 'conta','Abrir a conta do produtor'); }
+  const T = B && janTrecho(B);
+  if(T){ const h = new Date(), k0 = segundaISO(anoISO(h),semanaISO(h)), ab = segundaISO(B.alvo,T[0]-janViagem)-k0, fe = segundaISO(B.alvo,T[1]-janViagem)-k0, per = janDia(B.alvo,T[0]-janViagem)+' a '+janDia(B.alvo,T[1]-janViagem,6);
+    add('janela','Janela de embarque','Faltam 4 semanas ou menos para abrir, ou est&aacute; aberta', ab>0 ? 'Abre em '+ab+' semana'+(ab>1?'s':'') : fe>=0 ? 'Aberta' : 'Fechada', ab<=LIM.janela && fe>=0, ab>LIM.janela?'neutro':fe>=0?'bom':'neutro',
+      ab>0 ? 'Falta'+(ab>1?'m':'')+' '+ab+' semana'+(ab>1?'s':'')+' para abrir a melhor janela de embarque da safra '+B.alvo+'.' : fe>=0 ? 'A melhor janela de embarque est&aacute; aberta e fecha em '+(fe+1)+' semana'+(fe?'s':'')+'.' : 'A melhor janela de embarque desta safra j&aacute; passou.', 'Embarques de '+per+', pela m&eacute;dia de '+B.anos.length+' safras.',
+      ab>LIM.janela ? 'Levantar com os produtores quem ter&aacute; Hass no ponto nesse per&iacute;odo, por calibre.' : ab>0 ? 'Reservar espa&ccedil;o nos navios e fechar a programa&ccedil;&atilde;o de colheita.' : fe>=0 ? 'Priorizar o embarque do que estiver pronto agora.' : 'Embarcar s&oacute; com venda acertada.', 'janela','Abrir a janela de embarque'); }
+  if(D.ed && D.ed.length===2){ const [n,a] = D.ed, ini = n.w+1, fim = Math.min(52,n.w+8), som = (e,o) => e.l.filter(x=>x.semana>=ini&&x.semana<=fim&&(!o||x.origem===o)).reduce((t,x)=>t+ +x.caixas_mil,0), h = new Date(), velho = segundaISO(anoISO(h),semanaISO(h)) > segundaISO(n.ano,fim);
+    const t1 = som(n), t0 = som(a), d = t0 ? t1/t0-1 : null, p0 = som(a,'Peru'), dp = p0>=500 ? som(n,'Peru')/p0-1 : null;
+    if(!velho && d!=null) add('saaga','Previs&atilde;o de volume da SAAGA','A previs&atilde;o das pr&oacute;ximas 8 semanas muda 10% ou mais', janPct(d)+' contra a edi&ccedil;&atilde;o anterior', Math.abs(d)>=LIM.saaga||Math.abs(dp||0)>=LIM.saaga, d>=.03?'alerta':d<=-.03?'bom':'neutro',
+      'A SAAGA '+(Math.abs(d)<.005?'manteve':d>0?'aumentou':'reduziu')+' a previs&atilde;o de chegadas na Europa'+(Math.abs(d)<.005?'':' em '+pct1(d))+'.','Hass, S'+ini+' a S'+fim+', edi&ccedil;&atilde;o da semana '+n.w+' contra a da semana '+a.w+'.'+(dp!=null?' Peru: '+janPct(dp)+'.':''),
+      d>=.03 ? 'Contar com mais concorr&ecirc;ncia: antecipar as vendas dessas semanas.' : d<=-.03 ? 'Menos fruta chegando: segurar o pre&ccedil;o nas negocia&ccedil;&otilde;es.' : 'Manter a programa&ccedil;&atilde;o.', 'projecao','Ver o volume por origem');
+    else if(velho) add('saaga','Previs&atilde;o de volume da SAAGA','A previs&atilde;o das pr&oacute;ximas 8 semanas muda 10% ou mais','Aguardando a edi&ccedil;&atilde;o de '+(n.ano+1), false,'neutro','A SAAGA ainda n&atilde;o publicou a previs&atilde;o de volume de '+(n.ano+1)+'.','A &uacute;ltima edi&ccedil;&atilde;o &eacute; a da semana '+n.w+' de '+n.ano+'.','Usar o hist&oacute;rico da janela de embarque at&eacute; ela sair.','projecao','Ver o volume por origem'); }
+  return L;
+}
+const sinHtml = x => '<div class="sin '+x.tom+'"><div><h4>'+x.frase+'</h4><p>'+x.detalhe+' '+ir(x.pag,x.link)+'</p></div><div class="faz"><b>O que fazer</b><p>'+x.acao+'</p></div></div>';
+const COMO_SINAIS = 'As frases saem de regras fixas sobre os dados do pr&oacute;prio BI, sem texto de intelig&ecirc;ncia artificial. A sugest&atilde;o &eacute; um ponto de partida: quem conhece o cliente e o pomar decide.';
+
+RENDER.semana = function(){
+  const h = new Date(), topo = pageHeader('Decis&atilde;o &middot; em teste','Esta Semana','O que mudou no mercado do Hass e o que isso pede da TFruits. Semana '+semanaISO(h)+' de '+anoISO(h)+'.');
+  const pinta = () => { const S = sinaisMercado().map((x,i)=>({...x,i})).sort((a,b)=>(b.dispara-a.dispara)||(a.tom==='neutro')-(b.tom==='neutro')||a.i-b.i), de = id => S.find(x=>x.id===id);
+    if(!S.length){ $('page-semana').innerHTML = topo+card(vazio(CARREGANDO),'chart-card'); return; }
+    const E = DATA.precos.europa||{}, r = E.referencia, D = DATA.decisao||{}, u = D.eur && D.eur[D.eur.length-1], n = S.filter(x=>x.dispara).length, arg = DATA.precos.argentina && avisoArgentina(DATA.precos.argentina.ultimo, h);
+    const parado = [arg && /sem pre/.test(arg) ? 'Argentina: sem pre&ccedil;o novo desde '+DATA.precos.argentina.ultimo.data.split('-').reverse().join('/')+'.' : null,
+      r && segundaISO(anoISO(h),semanaISO(h))-segundaISO(r.ano,r.semana)>1 ? 'Europa: o &uacute;ltimo pre&ccedil;o da CIRAD &eacute; da semana '+r.semana+'.' : null].filter(Boolean);
+    $('page-semana').innerHTML = topo+'<div class="kpi-grid">'+
+        (r&&r.valor ? kpi('Hass calibre 18 na Europa','&euro;&nbsp;'+nf(r.valor,2),'por caixa de 4 kg, semana '+r.semana, trendTag(r.anterior&&r.anterior.valor?r.valor/r.anterior.valor-1:null)) : '')+
+        (de('estoque') ? kpi('Estoques na Europa', de('estoque').atual, 'boletim da CIRAD', null, 'kpi-value-sm') : '')+
+        (u ? kpi('Euro','R$&nbsp;'+nf(u.v,2),'d&oacute;lar a R$ '+nf(u.usd,2)+', em '+dtBR(u.d)) : '')+
+        (de('janela') ? kpi('Janela de embarque', de('janela').atual, de('janela').detalhe.split(',')[0].replace('Embarques de ','embarques de '), null, 'kpi-value-sm') : '')+'</div>'+
+      card('<div class="chart-header"><span class="chart-title">O que mudou e o que fazer</span><span class="badge">'+(n ? n+(n>1?' alertas ligados':' alerta ligado') : 'nenhum alerta ligado')+'</span></div>'+S.slice(0,5).map(sinHtml).join(''),'chart-card')+
+      (S.length>5 ? verMais('Ver mais '+(S.length-5)+(S.length>6?' pontos':' ponto'), card(S.slice(5).map(sinHtml).join(''),'chart-card'),'bloco') : '')+
+      (parado.length ? '<div style="margin:0 0 1rem">'+aviso('<b>Dado parado.</b> '+parado.join(' '))+'</div>' : '')+'<div class="chart-note">'+COMO_SINAIS+'</div>'; };
+  pinta(); if(!DATA.decisao) dadosDecisao().then(pinta);
+};
+
+/* ── Alertas ───────────────────────────────────────────────── */
+function emailAlertas(S){
+  const on = S.filter(x=>x.dispara), limpaT = x => x.replace(/<[^>]+>/g,'');
+  const assunto = on.length ? 'BI Avocado: '+on.length+(on.length>1?' alertas':' alerta')+' de mercado' : 'BI Avocado: nenhum alerta';
+  const html = '<div style="font-family:Arial,sans-serif;max-width:600px;color:#1F2937"><p style="margin:0 0 4px;font-size:12px;color:#4B5563">BI Avocado, TFruits</p><h2 style="margin:0 0 16px;font-size:19px;color:#111827">'+(on.length?'O que mudou no mercado do Hass':'Nenhum alerta ligado')+'</h2>'+
+    on.map(x=>'<div style="border-left:4px solid '+(x.tom==='bom'?'#4CAE4F':'#E05A1A')+';padding:2px 0 2px 12px;margin:0 0 16px"><p style="margin:0 0 4px;font-size:15px;font-weight:bold;color:#111827">'+limpaT(x.frase)+'</p><p style="margin:0 0 6px;font-size:13px;color:#4B5563">'+limpaT(x.detalhe)+'</p><p style="margin:0;font-size:13px"><b>O que fazer:</b> '+limpaT(x.acao)+'</p></div>').join('')+
+    '<p style="font-size:13px;margin:0"><a href="https://biavocado.tfruits.com.br" style="color:#2E7D32">Abrir o BI</a></p><p style="font-size:11px;color:#6B7280;margin:14px 0 0">Uso interno da TFruits e da Tradeconnex. Pre&ccedil;os: CIRAD. Volume: SAAGA.</p></div>';
+  return {assunto, html, ids:on.map(x=>x.id)};
+}
+/* lida pelo alertas_mercado.py */
+async function resumoAlertas(){ await dadosDecisao(); const S = sinaisMercado(), r = (DATA.precos.europa||{}).referencia||{}, h = new Date(), b = (DATA.boletim||[])[0]||{}, e = ((DATA.decisao||{}).ed||[])[0]||{};
+  const chave = {preco:r.ano+'-'+r.semana, calibre:r.ano+'-'+r.semana, estoque:b.ano+'-'+b.semana, perspectiva:b.ano+'-'+b.semana, saaga:e.ano+'-'+e.w}, sem = anoISO(h)+'-'+semanaISO(h);
+  return {vivo:FONTE_DADOS.modo==='ao vivo', sinais:S.map(x=>({id:x.id, dispara:x.dispara, atual:x.atual, chave:x.id+':'+(chave[x.id]||sem)})), email:ids=>emailAlertas(S.filter(x=>ids.includes(x.id)))}; }
+RENDER.alertas = function(){
+  const topo = pageHeader('Decis&atilde;o &middot; em teste','Alertas','Quando o mercado passa de um limite, a equipe recebe um e-mail sem precisar abrir o BI.');
+  const pinta = () => { const S = sinaisMercado(), M = emailAlertas(S);
+    $('page-alertas').innerHTML = topo+'<div style="margin-bottom:1rem">'+aviso('<b>O envio ainda n&atilde;o est&aacute; ligado.</b> Falta definir quem recebe e aprovar os limites abaixo.')+'</div>'+
+      card('<div class="chart-header"><span class="chart-title">O que &eacute; acompanhado</span><span class="badge">situa&ccedil;&atilde;o de hoje</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Alerta</th><th>Quando liga</th><th>Hoje</th><th>Situa&ccedil;&atilde;o</th></tr></thead><tbody>'+
+        S.map(x=>'<tr><td style="color:var(--text);font-weight:600">'+x.nome+'</td><td style="white-space:normal">'+x.regra+'</td><td style="white-space:normal">'+x.atual+'</td><td><span class="ntag'+(x.dispara?' orange':'')+'">'+(x.dispara?'Ligado':'Normal')+'</span></td></tr>').join('')+'</tbody></table></div>','chart-card')+
+      card('<div class="chart-header"><span class="chart-title">Como o e-mail chegaria hoje</span></div><p style="font-size:.76rem;color:var(--text-2);margin:0 0 .7rem">Assunto: <b style="color:var(--text)">'+M.assunto+'</b></p><div class="mailprev">'+M.html+'</div>'+
+        '<div class="chart-note" style="margin-top:.8rem">Conferido uma vez por dia &uacute;til. Cada alerta sai uma vez s&oacute; por boletim ou semana, para n&atilde;o encher a caixa de entrada.</div>','chart-card'); };
+  pinta(); if(!DATA.decisao) dadosDecisao().then(pinta);
+};
+
+/* ── Conta do produtor ─────────────────────────────────────── 
+   Do preco na Europa ate o que sobra por kg no Brasil. Nenhum custo vem pronto: nao
+   ha base com eles. Os numeros digitados ficam so no navegador de quem digitou. */
+const CP_KG = 23760, CP = [
+  ['tit','Venda na Europa'],['preco','Pre&ccedil;o por caixa de 4 kg','&euro;'],['perda','Perda e descarte na chegada','%'],['euro','Euro','R$'],['dolar','D&oacute;lar','R$'],
+  ['tit','Custos na Europa'],['comImp','Comiss&atilde;o do importador','% da venda',1],['desp','Despesas na chegada','&euro; por caixa',1],['imposto','Imposto de importa&ccedil;&atilde;o','%',1],
+  ['tit','Viagem e porto'],['frete','Frete mar&iacute;timo e seguro','US$ por container',1],['porto','Porto e documenta&ccedil;&atilde;o','R$ por container',1],['interno','Transporte at&eacute; o porto','R$ por container',1],
+  ['tit','No Brasil'],['emb','Embalagem e packing house','R$ por kg',1],['comTf','Comiss&atilde;o da TFruits','% da venda',1],
+  ['tit','Compara&ccedil;&atilde;o'],['alvo','Quanto o produtor recebe vendendo no Brasil, ou quer receber','R$ por kg']];
+const CP_EX = {comImp:'8', desp:'1,00', imposto:'4', frete:'5500', porto:'4500', interno:'9000', emb:'2,20', comTf:'3', perda:'3', alvo:'7,00'};
+let cp = null, cpEx = false;
+const cpN = v => { const x = parseFloat(String(v==null?'':v).trim().replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); return isNaN(x) ? null : x; };
+function cpCalc(o){
+  const g = k => cpN(o[k])||0, V = g('preco')*g('euro')*JAN_CX*(1-g('perda')/100), ci = V*g('comImp')/100, ds = g('desp')*g('euro')*JAN_CX, im = (V-ci-ds)*(g('imposto')/100)/(1+g('imposto')/100),
+    p = [['Comiss&atilde;o do importador',ci],['Despesas na chegada',ds],['Imposto de importa&ccedil;&atilde;o',im],['Frete mar&iacute;timo e seguro',g('frete')*g('dolar')],['Porto e documenta&ccedil;&atilde;o',g('porto')],['Transporte at&eacute; o porto',g('interno')],['Embalagem e packing house',g('emb')*CP_KG],['Comiss&atilde;o da TFruits',V*g('comTf')/100]];
+  return {V, p, sobra:V-p.reduce((t,x)=>t+x[1],0)};
+}
+const cpKg = o => cpCalc(o).sobra/CP_KG;
+const cpMin = (o,alvo) => { const a = cpKg({...o,preco:'0'}), b = cpKg({...o,preco:'1'}); return b>a ? (alvo-a)/(b-a) : null; };   // a conta e linear no preco
+function cpResultado(){
+  const R = cpCalc(cp), kg = R.sobra/CP_KG, falta = CP.filter(c=>c[3] && cpN(cp[c[0]])==null).map(c=>c[1].charAt(0).toLowerCase()+c[1].slice(1)), alvo = cpN(cp.alvo), B = janBase(), min = alvo!=null ? cpMin(cp,alvo) : null;
+  const m = v => 'R$ '+nf(v/1000,1)+' mil', med = k => { if(!B) return null; const w = Object.values(B.sem).filter(x=>x.sinal===k); return w.length ? w.reduce((t,x)=>t+x.preco,0)/w.length : null; };
+  if(cpN(cp.preco)==null || cpN(cp.euro)==null || cpN(cp.dolar)==null) return card(vazio('Preencha o pre&ccedil;o, o euro e o d&oacute;lar.'),'chart-card');
+  if(falta.length===CP.filter(c=>c[3]).length) return card('<div class="chart-header"><span class="chart-title">Quanto sobra para o produtor</span></div><div class="manchete">Preencha os custos para ver a conta.</div><div class="chart-note">Com o pre&ccedil;o e o euro de hoje, a venda na Europa vale R$ '+nf(R.V/CP_KG,2)+' por kg, antes de qualquer custo. Para conhecer a tela, use o bot&atilde;o Preencher com exemplo.</div>','chart-card');
+  const cen = [['Pre&ccedil;o informado', cpN(cp.preco)],['Chegando em semana boa', med('boa')],['Chegando em semana fraca', med('fraca')]].filter(x=>x[1]!=null);
+  const P0 = cpN(cp.preco), E0 = cpN(cp.euro), dp = [-2,-1,0,1,2], de = [-.05,0,.05], cor = v => alvo==null ? 'var(--text)' : v>=alvo ? '#8DC63F' : '#E57366';
+  return (cpEx ? '<div style="margin-bottom:1rem">'+aviso('<b>N&uacute;meros de exemplo.</b> Os custos foram inventados s&oacute; para mostrar a tela. N&atilde;o use para decidir.')+'</div>' : '')+
+    card('<div class="chart-header"><span class="chart-title">Quanto sobra para o produtor</span><span class="badge">'+(falta.length?'conta incompleta':'por kg embarcado')+'</span></div>'+
+      '<div style="font-size:2rem;font-weight:700;color:var(--text)">R$ '+nf(kg,2)+' <small style="font-size:.8rem;font-weight:500;color:var(--text-2)">por kg'+(falta.length?', ainda sem todos os custos':'')+'</small></div>'+
+      (falta.length ? '<div class="chart-note">Falta preencher: '+falta.join(', ')+'.</div>' : '')+
+      (alvo!=null && !falta.length ? '<div class="manchete" style="margin-top:.6rem">'+(Math.abs(kg-alvo)<.005 ? 'D&aacute; o mesmo que vender no Brasil.' : 'Exportar paga <b style="color:'+cor(kg)+'">R$ '+nf(Math.abs(kg-alvo),2)+' '+(kg>alvo?'a mais':'a menos')+'</b> por kg.')+(min!=null ? ' O pre&ccedil;o m&iacute;nimo na Europa para valer a pena &eacute; <b>&euro; '+nf(min,2)+'</b> a caixa.' : '')+'</div>' : ''),'chart-card')+
+    card('<div class="chart-header"><span class="chart-title">Para onde vai o dinheiro</span><span class="badge">1 container, 5.940 caixas</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th></th><th style="text-align:right">Por container</th><th style="text-align:right">Por kg</th><th style="text-align:right">Parte da venda</th></tr></thead><tbody>'+
+      [['Venda na Europa',R.V,1]].concat(R.p.filter(x=>x[1]>0)).concat([['Sobra para o produtor',R.sobra,1]]).map(x=>'<tr'+(x[2]?' class="ref"':'')+'><td style="color:var(--text);font-weight:'+(x[2]?700:500)+'">'+x[0]+'</td><td class="num">'+(x[2]?'':'&minus; ')+m(x[1])+'</td><td class="num">R$ '+nf(x[1]/CP_KG,2)+'</td><td class="num">'+(R.V?nf(100*x[1]/R.V,0)+'%':'&ndash;')+'</td></tr>').join('')+'</tbody></table></div>','chart-card')+
+    card('<div class="chart-header"><span class="chart-title">E se o pre&ccedil;o ou o euro mudar?</span><span class="badge">R$ por kg para o produtor</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Pre&ccedil;o da caixa</th>'+de.map(q=>'<th style="text-align:right">Euro a R$ '+nf(E0*(1+q),2)+'</th>').join('')+'</tr></thead><tbody>'+
+      dp.filter(q=>P0+q>0).map(q=>'<tr'+(q===0?' class="ref"':'')+'><td style="color:var(--text);font-weight:600">&euro; '+nf(P0+q,2)+'</td>'+de.map(w=>{ const v = cpKg({...cp, preco:String(P0+q), euro:String(E0*(1+w))}); return '<td class="num" style="font-weight:600;color:'+cor(v)+'">'+nf(v,2)+'</td>'; }).join('')+'</tr>').join('')+'</tbody></table></div>'+
+      (alvo!=null?'<div class="chart-note">Verde: paga mais que os R$ '+nf(alvo,2)+' da compara&ccedil;&atilde;o. Vermelho: paga menos.</div>':''),'chart-card')+
+    (cen.length>1 ? card('<div class="chart-header"><span class="chart-title">Quanto a semana de chegada pesa</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th></th><th style="text-align:right">Pre&ccedil;o da caixa</th><th style="text-align:right">Para o produtor, por kg</th></tr></thead><tbody>'+
+      cen.map(([t,p])=>{ const v = cpKg({...cp,preco:String(p)}); return '<tr><td style="color:var(--text);font-weight:600">'+t+'</td><td class="num">&euro; '+nf(p,2)+'</td><td class="num" style="font-weight:700;color:'+cor(v)+'">R$ '+nf(v,2)+'</td></tr>'; }).join('')+'</tbody></table></div><div class="chart-note">Semana boa e fraca: pre&ccedil;o m&eacute;dio de '+B.anos.join(', ')+' na janela de embarque, Hass calibre 18. '+ir('janela','Ver a janela')+'</div>','chart-card') : '');
+}
+RENDER.conta = function(){
+  const topo = pageHeader('Decis&atilde;o &middot; em teste','Conta do Produtor','Do pre&ccedil;o na Europa at&eacute; o que sobra por quilo no Brasil, em um container de Hass.');
+  const monta = () => { const r = (DATA.precos.europa||{}).referencia, D = DATA.decisao||{}, u = D.eur && D.eur[D.eur.length-1], f2 = v => nf(v,2);
+    if(!cp){ let g = null; try{ g = JSON.parse(localStorage.getItem('biavocado-conta')||'null'); }catch(e){}
+      cp = g && typeof g==='object' ? g : {}; }
+    if(cp.preco==null && r && r.valor) cp.preco = f2(r.valor); if(u && !cp._cambio){ cp.euro = f2(u.v); cp.dolar = f2(u.usd); }      // o cambio do dia entra ate alguem digitar outro
+    const G = ((DATA.precos.europa||{}).grades||[]).filter(x=>x.unidade==='EUR/caixa 4kg');
+    $('page-conta').innerHTML = topo+'<div class="barra nao-imprime">'+'<div class="filter-bar"><button type="button" class="filter-chip" id="cp-ex">Preencher com exemplo</button><button type="button" class="filter-chip" id="cp-limpa">Limpar</button></div></div>'+
+      '<div class="col-1-2"><div>'+card('<div class="chart-header"><span class="chart-title">Preencha os custos</span></div>'+
+        (G.length ? '<div style="font-size:.7rem;color:var(--text-2);margin-bottom:.35rem">Usar o pre&ccedil;o da semana '+r.semana+' por calibre</div><div class="filter-bar" id="cp-cal" style="flex-wrap:wrap;margin-bottom:.8rem">'+G.map(x=>'<button type="button" class="filter-chip" data-p="'+f2(x.preco)+'">'+nomeGrade(x.grade).replace('Calibre ','')+'</button>').join('')+'</div>' : '')+
+        '<div class="campos">'+CP.map(c=>c[0]==='tit' ? '<div class="tit">'+c[1]+'</div>' : '<label'+(c[0]==='alvo'?' style="grid-column:1/-1"':'')+'>'+c[1]+'<span class="cx"><input type="text" inputmode="decimal" autocomplete="off" data-cp="'+c[0]+'" value="'+esc(cp[c[0]]||'')+'"><span class="un">'+c[2]+'</span></span></label>').join('')+'</div>'+
+        '<div class="chart-note">O que voc&ecirc; digita fica salvo s&oacute; neste navegador. Ningu&eacute;m mais v&ecirc;.</div>','chart-card')+'</div><div id="cp-res">'+cpResultado()+'</div></div>';
+    const salva = () => { if(cpEx) return; try{ localStorage.setItem('biavocado-conta', JSON.stringify(cp)); }catch(e){} };
+    document.querySelectorAll('#page-conta [data-cp]').forEach(el => el.addEventListener('input', () => { cp[el.dataset.cp] = el.value; if(el.dataset.cp==='euro'||el.dataset.cp==='dolar') cp._cambio = 1; $('cp-res').innerHTML = cpResultado(); salva(); }));
+    if($('cp-cal')) $('cp-cal').addEventListener('click', ev => { const b = ev.target.closest('[data-p]'); if(!b) return; cp.preco = b.dataset.p; document.querySelector('[data-cp=preco]').value = cp.preco; $('cp-res').innerHTML = cpResultado(); salva(); });
+    $('cp-ex').addEventListener('click', () => { cpEx = true; cp = {preco:cp.preco, euro:cp.euro, dolar:cp.dolar, _cambio:cp._cambio, ...CP_EX}; monta(); });
+    $('cp-limpa').addEventListener('click', () => { cpEx = false; cp = {}; try{ localStorage.removeItem('biavocado-conta'); }catch(e){} monta(); }); };
+  monta(); if(!DATA.decisao) dadosDecisao().then(() => { if(!document.activeElement || !document.activeElement.dataset || !document.activeElement.dataset.cp) monta(); });
+};
+
+/* ── Fechamento de safra: uma pagina, para levar ao produtor e ao cliente ── */
+/* A CIRAD pede para nao repassar o boletim fora da empresa: a versao para cliente nao usa preco dela. */
+let fsAno = null, fsExt = false;
+RENDER.fechamento = function(){
+  const S = saaga(), B = janBase(), topo = pageHeader('Decis&atilde;o &middot; em teste','Fechamento de Safra','Uma p&aacute;gina com o resultado do Hass brasileiro na Europa, pronta para imprimir ou salvar em PDF.');
+  if(!S || !B){ $('page-fechamento').innerHTML = topo+card(vazio('Faltam os dados da SAAGA ou da CIRAD.'),'chart-card'); return; }
+  const V = {}, T = {}; S.rows.filter(r=>r.variedade==='Hass'&&r.cx!=null).forEach(r=>{ if(r.origem==='Brasil') (V[r.ano]=V[r.ano]||{})[r.semana]=(V[r.ano][r.semana]||0)+r.cx; T[r.ano+'|'+r.semana]=(T[r.ano+'|'+r.semana]||0)+r.cx; });
+  const tot = a => Object.values(V[a]||{}).reduce((x,y)=>x+y,0), anos = Object.keys(V).map(Number).filter(a=>a<B.alvo && tot(a)>100).sort((a,b)=>b-a); if(!anos.includes(fsAno)) fsAno = anos[0];
+  const A = fsAno, ant = A-1, ser = (DATA.precos.europa.series||{}), P = a => { const m={}; (ser[a]||[]).forEach(x=>m[x.semana]=x.valor); return m; };
+  const med = a => { const p = P(a); let v=0,q=0; Object.entries(V[a]||{}).forEach(([w,c])=>{ if(p[w]!=null){ v+=c*p[w]; q+=c; } }); return q ? v/q : null; };
+  const boa = a => { const t = tot(a); return t ? Object.entries(V[a]||{}).filter(([w])=>B.sem[w]&&B.sem[w].sinal==='boa').reduce((x,[,c])=>x+c,0)/t : null; };
+  const pico = Object.entries(V[A]).sort((x,y)=>y[1]-x[1])[0], q = tot(A), q0 = tot(ant), pm = med(A), pm0 = med(ant), bA = boa(A), b0 = boa(ant), parte = pico[1]/T[A+'|'+pico[0]];
+  const X = DATA.expoBR, pX = X ? X.pais.filter(r=>Math.floor(r.ym/100)===A) : [], ult = pX.length ? Math.max(...pX.map(r=>r.ym%100)) : 0, ag = (a) => { const m={}; X.pais.filter(r=>Math.floor(r.ym/100)===a && r.ym%100<=ult).forEach(r=>{ const k=r.k==='Países Baixos (Holanda)'?'Holanda':r.k, y=m[k]=m[k]||{kg:0,fob:0}; y.kg+=r.kg; y.fob+=r.fob; }); return m; };
+  const d1 = X&&ult ? ag(A) : {}, d0 = X&&ult ? ag(ant) : {}, topD = Object.entries(d1).sort((x,y)=>y[1].kg-x[1].kg).slice(0,6);
+  const mar = a => { if(!X) return null; const l = X.via.filter(r=>Math.floor(r.ym/100)===a && r.k==='MARITIMA' && r.ym%100<=ult), k = l.reduce((t,r)=>t+r.kg,0); return k ? l.reduce((t,r)=>t+r.fob,0)/k : null; }, f1 = mar(A), f0 = mar(ant);
+  const var_ = (a,b) => b ? (a/b-1>=0?'+':'&minus;')+nf(Math.abs(a/b-1)*100,0)+'%' : null, cxm = v => v>=1000 ? nf(v/1000,1)+(v>=2000?' milh&otilde;es':' milh&atilde;o') : nf(v,0)+' mil';
+  const li = [], C = !fsExt, somaT = a => Object.keys(V[a]||{}).filter(w=>w>=14&&w<=25).reduce((t,w)=>t+(T[a+'|'+w]||0),0), somaB = a => Object.entries(V[a]||{}).filter(([w])=>w>=14&&w<=25).reduce((t,[,c])=>t+c,0), pt = somaT(A) ? somaB(A)/somaT(A) : 0, pt0 = somaT(ant) ? somaB(ant)/somaT(ant) : null;
+  if(!C){ if(q0) li.push('O volume '+(q>q0?'cresceu':'caiu')+' '+nf(Math.abs(q/q0-1)*100,0)+'% sobre '+ant+'.');
+    li.push('Entre a S14 e a S25, o Brasil respondeu por '+nf(pt*100,0)+'% do Hass que chegou na Europa'+(pt0!=null?', contra '+nf(pt0*100,0)+'% em '+ant:'')+'.'); }
+  if(C && q0) li.push('O volume '+(q>q0?'cresceu':'caiu')+' '+nf(Math.abs(q/q0-1)*100,0)+'% e o pre&ccedil;o de mercado na chegada '+(pm>pm0?'subiu':'caiu')+' '+nf(Math.abs(pm/pm0-1)*100,0)+'%.');
+  if(C && bA!=null) li.push(nf(bA*100,0)+'% da fruta chegou nas semanas que costumam pagar melhor'+(q0&&b0!=null?', contra '+nf(b0*100,0)+'% em '+ant:'')+'.');
+  { const tr = janTrecho(B); if(C && tr) li.push('Para a pr&oacute;xima safra: concentrar as chegadas da S'+tr[0]+' &agrave; S'+tr[1]+' e deixar o restante com venda acertada antes do embarque.'); }
+  $('page-fechamento').innerHTML = topo+'<div class="barra nao-imprime">'+chipsDe('chips-fs', anos.map(a=>[String(a),'Safra '+a]), String(A))+chipsDe('chips-fsv', [['int','Uso interno'],['ext','Para cliente e produtor']], fsExt?'ext':'int')+'<button type="button" class="filter-chip active" id="fs-pdf">Imprimir ou salvar em PDF</button></div>'+
+    '<article class="folha"><div class="topo"><img src="logo_tfruits.png" alt="TFruits" width="118" height="40"><span>'+(C?'Uso interno. ':'')+'Emitido em '+new Date().toLocaleDateString('pt-BR')+'</span></div>'+
+    '<h2>Safra '+A+': Hass do Brasil na Europa</h2><p class="lead">O Brasil colocou '+cxm(q)+' de caixas de Hass na Europa'+(q0?', '+nf(Math.abs(q/q0-1)*100,0)+'% '+(q>q0?'a mais':'a menos')+' que em '+ant:'')+'.'+(C?' O pre&ccedil;o de mercado nas semanas em que a fruta chegou foi de &euro; '+nf(pm,2)+' por caixa.':' O pico foi na semana '+pico[0]+'.')+'</p>'+
+    '<div class="nums"><div><b>'+cxm(q)+'</b><span>caixas de 4 kg na Europa'+(q0?'<br>'+var_(q,q0)+' contra '+ant:'')+'</span></div>'+(C ? '<div><b>&euro; '+nf(pm,2)+'</b><span>pre&ccedil;o de mercado na chegada, por caixa'+(pm0?'<br>&euro; '+nf(pm0,2)+' em '+ant:'')+'</span></div>' : '<div><b>'+nf(pt*100,0)+'%</b><span>do Hass que chegou na Europa da S14 &agrave; S25'+(pt0!=null?'<br>'+nf(pt0*100,0)+'% em '+ant:'')+'</span></div>')+
+      (C ? '<div><b>'+nf((bA||0)*100,0)+'%</b><span>da fruta em semana boa'+(b0!=null?'<br>'+nf(b0*100,0)+'% em '+ant:'')+'</span></div>' : f1 ? '<div><b>US$ '+nf(f1,2)+'</b><span>por kg, valor FOB dos embarques mar&iacute;timos'+(f0?'<br>US$ '+nf(f0,2)+' em '+ant:'')+'</span></div>' : '')+'<div><b>S'+pico[0]+'</b><span>semana de pico, com '+nf(pico[1],0)+' mil caixas<br>'+nf(parte*100,0)+'% do Hass que chegou</span></div></div>'+
+    '<div class="dois"><div><h3>Chegadas do Brasil, mil caixas por semana</h3><div class="gr"><canvas id="chartFsV"></canvas></div></div><div><h3>'+(C?'Pre&ccedil;o de mercado, &euro; por caixa':'Parte do Brasil no Hass que chegou, %')+'</h3><div class="gr"><canvas id="chartFsP"></canvas></div></div></div>'+
+    '<div class="dois"><div>'+(topD.length ? '<h3>Principais destinos, janeiro a '+MESN[ult].toLowerCase()+'</h3><table><thead><tr><th>Destino</th><th class="n">Toneladas</th><th class="n">Contra '+ant+'</th><th class="n">US$ por kg</th></tr></thead><tbody>'+topD.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="n">'+nf(v.kg/1000,0)+'</td><td class="n">'+(d0[k]&&d0[k].kg>1e5?var_(v.kg,d0[k].kg):'novo')+'</td><td class="n">'+nf(v.fob/v.kg,2)+'</td></tr>').join('')+'</tbody></table>' : '')+'</div>'+
+      '<div><h3>O que a safra mostrou</h3><ul>'+li.map(x=>'<li>'+x+'</li>').join('')+(f1&&f0?'<li>O exportador recebeu US$ '+nf(f1,2)+' por kg nos embarques mar&iacute;timos, contra US$ '+nf(f0,2)+' em '+ant+'.</li>':'')+'</ul></div></div>'+
+    '<p class="fonte">Volume na Europa: SAAGA, Hass, por semana de chegada. '+(C?'Pre&ccedil;o: refer&ecirc;ncia da CIRAD para o Hass calibre 18, pesada pelo volume do Brasil em cada semana; &eacute; o pre&ccedil;o do mercado, n&atilde;o o recebido pela fruta brasileira. Semana boa: pagou pelo menos 10% acima da m&eacute;dia, nas safras de '+B.anos.join(', ')+'. ':'')+'Destinos e valor recebido pelo exportador: Comex Stat, todos os abacates (Hass e tropical), valor FOB.</p></article>';
+  ouveChips('chips-fs', k => { fsAno = +k; RENDER.fechamento(); }); ouveChips('chips-fsv', k => { fsExt = k==='ext'; RENDER.fechamento(); }); $('fs-pdf').addEventListener('click', () => window.print());
+  const w0 = Array.from({length:23},(_,i)=>i+8), eixo = c => ({ticks:{color:'#374151', font:{size:9}, maxTicksLimit:12, ...c}, grid:{color:'#E5E7EB'}}), leg = {position:'bottom', labels:{color:'#374151', font:{size:9}, boxWidth:8}};
+  mk('chartFsV', {type:'bar', data:{labels:w0.map(w=>'S'+w), datasets:[{label:String(A), data:w0.map(w=>(V[A][w]||0)), backgroundColor:'#4CAE4F'}].concat(q0?[{label:String(ant), data:w0.map(w=>(V[ant][w]||0)), backgroundColor:'#C9CED6'}]:[])}, options:{animation:false, plugins:{legend:leg}, scales:{x:eixo(), y:{...eixo({callback:v=>nf(v,0)}), beginAtZero:true}}}});
+  const parteS = a => Object.fromEntries(w0.filter(w=>T[a+'|'+w]).map(w=>[w, 100*((V[a]||{})[w]||0)/T[a+'|'+w]])), pA = C ? P(A) : parteS(A), pB = C ? P(ant) : parteS(ant);
+  mk('chartFsP', {type:'line', data:{labels:w0.map(w=>'S'+w), datasets:[{label:String(A), data:w0.map(w=>pA[w]??null), borderColor:'#4CAE4F', backgroundColor:'#4CAE4F', borderWidth:2, pointRadius:0, tension:.25, spanGaps:true}].concat((C?ser[ant]:q0)?[{label:String(ant), data:w0.map(w=>pB[w]??null), borderColor:'#9CA3AF', backgroundColor:'#9CA3AF', borderWidth:2, pointRadius:0, tension:.25, spanGaps:true}]:[])}, options:{animation:false, plugins:{legend:leg}, scales:{x:eixo(), y:eixo({callback:v=>C ? '€ '+nf(v,0) : nf(v,0)+'%'})}}});
+};
+
 /* ── Janela de embarque ──────────────────────────────────────
    Cruza, por semana de CHEGADA na Europa, o preco do Hass 18 (CIRAD) das safras
    completas com o volume por origem (SAAGA). Nao preve preco: compara cada semana
@@ -3305,7 +3560,7 @@ RENDER.logcomexCharts = function(){
 async function init(){
   atualizaRodape();
   document.querySelectorAll('.nav-item,.mb-item').forEach(el=>el.addEventListener('click',()=>irPara(el.dataset.page)));
-  RENDER.volume(); jaRenderizou.volume = true;
+  RENDER.semana(); jaRenderizou.semana = true;
 
   // tenta o Supabase depois de pintar a tela: se responder, repinta com o dado vivo
   const vivo = await carregarSupabase();
@@ -3314,7 +3569,7 @@ async function init(){
     // invalida tudo e repinta so a aba visivel; as outras renderizam ao abrir
     Object.keys(jaRenderizou).forEach(k => jaRenderizou[k] = false);
     const ativa = document.querySelector('.page.active');
-    const key = ativa ? ativa.id.replace('page-','') : 'volume';
+    const key = ativa ? ativa.id.replace('page-','') : 'semana';
     if(RENDER[key]){ RENDER[key](); jaRenderizou[key] = true; }
   }
 }

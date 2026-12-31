@@ -1,0 +1,40 @@
+name: Alertas de mercado
+
+# Desligado até a variável ALERTAS_ATIVOS valer "sim" (passos no alertas_mercado.py).
+on:
+  schedule:
+    # 11:07 UTC = 08:07 BRT, dias úteis
+    - cron: '7 11 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Só mostrar o que mandaria'
+        type: boolean
+        required: false
+        default: true
+
+concurrency:
+  group: alertas-mercado
+  cancel-in-progress: false
+
+jobs:
+  alertas:
+    if: ${{ vars.ALERTAS_ATIVOS == 'sim' || (github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      SUPABASE_URL:   ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY:   ${{ secrets.SUPABASE_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      ALERTAS_PARA:   ${{ vars.ALERTAS_PARA }}
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install requests playwright && playwright install --with-deps chromium
+      - name: Conferir e avisar
+        run: python alertas_mercado.py ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run && '--dry-run' || '' }}

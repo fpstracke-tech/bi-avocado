@@ -78,6 +78,7 @@ from xml.etree import ElementTree
 
 import requests
 
+from fonte_boletins import nome_original
 import cirad_boletim
 
 try:
@@ -151,7 +152,8 @@ RE_CAB_TABELA = re.compile(r"Week\s*0?(\d{1,2})", re.I)
 def limpa(s) -> str:
     if not s:
         return ""
-    s = re.sub(r"\(cid:\d+\)", "tt", str(s))
+    s = re.sub(r"\(cid:(\d+)\)",
+               lambda m: cirad_boletim.LIGADURAS.get(m.group(1), "tt"), str(s))
     s = "".join(ch for ch in s if ch not in SIMBOLOS)
     return re.sub(r"\s+", " ", s).strip()
 
@@ -213,6 +215,7 @@ def semana_ano(p1: str, nome: str, rotulo: str, hoje: date | None = None):
 
     # o nome do arquivo é a segunda opinião: "Avocado 15-23.pdf",
     # "CIRAD avocado report Week 31-2026.pdf"
+    nome = nome_original(nome)
     mf = re.search(r"(\d{1,2})\s*-\s*(\d{2,4})", nome)
     sem_f = ano_f = None
     if mf:
@@ -254,7 +257,7 @@ def semana_por_maioria(sem_doc: int, rotulo_tabela: int | None, nome: str,
     (edição 31 com "Week 30" na tabela) não cai aqui, porque nele o nome do
     arquivo concorda com o selo.
     """
-    m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome)
+    m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome_original(nome))
     sem_arq = int(m.group(1)) if m else None
     if (sem_arq and rotulo_tabela == sem_arq and sem_arq != sem_doc
             and abs(sem_arq - sem_doc) == 1):
@@ -276,7 +279,7 @@ def referencia_atrasada(serie: dict, sem_rel: int, casam: list, nome: str) -> bo
     semana, com outro valor. No Avocado 18-25.pdf quem erra é o selo (17), e o nome
     do arquivo (18) discorda dele: continua valendo a semana do gráfico.
     """
-    m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome)
+    m = re.search(r"(\d{1,2})\s*-\s*\d{2,4}", nome_original(nome))
     return bool(m and int(m.group(1)) == sem_rel and sem_rel in serie
                 and sem_rel not in casam and barra_anterior(serie, sem_rel) in casam)
 
@@ -697,31 +700,62 @@ def grade_origem(pdf):
 
 
 PAISES_GREEN = ("Israel", "Peru", "South Africa", "Kenya", "Spain", "Morocco",
-                "Colombia", "Chile", "Mexico", "Brazil", "Tanzania")
+                "Colombia", "Chile", "Mexico", "Brazil", "Tanzania", "RSA", "SAR")
 
 
-def green_na_celula(celulas: list[str]) -> list[tuple[str, float, float, str]]:
+def faixa_da_celula(texto: str, unidade: str) -> tuple[float | None, float | None]:
     """
-    [(origem, min, max, texto)] da coluna Green quando o cabeçalho de origem vem
-    vazio e o nome está DENTRO da coluna, acima do preço (S53/2026):
+    (min, max) da cotação principal, ou (None, None) quando a célula não tem uma
+    faixa única e confiável. O texto fica guardado de qualquer jeito.
 
-        Pinkerton Israel | 7.50/8.00 All sizes | Fuerte Peru | 8.50/9.00 All sizes
+      "(9.50) 10.00/11.50 (12.00)="      10,00 a 11,50 (parênteses são extremos)
+      "North : 11.50/12.50 FR: ..."      duas praças: vale o texto
+      "12.00/1250"                       número sem vírgula: não adivinha
+      "8.00 / 9.50" na linha de €/kg     fora da faixa: a S48 e a S49/2026 saíram
+                                         com o preço da caixa no calibre 26
+    """
+    principal = re.sub(r"\([^)]*\)", " ", texto)
+    if principal.count(":") >= 2 or re.search(r"(?<![\d.,])\d{3,}(?![\d.,])", principal):
+        return None, None
+    nums = [float(x.replace(",", ".")) for x in re.findall(r"\d+[.,]?\d*", principal)]
+    if not 1 <= len(nums) <= 2 or not all(faixa_ok(x, unidade) for x in nums):
+        return None, None
+    return min(nums), max(nums)
 
-    A linha em que o preço cai não é o calibre dele: vale para todos.
+
+def green_na_celula(celulas: list[str], pais_coluna: str = "") -> list[tuple]:
+    """
+    [(origem, calibre, min, max, texto)] da coluna Green quando o nome da fruta
+    está DENTRO da coluna e não no cabeçalho. Três desenhos em 2026:
+
+        S53       Pinkerton Israel | 7.50/8.00 All sizes | Fuerte Peru | ...
+        S48-S51   cabeçalho "Israel"; Ettinger | 7.00/8.00 All sizes | Pinkerton ...
+        S37-S38   Ryan—RSA 11.00/12.00 | Galil—Israel 10.00/11.00
+
+    A linha em que o preço cai não é o calibre dele: era gravado como 14 e 18.
+    Lista vazia = a coluna não segue nenhum desses desenhos.
     """
     saida, nome = [], ""
     for c in celulas:
         if not c:
             continue
-        nums = [float(x.replace(",", "."))
-                for x in re.findall(r"\d+[.,]\d+", re.sub(r"\([^)]*\)", " ", c))]
-        if not nums:
-            nome = c
-        elif nome and len(nums) <= 2 and all(faixa_ok(x, "EUR/caixa 4kg") for x in nums):
-            pais = next((p for p in PAISES_GREEN if p.lower() in nome.lower()), "")
-            tipo = re.sub(re.escape(pais), "", nome, flags=re.I).strip(" /-") if pais else nome
-            saida.append((f"{pais} {tipo}".strip(), min(nums), max(nums), f"{nome}: {c}"))
-            nome = ""
+        m = re.search(r"\(?\d", c)
+        letras = re.sub(r"all\s+sizes|spot|old stocks|[^A-Za-z]", "",
+                        c[:m.start()] if m else c, flags=re.I)
+        if len(letras) >= 3:
+            nome = (c[:m.start()] if m else c).strip()
+        if not m or not nome:
+            continue
+        todos = bool(re.search(r"all\s+sizes", c, re.I))
+        mn, mx = faixa_da_celula(c[m.start():], "EUR/caixa 4kg")
+        pais = next((p for p in PAISES_GREEN if re.search(rf"\b{p}\b", nome, re.I)), "")
+        tipo = re.sub(rf"\b{pais}\b", "", nome, flags=re.I) if pais else nome
+        tipo = tipo.strip(" /-–—")
+        pais = {"RSA": "South Africa", "SAR": "South Africa"}.get(pais, pais) or pais_coluna
+        texto = c if c.startswith(nome) else f"{nome}: {c}"
+        saida.append((f"{pais} {tipo}".strip(), "Todos" if todos else "Não informado",
+                      mn, mx, texto))
+        nome = ""
     return saida
 
 
@@ -869,50 +903,53 @@ def parse_pdf(fonte, rotulo: str, usar_ocr: bool = True,
             # não dá para atribuir a país nenhum, então fica fora.
             origens = ["" if o.lower() in ORIGEM_NAO_E_PAIS
                        else ORIGEM_PADRAO.get(o.lower(), o) for o in origens]
-            for row in tb[2:]:
-                cels = [limpa(c) for c in row]
+            linhas = [[limpa(c) for c in row] for row in tb[2:]]
+
+            def cal_reg(var, origem, cal, mn, mx, unidade, texto):
+                calibres.append({
+                    "ano": ano_rel, "semana": sem_rel, "variedade": var,
+                    "origem": origem, "calibre": cal, "preco_min": mn,
+                    "preco_max": mx, "unidade": unidade, "texto_original": texto,
+                    "arquivo": rotulo, "fonte": FONTE_CAL, "extracted_at": agora})
+
+            # Green com o nome dentro da coluna, sem casar com a linha do calibre
+            lidas = set()
+            for k, v in enumerate(variedades):
+                if "green" not in v.lower() or k >= len(origens):
+                    continue
+                coluna = [r[k] if k < len(r) else "" for r in linhas]
+                achados = green_na_celula(coluna, origens[k])
+                if achados:
+                    lidas.add(k)
+                for origem, cal, mn, mx, t in achados:
+                    print(f"    {rotulo}: Green {origem} -> {t}")
+                    cal_reg("Green", origem, cal, mn, mx, "EUR/caixa 4kg", t)
+
+            for cels in linhas:
                 if not cels or not re.match(r"(?:Grade\s*)?\d{2}", cels[0] or "", re.I):
                     continue
-                unidade = "EUR/kg" if "/kg" in cels[0].lower() else "EUR/caixa 4kg"
                 cal = re.sub(r"^Grade\s*", "",
                              re.sub(r"\(.*?\)", "", cels[0]), flags=re.I).strip()
+                # pelo calibre e não só pelo "(€/kg)" escrito: até 2025 a linha do
+                # 26 vinha sem a unidade e o preço do quilo entrou como de caixa
+                unidade = ("EUR/kg" if "/kg" in cels[0].lower()
+                           else unidade_do_grade(cal))
                 for k in range(1, min(len(cels), len(origens))):
-                    if not cels[k] or not origens[k]:
-                        continue
                     t = cels[k]
-                    principal = re.sub(r"\([^)]*\)", " ", t)
-                    nums = ([] if principal.count(":") >= 2
-                            else [float(x.replace(",", "."))
-                                  for x in re.findall(r"\d+[.,]?\d*", principal)])
-                    mn = mx = None
-                    if len(nums) == 1:
-                        mn = mx = nums[0]
-                    elif len(nums) == 2:
-                        mn, mx = min(nums), max(nums)
+                    if not t or k in lidas:
+                        continue
+                    if not origens[k]:
+                        if re.search(r"\d[.,]\d", t):
+                            print(f"::warning::{rotulo}: célula com preço sem origem "
+                                  f"no cabeçalho, não gravada: {cal} -> {t}")
+                        continue
+                    mn, mx = faixa_da_celula(t, unidade)
+                    if mn is None and re.search(r"\d[.,]\d", t):
+                        print(f"    {rotulo}: {origens[k]} {cal} sem faixa única, "
+                              f"fica o texto: {t}")
                     var = ("Green" if k < len(variedades)
                            and "green" in (variedades[k] or "").lower() else "Hass")
-                    calibres.append({
-                        "ano": ano_rel, "semana": sem_rel, "variedade": var,
-                        "origem": origens[k], "calibre": cal, "preco_min": mn,
-                        "preco_max": mx, "unidade": unidade, "texto_original": t,
-                        "arquivo": rotulo, "fonte": FONTE_CAL,
-                        "extracted_at": agora})
-            # coluna Green sem origem no cabeçalho: o laço acima pula ela
-            for k, v in enumerate(variedades):
-                if "green" not in v.lower() or k >= len(origens) or origens[k]:
-                    continue
-                coluna = [limpa(r[k]) if k < len(r) else "" for r in tb[2:]]
-                achados = green_na_celula(coluna)
-                if not achados and any(re.search(r"\d", c) for c in coluna):
-                    print(f"::warning::{rotulo}: a coluna Green tem preço e não foi lida")
-                for origem, mn, mx, t in achados:
-                    print(f"    {rotulo}: Green {origem} {mn:.2f}/{mx:.2f}")
-                    calibres.append({
-                        "ano": ano_rel, "semana": sem_rel, "variedade": "Green",
-                        "origem": origem, "calibre": "Todos", "preco_min": mn,
-                        "preco_max": mx, "unidade": "EUR/caixa 4kg",
-                        "texto_original": t, "arquivo": rotulo,
-                        "fonte": FONTE_CAL, "extracted_at": agora})
+                    cal_reg(var, origens[k], cal, mn, mx, unidade, t)
 
         # ── semáforo, abertura e previsão (página Resumo do BI) ───────────
         if boletins is not None:
@@ -1104,6 +1141,23 @@ def main() -> int:
                       f"HTTP {e['status']} — {e['detail']}")
         else:
             print(f"  OK {tabela}: {res['inserted']} registros")
+    # Linha de uma leitura anterior que a de agora não regravou (origem que mudou de
+    # nome, Green que saiu do calibre 14) continuaria na tela ao lado da nova. Só
+    # limpa a semana em que a leitura nova trouxe volume parecido.
+    if not falhou:
+        for ano, sem in sorted({(c["ano"], c["semana"]) for c in calibres}):
+            novas = [c for c in calibres if (c["ano"], c["semana"]) == (ano, sem)]
+            corte = min(c["extracted_at"] for c in novas)
+            filtro = {"ano": f"eq.{ano}", "semana": f"eq.{sem}"}
+            velhas = supabase_upsert.select(TAB_CALIBRE, {
+                "select": "id", "extracted_at": f"lt.{corte}", **filtro})
+            if not velhas:
+                continue
+            if len(velhas) > 0.3 * len(novas):
+                print(f"::warning::S{sem}/{ano}: {len(velhas)} linhas antigas de calibre "
+                      f"para {len(novas)} novas; não limpei, conferir")
+                continue
+            falhou |= not supabase_upsert.apaga_antes(TAB_CALIBRE, corte, filtro)
     # Tabela da V2. Enquanto o supabase_schema_v8.sql não roda, ela não existe:
     # isso é aviso, não falha, para o preço continuar entrando todo dia.
     if boletins:

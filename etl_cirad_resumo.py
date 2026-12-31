@@ -65,6 +65,7 @@ except ImportError:                                    # pragma: no cover
 
 # reaproveita o extrator do boletim: mesma detecção de semana/ano. Duas cópias dessas regras divergiriam na primeira mudança de
 # layout, e aí resumo e preço passariam a falar de semanas diferentes.
+import cirad_boletim
 import etl_europa_cirad as boletim
 from supabase_upsert import upsert
 
@@ -133,13 +134,14 @@ def numeros_do_banco(ano: int, semana: int) -> dict:
         "or": f"(ano.lt.{ano},and(ano.eq.{ano},semana.lte.{semana}))",
         "order": "ano.desc,semana.desc", "limit": "9"})
     calibre = sb_get("europa_cirad_calibre", {
-        "select": "variedade,origem,calibre,preco_min,preco_max,unidade",
+        "select": "variedade,origem,calibre,preco_min,preco_max,unidade,texto_original",
         "ano": f"eq.{ano}", "semana": f"eq.{semana}",
         "order": "variedade.asc,origem.asc,calibre.asc"})
-    # linha sem preco nenhum e artefato de cabecalho da grade; no prompt ela
-    # so ocupa espaco e sugere que existe cotacao onde nao existe
+    # Linha sem numero nenhum ("On commission") fica fora do prompt. A que tem duas
+    # pracas na mesma celula (Norte e Franca, spot) nao tem faixa unica, mas tem
+    # cotacao: entra com o texto do boletim. Antes sumia, e era o Israel 16 e 18.
     calibre = [c for c in calibre
-               if c.get("preco_min") is not None or c.get("preco_max") is not None]
+               if c.get("preco_min") is not None or cotacao_em_texto(c)]
     completa_variacao(grades, hist, ano, semana)
     return {"ano": ano, "semana": semana, "grades": grades,
             "historico": list(reversed(hist)), "calibre": calibre}
@@ -161,6 +163,13 @@ def completa_variacao(grades: list[dict], hist: list[dict], ano: int, semana: in
             g["variacao_eur"] = round(float(g["preco_eur"]) - ant, 2)
 
 
+def cotacao_em_texto(c: dict) -> list[float]:
+    """Os precos de uma celula sem faixa unica; vazio se nao sao confiaveis."""
+    v = [float(x.replace(",", ".")) for x in
+         re.findall(r"\d+[.,]\d{2}(?!\d)", c.get("texto_original") or "")]
+    return v if v and all(boletim.faixa_ok(x, c["unidade"]) for x in v) else []
+
+
 def valores_permitidos(dados: dict) -> set[float]:
     """Todo valor em euro que o resumo pode citar."""
     ok: set[float] = set()
@@ -175,6 +184,8 @@ def valores_permitidos(dados: dict) -> set[float]:
         for k in ("preco_min", "preco_max"):
             if c.get(k) is not None:
                 ok.add(round(float(c[k]), 2))
+        if c.get("preco_min") is None:
+            ok.update(cotacao_em_texto(c))
     return ok
 
 
@@ -218,6 +229,11 @@ def bloco_numeros(dados: dict) -> str:
     if dados["calibre"]:
         L += ["", "Cotação por origem e calibre:"]
         for c in dados["calibre"]:
+            if c.get("preco_min") is None:
+                L.append(f"  {c['variedade']} {c['origem']} calibre {c['calibre']}: "
+                         f"{boletim.limpa(c['texto_original'])} {c['unidade']} "
+                         f"(mais de uma cotação; diga de qual praça é)")
+                continue
             faixa = ("/".join(f"{float(c[k]):.2f}" for k in ("preco_min", "preco_max")
                               if c.get(k) is not None)) or "—"
             origem = c["origem"] or "sem origem declarada"
@@ -356,7 +372,7 @@ def le_pdf(fonte, rotulo: str) -> tuple[str, int | None, int | None]:
     """(texto completo, semana do relatório, ano do relatório)."""
     with pdfplumber.open(fonte) as pdf:
         paginas = [(p.extract_text() or "") for p in pdf.pages]
-    texto = "\n\n".join(paginas)
+    texto = cirad_boletim.texto_legivel("\n\n".join(paginas))
     sem = ano = None
     if paginas:
         sem, ano = boletim.semana_ano(paginas[0], rotulo, rotulo)
@@ -380,9 +396,9 @@ def pdfs_sem_resumo() -> list:
     import fonte_boletins
     ja, saida = semanas_com_resumo(), []
     for b in fonte_boletins.listar_boletins():
-        m = re.search(r"(\d{1,2})\s*-\s*(20\d{2})", b.nome)
-        if m and (int(m.group(2)), int(m.group(1))) not in ja:
-            saida.append(((int(m.group(2)), int(m.group(1))), b))
+        ed = fonte_boletins.edicao_do_nome(b.nome)
+        if ed and ed not in ja:
+            saida.append((ed, b))
     return [b for _, b in sorted(saida, key=lambda x: x[0])][-MAX_FALTANTES:]
 
 

@@ -17,9 +17,9 @@ Regras que os PDFs de S43 a S51/2026 impuseram:
 
   - A cor NÃO sai da lista de formas do PDF: nas edições de sinal verde o
     círculo laranja continua desenhado por baixo da figura. O que vale é o que
-    aparece na página, então a leitura é por pixel. E a posição tem que
-    concordar com a cor (verde em cima, laranja no meio, vermelho embaixo). Se
-    as duas não concordarem, a cor fica vazia: melhor sem sinal que com o errado.
+    aparece na página, então a leitura é por pixel. A posição confirma a cor
+    (verde em cima, laranja no meio, vermelho embaixo). Se não concordam, vale a
+    cor só quando é a única acesa; com duas cores na figura fica vazio.
   - As setas são caracteres da fonte Wingdings, e o "=" é texto comum. O par
     "= ↘" quer dizer "de estável para queda" e é guardado assim.
   - Nem toda edição traz os três blocos (a S45/2026 saiu sem a previsão).
@@ -58,6 +58,15 @@ def texto_limpo(s: str | None) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def texto_legivel(s: str) -> str:
+    """O texto para o modelo ler: letras no lugar das ligaduras, setas por extenso."""
+    s = re.sub(r"\(cid:(\d+)\)", lambda m: LIGADURAS.get(m.group(1), ""), s or "")
+    for c, nome in (("\uf0ec", "[sobe]"), ("\uf0ee", "[cai]"), ("\uf0e9", "[sobe]"),
+                    ("\uf0ea", "[cai]"), ("\uf0e8", "[estável]"), ("\uf0e0", "[estável]")):
+        s = s.replace(c, nome)
+    return "".join(c for c in s if not 0xF000 <= ord(c) <= 0xF0FF)
+
+
 # ── SEMÁFORO ──────────────────────────────────────────────────────────────
 
 def _figura_semaforo(pg):
@@ -90,7 +99,18 @@ def _cor_acesa(pil) -> str | None:
         return None
     meio = sorted(ys)[len(ys) // 2] / h
     _, _, _, ini, fim = next(l for l in LUZES if l[0] == nome)
-    return nome if ini <= meio <= fim else None
+    if ini <= meio <= fim:
+        return nome
+    # Fora do lugar. Se é a única luz colorida e ocupa uma altura de lâmpada, a
+    # figura é clara e foi a CIRAD que pintou a lâmpada errada (S53/2026, laranja
+    # em cima): vale a cor. Com outra cor junto, não dá para saber.
+    outras = sum(len(v) for k, v in achados.items() if k != nome)
+    ys = sorted(ys)
+    alto = (ys[int(len(ys) * 0.98)] - ys[int(len(ys) * 0.02)]) / h
+    if outras > 0.05 * len(ys) or alto > 0.40:
+        return None
+    print(f"    semáforo: {nome} aceso fora do lugar habitual; vale a cor")
+    return nome
 
 
 def semaforo(pg, rotulo: str = "") -> tuple[str | None, str | None]:

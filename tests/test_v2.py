@@ -429,10 +429,75 @@ def test_resumo_cirad_tem_seletor_de_semana_e_quebra_de_linha():
 
 
 def test_green_com_o_nome_dentro_da_coluna():
-    col = ["Pinkerton Israel", "7.50/8.00 All sizes", "Fuerte Peru", "8.50/9.00 All sizes", ""]
-    assert [x[:3] for x in cirad.green_na_celula(col)] == [
-        ("Israel Pinkerton", 7.5, 8.0), ("Peru Fuerte", 8.5, 9.0)]
-    assert cirad.green_na_celula(["7.50/8.00"]) == []        # sem nome, não inventa
+    def le(col, pais=""):
+        return [x[:4] for x in cirad.green_na_celula(col, pais)]
+    assert le(["Pinkerton Israel", "7.50/8.00 All sizes", "Fuerte Peru", "8.50/9.00 All sizes", ""]) == [
+        ("Israel Pinkerton", "Todos", 7.5, 8.0), ("Peru Fuerte", "Todos", 8.5, 9.0)]
+    assert le(["Ettinger", "7.00/8.00 = All sizes", "Pinkerton/Arad", "7.50/8.50 All sizes"], "Israel") == [
+        ("Israel Ettinger", "Todos", 7.0, 8.0), ("Israel Pinkerton/Arad", "Todos", 7.5, 8.5)]
+    assert le(["Ryan—RSA 11.00/12.00", "Ettinger —Israel 12.00/1250"]) == [
+        ("South Africa Ryan", "Não informado", 11.0, 12.0), ("Israel Ettinger", "Não informado", None, None)]
+    # coluna comum: uma cotação por calibre, com ou sem estoque velho
+    assert le(["", "4.00/5.50 =", "5.50/7.00 old stocks 4.50/5.00"], "Israel Ettinger") == []
+
+
+def test_faixa_da_celula():
+    cx, kg = "EUR/caixa 4kg", "EUR/kg"
+    assert cirad.faixa_da_celula("(9.50) 10.00/11.50 (12.00)=", cx) == (10.0, 11.5)
+    assert cirad.faixa_da_celula("9.50", cx) == (9.5, 9.5)
+    for t, u in (("North : 11.50/12.50 = FR: 10.50/11.00", cx), ("12.00/1250", cx),
+                 ("(7.50) 8.00 / 9.50 =", kg), ("On commission", cx),
+                 ("11.00/12.50 = Spot: 9.50/10.50", cx)):
+        assert cirad.faixa_da_celula(t, u) == (None, None)
+
+
+def test_carimbo_do_flow_nao_vira_semana():
+    import fonte_boletins as fb
+    n = "20270108-2013 CIRAD Avocado report Week 1-2027.pdf"
+    assert fb.edicao_do_nome(n) == (2027, 1)
+    selo = "CIRAD AVOCADO REPORT WEEK\n1\n2026\n"
+    assert cirad.semana_ano(selo, n, n, date(2027, 1, 8)) == (1, 2027)
+    assert cirad.semana_por_maioria(47, 46, "20261113-1643 CIRAD Avocado report Week 46-2026.pdf") == 46
+
+
+def test_semaforo_aceso_na_lampada_errada():
+    from PIL import Image, ImageDraw
+    def fig(*luzes):
+        im = Image.new("RGB", (60, 150), "white")
+        for cor, y in luzes:
+            ImageDraw.Draw(im).ellipse((15, y, 45, y + 30), fill=cor)
+        return cb._cor_acesa(im)
+    laranja, verde = (240, 129, 0), (0, 176, 80)
+    assert fig((laranja, 60)) == "laranja" and fig((verde, 10)) == "verde"
+    assert fig((laranja, 10)) == "laranja"                     # S53/2026
+    assert fig((laranja, 10), (verde, 60)) is None             # duas cores: não adivinha
+
+
+def test_texto_para_o_modelo_tem_letras_e_setas():
+    assert cb.texto_legivel("condi(cid:415)ons\n9.00/9.50 =\uf0ee\uf020") == "conditions\n9.00/9.50 =[cai]"
+    assert cirad.limpa("E(cid:427)nger") == "Ettinger"
+
+
+def test_monitor_acusa_edicao_pela_metade():
+    import checa_atraso_boletim as chk
+    b = {"semaforo": "verde", "semaforo_texto": "x", "abertura": "x", "previsao": {"oferta": 1}}
+    cal = [{"variedade": v, "origem": "Israel", "calibre": "16", "preco_min": 1, "texto_original": "9.00/9.50"}
+           for v in ("Hass", "Green")]
+    assert chk.lacunas(b, cal, True) == []
+    assert chk.lacunas({**b, "semaforo": None}, cal[:1], False) == [
+        "a cor do semáforo", "o preço por calibre do Green", "o resumo"]
+    duas = {**cal[0], "preco_min": None, "texto_original": "North : 9.00/9.50 FR: 8.00/8.50"}
+    ruim = {**cal[0], "preco_min": None, "texto_original": "12.00/1250"}
+    assert len(chk.lacunas(b, [*cal, duas, ruim], True)) == 1
+
+
+def test_resumo_recebe_a_celula_com_duas_pracas():
+    d = {"ano": 2026, "semana": 53, "grades": [], "historico": [], "calibre": [
+        {"variedade": "Hass", "origem": "Israel", "calibre": "16", "preco_min": None, "preco_max": None,
+         "unidade": "EUR/caixa 4kg", "texto_original": "North : 11.50/12.50 = FR: 10.50/11.00"}]}
+    assert "North : 11.50/12.50" in resumo.bloco_numeros(d)
+    assert resumo.valores_permitidos(d) == {11.5, 12.5, 10.5, 11.0}
+    assert resumo.cotacao_em_texto({"texto_original": "8.00 / 9.50", "unidade": "EUR/kg"}) == []
 
 
 def test_sequencia_de_quedas_para_na_semana_igual():

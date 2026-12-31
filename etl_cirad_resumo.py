@@ -247,7 +247,7 @@ literal abaixo, na ordem, sem inventar nem renomear seção:
 
 Regras:
 - Português do Brasil, frases curtas.
-- NÃO use emojis. NÃO use tabelas. NÃO escreva título antes da primeira seção.
+- NÃO use emojis. NÃO use tabelas. NÃO use negrito nem asteriscos. NÃO escreva título antes da primeira seção.
 - Todo preço em euro que você citar tem que estar no bloco NÚMEROS OFICIAIS,
   com o mesmo valor. Não arredonde, não converta, não calcule preço novo.
 - Volume, participação de origem, qualidade e demanda saem do texto do
@@ -329,7 +329,7 @@ def secoes_do_texto(saida: str) -> list[tuple[int, str, str]]:
                               .replace("í", "i").replace("ó", "o").replace("ú", "u")
                               .replace("â", "a").replace("ê", "e").replace("õ", "o"))
             if chave(titulo) == chave(s):
-                achados[s] = corpo.strip()
+                achados[s] = corpo.replace("**", "").strip()   # a página não lê markdown
                 break
     return [(i + 1, s, achados[s]) for i, s in enumerate(SECOES) if achados.get(s)]
 

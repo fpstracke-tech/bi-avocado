@@ -170,6 +170,7 @@
 
   /* ── TABLE ───────────────────────────────────────────────────── */
   .table-wrap { overflow-x: auto; }
+  .so-grandes .dest-peq { display: none; }
   table { width: 100%; border-collapse: collapse; font-size: .75rem; }
   th { padding: .6rem .9rem; text-align: left; font-size: .6rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: .55rem .9rem; border-bottom: 1px solid rgba(255,255,255,.03); color: var(--text-2); white-space: nowrap; }
@@ -394,7 +395,7 @@
   .rain-row { display: flex; align-items: center; gap: .8rem; padding: .55rem 0; border-bottom: 1px solid rgba(255,255,255,.03); }
   .rain-row:last-child { border-bottom: none; }
   .rain-row .rr-pais { font-size: .65rem; color: var(--text-3); min-width: 4.6rem; }
-  .rain-row .rr-cty  { font-size: .78rem; font-weight: 500; color: var(--text); min-width: 8.5rem; }
+  .rain-row .rr-cty  { font-size: .78rem; font-weight: 500; color: var(--text); min-width: 11rem; }
   .rain-row .rr-mm   { font-size: .8rem;  font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; min-width: 4.4rem; text-align: right; }
   .rain-row .rr-dsc  { font-size: .68rem; color: var(--text-2); margin-left: auto; text-align: right; }
   .bar-track { background: rgba(255,255,255,.05); border-radius: 99px; height: 4px; overflow: hidden; margin-top: .3rem; }
@@ -521,7 +522,8 @@
   .etapas h4 { font-size: .82rem; font-weight: 700; color: var(--text); margin-bottom: .2rem; }
   .etapas p { font-size: .75rem; line-height: 1.5; color: var(--text-2); }
   .barra .chip-row { margin-bottom: 0; }
-  .col-2-1 .pano-tab th, .col-2-1 .pano-tab td { padding-left: .45rem; padding-right: .45rem; }
+  .col-2-1 .pano-tab th, .col-2-1 .pano-tab td, .tab-justa th, .tab-justa td { padding-left: .45rem; padding-right: .45rem; }
+  .col-2-1 .pano-tab th, .tab-justa th { white-space: normal; letter-spacing: .06em; vertical-align: bottom; }
   .tabela-nav { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; }
   @media (max-width: 768px) { .etapas { grid-template-columns: 1fr; } .manchete { font-size: .95rem; } }
 </style>
@@ -542,7 +544,7 @@
     <div class="nav-item" data-page="projecao"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6"/><rect x="12" y="9" width="3" height="9"/><path d="M17 6v12" stroke-dasharray="2 2"/></svg>Volume na Europa</div>
     <div class="nav-item" data-page="resumo"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Resumo CIRAD</div>
     <div class="nav-item" data-page="preditiva"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-6 4 4 8-9"/><circle cx="9" cy="14" r="1"/><circle cx="13" cy="18" r="1"/><path d="M17 4h4v4"/></svg>Conta Preditiva</div>
-    <div class="nav-item" data-page="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>Clima</div>
+    <div class="nav-item" data-page="news"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.6-7.96A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/></svg>Clima e notícias</div>
     <div class="nav-section" style="margin-top:.75rem">COMÉRCIO</div>
     <div class="nav-item" data-page="share"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21H3V3"/><rect x="7" y="10" width="4" height="11"/><rect x="13" y="6" width="4" height="15"/></svg>Share Brasil</div>
     <div class="nav-item" data-page="producao"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="3" x2="8" y2="6"/><line x1="16" y1="3" x2="16" y2="6"/></svg>Janela Global</div>
@@ -1322,7 +1324,7 @@ function notaFonte(key, m, fonte){
     partes.push('<b>Fonte:</b> ' + esc(fonte));
     partes.push('<b>Agrega&ccedil;&atilde;o:</b> ' + m.agg + ' do pre&ccedil;o por (ano, semana)');
   }
-  partes.push('semana no padr&atilde;o WEEKNUM do Excel');
+  partes.push('a semana come&ccedil;a no domingo, como no Excel');
   if(RESSALVA_ORIGEM[key]) partes.push(RESSALVA_ORIGEM[key]);
   return partes.join(' &nbsp;&middot;&nbsp; ');
 }
@@ -1346,6 +1348,7 @@ function avisoArgentina(u, hoje){
   return '';
 }
 
+const unTx = u => u.replace('USD','US$').replace('/caixa 4kg',' por caixa de 4 kg').replace('/kg',' por kg');
 function corpoPreco(key){
   const m = ORIGENS.find(o=>o.key===key);
   if(key==='europa'){ $('precos-body').innerHTML = corpoEuropa(); chartEuropa(); return; }
@@ -1370,30 +1373,28 @@ function corpoPreco(key){
   $('precos-body').innerHTML =
     (alerta ? '<div style="margin-bottom:1rem">'+alerta+'</div>' : '')+
     '<div class="kpi-grid">'+
-      kpi('Semana '+ultimo.semana+'/'+anoAt, m.moeda+'&nbsp;'+nf(ultimo.valor), m.unid, trendTag(d))+
-      kpi('M&eacute;dia '+anoAt, m.moeda+'&nbsp;'+nf(media), m.unid)+
+      kpi('Semana '+ultimo.semana+'/'+anoAt, m.moeda+'&nbsp;'+nf(ultimo.valor), unTx(m.unid), trendTag(d))+
+      kpi('M&eacute;dia '+anoAt, m.moeda+'&nbsp;'+nf(media), unTx(m.unid))+
       kpi('M&aacute;ximo '+anoAt, m.moeda+'&nbsp;'+nf(max.valor), 'semana '+max.semana)+
       kpi('M&iacute;nimo '+anoAt, m.moeda+'&nbsp;'+nf(min.valor), 'semana '+min.semana)+
-      (sel
-        ? kpi('Filtrado', sel, 'de '+anos.length+' anos &middot; clique no ano para limpar')
-        : kpi('Cobertura', anos.length+' anos', anos.join(' &middot; ')))+
+      (sel ? kpi('Mostrando s&oacute;', sel, 'clique no ano para ver todos') : '')+
     '</div>'+
     '<div class="col-1-2">'+
-      chartCard('04 &uacute;ltimas semanas', 'chartU4', '<span class="badge">'+m.unid+'</span>',
+      chartCard('&Uacute;ltimas 4 semanas', 'chartU4', '<span class="badge">'+unTx(m.unid)+'</span>',
         u4 && u4.origem==='pbi'
           ? 'Valores do export do Power BI (semana 24/2026) &mdash; as planilhas do projeto n&atilde;o t&ecirc;m '+m.label+' em 2026.'
-          : 'Semanas mais recentes da s&eacute;rie, agrega&ccedil;&atilde;o '+m.agg+'.')+
-      chartCard('M&eacute;dia hist&oacute;rica | KG', 'chartHist',
+          : 'O maior pre&ccedil;o registrado em cada semana.')+
+      chartCard('Pre&ccedil;o semana a semana, ano a ano', 'chartHist',
         chipsAno(key, anos, projecaoDe(key)),
         (projecaoDe(key).length
           ? 'A linha <b>tracejada</b> &eacute; proje&ccedil;&atilde;o (' + projecaoDe(key).join(', ') +
-            '), n&atilde;o medi&ccedil;&atilde;o &mdash; ver a ressalva no p&eacute; da tabela. '
+            '), n&atilde;o medi&ccedil;&atilde;o; veja a fonte abaixo da tabela. '
           : '') + NOTA_FILTRO, 'tall')+
     '</div>'+
-    card('<div class="chart-header"><span class="chart-title">S&eacute;rie semanal'+
-      (sel?' &middot; '+sel:'')+'</span><span class="badge">'+m.unid+'</span></div>'+
+    card('<div class="chart-header"><span class="chart-title">Tabela por semana'+
+      (sel?' &middot; '+sel:'')+'</span><span class="badge">'+unTx(m.unid)+'</span></div>'+
       '<div class="table-wrap scroll-y-lg">'+tblSerie(o, anosVis, m, projecaoDe(key))+'</div>'+
-      '<div class="chart-note">'+notaFonte(key, m, fonte)+'</div>');
+      verMais('De onde v&ecirc;m estes pre&ccedil;os', '<div class="chart-note">'+notaFonte(key, m, fonte)+'</div>'));
 
   mk('chartU4', {type:'bar', plugins:[barLabels], data:{
       labels: u4.valores.map(v=>[String(v.ano),'S'+v.semana]),
@@ -1466,57 +1467,48 @@ function corpoEuropa(){
   });
 
   return '<div class="kpi-grid">'+
-      kpi('EU reference price', EU_HTML+'&nbsp;'+nf(r.valor),
-          'Hass 18 &middot; semana '+r.semana+'/'+r.ano, trendTag(d))+
-      kpi('M&eacute;dia '+r.ano, EU_HTML+'&nbsp;'+nf(media), m.unid)+
+      kpi('Pre&ccedil;o de refer&ecirc;ncia', EU_HTML+'&nbsp;'+nf(r.valor),
+          'Hass, calibre 18 &middot; semana '+r.semana+'/'+r.ano, trendTag(d))+
+      kpi('M&eacute;dia '+r.ano, EU_HTML+'&nbsp;'+nf(media), unTx(m.unid))+
       kpi('M&aacute;ximo '+r.ano, EU_HTML+'&nbsp;'+nf(max.valor), 'semana '+max.semana)+
       kpi('M&iacute;nimo '+r.ano, EU_HTML+'&nbsp;'+nf(min.valor), 'semana '+min.semana)+
-      (sel
-        ? kpi('Filtrado', sel, 'de '+anos.length+' anos &middot; clique no ano para limpar')
-        : kpi('Cobertura', anos.length+' anos', anos.join(' &middot; ')))+
+      (sel ? kpi('Mostrando s&oacute;', sel, 'clique no ano para ver todos') : '')+
     '</div>'+
     '<div class="col-1-2">'+
-      chartCard('04 &uacute;ltimas semanas', 'chartEuU4', '<span class="badge">'+m.unid+'</span>',
-        'Quatro semanas mais recentes publicadas pelo boletim. A semana &eacute; a do <b>pre&ccedil;o</b>'+
+      chartCard('&Uacute;ltimas 4 semanas', 'chartEuU4', '<span class="badge">'+unTx(m.unid)+'</span>',
+        'As quatro semanas mais recentes do boletim da CIRAD'+
         (r.relatorio_semana!=null && r.relatorio_semana!==r.semana
-          ? ', n&atilde;o a da edi&ccedil;&atilde;o: este pre&ccedil;o saiu no boletim da S'+r.relatorio_semana+'.'
+          ? '. O &uacute;ltimo pre&ccedil;o saiu no boletim da S'+r.relatorio_semana+'.'
           : '.'))+
-      chartCard('M&eacute;dia hist&oacute;rica | caixa 4kg', 'chartEuHist',
+      chartCard('Pre&ccedil;o semana a semana, ano a ano', 'chartEuHist',
         chipsAno('europa', anos),
         (buracos.length
-          ? 'A linha de '+buracos.join(' e ')+' aparece <b>interrompida</b> onde o boletim n&atilde;o foi recuperado &mdash; a s&eacute;rie n&atilde;o &eacute; costurada por interpola&ccedil;&atilde;o. '
+          ? 'A linha de '+buracos.join(' e ')+' aparece <b>interrompida</b> onde o boletim n&atilde;o foi recuperado. '
           : '') + NOTA_FILTRO, 'tall')+
     '</div>'+
     '<div class="col-2-1">'+
-      card('<div class="chart-header"><span class="chart-title">S&eacute;rie semanal &middot; Hass 18'+
-        (sel?' &middot; '+sel:'')+'</span><span class="badge">'+m.unid+'</span></div>'+
+      card('<div class="chart-header"><span class="chart-title">Tabela por semana, Hass calibre 18'+
+        (sel?' &middot; '+sel:'')+'</span><span class="badge">'+unTx(m.unid)+'</span></div>'+
         '<div class="table-wrap scroll-y-lg">'+tblSerie({series:E.series}, anosVis, m)+'</div>'+
-        '<div class="chart-note">'+notaFonteEuropa(E)+'</div>')+
-      card('<div class="chart-header"><span class="chart-title">Caixa de refer&ecirc;ncia</span>'+
+        verMais('De onde v&ecirc;m estes pre&ccedil;os', '<div class="chart-note">'+notaFonteEuropa(E)+'</div>'))+
+      card('<div class="chart-header"><span class="chart-title">Pre&ccedil;o por calibre</span>'+
         '<span class="badge">semana '+r.semana+'/'+r.ano+'</span></div>'+
         '<div class="table-wrap">'+tblGradesEuropa(gradesVis)+'</div>'+
-        '<div class="chart-note"><b>&Delta; semana</b> e <b>vs. m&eacute;dia</b> s&atilde;o os dois n&uacute;meros '+
-        'que o pr&oacute;prio boletim imprime ao lado do pre&ccedil;o: varia&ccedil;&atilde;o em euro sobre a semana '+
-        'anterior e varia&ccedil;&atilde;o percentual sobre a m&eacute;dia das duas safras anteriores. '+
-        (r.variacao_media_pct!=null
-          ? 'Na Hass 18 desta semana: '+sgn(r.variacao_media_pct,1,'%')+'.'
-          : 'Esta semana o boletim n&atilde;o imprimiu a compara&ccedil;&atilde;o.')+'</div>'+
-        aviso('Estas duas pe&ccedil;as eram <b>prints</b> colados no Power BI &mdash; n&atilde;o havia s&eacute;rie, s&oacute; a foto da semana. '+
-              'Agora vêm de <code>europa_cirad_precos</code>, lida do PDF do boletim por <code>etl_europa_cirad.py</code>.', true))+
+        '<div class="chart-note">Na semana: mudan&ccedil;a em euro contra a semana anterior. Contra a m&eacute;dia: diferen&ccedil;a para a m&eacute;dia das duas safras anteriores. Fonte: CIRAD.</div>')+
     '</div>';
 }
 
 function tblGradesEuropa(g){
   g = g || [];
   if(!g.length) return '<div class="fontes-list">Sem grade publicada nesta semana.</div>';
-  return '<table class="table-mes"><thead><tr><th class="col-pais">Grade</th>'+
-    '<th class="col-num">Pre&ccedil;o</th><th class="col-num col-zebra">&Delta; semana</th>'+
-    '<th class="col-num">vs. m&eacute;dia</th></tr></thead><tbody>'+
-    g.map(x => '<tr><td class="col-pais">'+esc(x.grade)+
-      (x.unidade!=='EUR/caixa 4kg' ? ' <span class="badge">'+esc(x.unidade)+'</span>' : '')+'</td>'+
-      '<td class="col-num">'+EU_HTML+'&nbsp;'+nf(x.preco)+'</td>'+
-      '<td class="col-num col-zebra">'+sgn(x.variacao_eur, 2)+'</td>'+
-      '<td class="col-num">'+sgn(x.variacao_media_pct, 1, '%')+'</td></tr>').join('')+
+  return '<table class="pano-tab"><thead><tr><th>Calibre</th>'+
+    '<th style="text-align:right">Pre&ccedil;o</th><th style="text-align:right">Na semana</th>'+
+    '<th style="text-align:right">Contra a m&eacute;dia</th></tr></thead><tbody>'+
+    g.map(x => '<tr><td style="color:var(--text);font-weight:600">'+nomeGrade(x.grade)+
+      (x.unidade!=='EUR/caixa 4kg' ? '<small style="display:block;color:var(--text-3);font-weight:400">pre&ccedil;o por kg</small>' : '')+'</td>'+
+      '<td class="num">'+EU_HTML+'&nbsp;'+nf(x.preco)+'</td>'+
+      '<td class="num">'+sgn(x.variacao_eur, 2)+'</td>'+
+      '<td class="num">'+sgn(x.variacao_media_pct, 1, '%')+'</td></tr>').join('')+
     '</tbody></table>';
 }
 
@@ -1729,8 +1721,8 @@ function blocoNL(pais){
 RENDER.news = function(){
   const chips = PAISES_NL.map(p=>'<button class="filter-chip'+(p===paisAtual?' active':'')+'" data-pais="'+esc(p)+'">'+esc(p)+'</button>').join('');
   $('page-news').innerHTML =
-    pageHeader('Intelig&ecirc;ncia &middot; Clima e not&iacute;cias por origem', 'Clima',
-               'Not&iacute;cias, regula&ccedil;&atilde;o, log&iacute;stica, c&acirc;mbio e clima por pa&iacute;s produtor &mdash; equivalente &agrave;s p&aacute;ginas HASS Overview do Power BI.')+
+    pageHeader('Intelig&ecirc;ncia &middot; Clima e not&iacute;cias por origem', 'Clima e not&iacute;cias',
+               'Previs&atilde;o do tempo nas regi&otilde;es produtoras, c&acirc;mbio e not&iacute;cias de cada pa&iacute;s.')+
     '<div class="filter-bar chip-row" id="chips-news">'+chips+'</div><div id="news-body"></div>';
   $('chips-news').addEventListener('click', ev=>{
     const b = ev.target.closest('.filter-chip'); if(!b) return;
@@ -1744,25 +1736,25 @@ RENDER.news = function(){
 function corpoNL(pais){
   const b = blocoNL(pais);
   const badge = b.origem==='coletor'
-    ? '<span class="badge"><span class="dot-live" style="margin-right:.3rem"></span>coletor &middot; '+dtBR(b.dataRef)+'</span>'
+    ? ''
     : '<span class="ntag orange">snapshot Power BI &middot; semana '+SNAP.meta.semana_referencia+'/'+SNAP.meta.ano_referencia+'</span>';
   const dec = b.cambio.valor>100 ? 2 : 4;
 
   // topo: chuva + cambio, logo abaixo os graficos de clima
   let h = '<div class="col-2-1">'+
-    card('<div class="chart-header"><span class="chart-title">Acumulado de chuva 7 dias</span><span class="badge">mm</span></div>'+
+    card('<div class="chart-header"><span class="chart-title">Chuva prevista, soma de 7 dias</span><span class="badge">mil&iacute;metros</span></div>'+
       (b.chuva && b.chuva.length
         ? b.chuva.map(c=>'<div class="rain-row"><span class="rr-cty">'+esc(c.cidade)+'</span>'+
             '<span class="rr-mm">'+nf(c.acumulado_mm)+' mm</span><span class="rr-dsc">'+esc(limpa(c.descricao))+'</span></div>').join('')
         : vazio('Sem dados de chuva para '+esc(pais)+'.')))+
-    kpi('C&acirc;mbio '+esc(b.cambio.par), nf(b.cambio.valor,dec), dtBR(b.dataRef)+'<br>'+badge)+
+    kpi('C&acirc;mbio '+esc(b.cambio.par), nf(b.cambio.valor,dec), dtBR(b.dataRef)+(badge?'<br>'+badge:''))+
   '</div>';
 
   if(b.clima && b.clima.vivo){
     const dd = b.clima.dias, ini = dtBR(dd[0]), fim = dtBR(dd[dd.length-1]);
-    h += '<div class="two-col">'+
+    h += '<div class="two-col" style="margin:1rem 0">'+
       chartCard('Temperatura m&aacute;xima prevista', 'chartClimaTemp', '<span class="badge">&ordm;C &middot; '+ini+' a '+fim+'</span>')+
-      chartCard('Precipita&ccedil;&atilde;o prevista', 'chartClimaChuva', '<span class="badge">mm/dia &middot; Open-Meteo</span>')+
+      chartCard('Chuva prevista por dia', 'chartClimaChuva', '<span class="badge">mm por dia</span>')+
     '</div>';
   }
 
@@ -1776,10 +1768,9 @@ function corpoNL(pais){
 
   const tabela = t => t.linhas.length
     ? card('<div class="chart-header"><span class="chart-title">'+t.titulo+'</span><span class="badge">'+t.linhas.length+' registro'+(t.linhas.length===1?'':'s')+'</span></div>'+
-      '<div class="table-wrap scroll-y"><table><thead><tr><th>Data</th><th>Tag</th><th>Impacto</th><th>Descri&ccedil;&atilde;o</th><th>Fonte</th></tr></thead><tbody>'+
+      '<div class="table-wrap scroll-y"><table><thead><tr><th>Data</th><th>Assunto</th><th>Not&iacute;cia</th><th>Fonte</th></tr></thead><tbody>'+
       t.linhas.map(l=>'<tr><td>'+dtBR(l.data)+'</td><td><span class="ntag">'+esc(l.tag)+'</span></td>'+
-        '<td><span class="ntag '+impCls(l.impacto)+'">'+esc(l.impacto)+'</span></td>'+
-        '<td class="txt">'+esc(l.texto)+'</td><td class="fonte-cel">'+srcLink(l.fonte)+'</td></tr>').join('')+
+        '<td class="txt">'+esc(String(l.texto||'').replace(/\s*\[[^\]]*\]\s*$/,''))+'</td><td class="fonte-cel">'+srcLink(l.fonte)+'</td></tr>').join('')+
       '</tbody></table></div>', 'chart-card')
     : card(vazio('Sem registros de '+t.titulo.toLowerCase()+' para '+esc(pais)+'.'), 'chart-card');
 
@@ -1924,7 +1915,6 @@ RENDER.producao = function(){
   const pico = ativosMes.indexOf(Math.max.apply(null,ativosMes));
   const resumo = P.paises.map(p=>({pais:p.pais, meses:p.niveis.filter(n=>n>0).length, forca:p.niveis.reduce((a,b)=>a+b,0)}));
   const longa = resumo.slice().sort((a,b)=>b.meses-a.meses)[0];
-  const forte = resumo.slice().sort((a,b)=>b.forca-a.forca)[0];
 
   const mesAtual = new Date().getMonth();           // P.meses vem de Janeiro a Dezembro
   const ofertaMes = P.meses.map((m,i)=>P.paises.reduce((a,p)=>a+(p.niveis[i]||0),0));
@@ -1951,14 +1941,13 @@ RENDER.producao = function(){
 
   $('page-producao').innerHTML =
     pageHeader('Produ&ccedil;&atilde;o &middot; Janela mundial Hass', 'Janela de Produ&ccedil;&atilde;o Global',
-               'N&iacute;vel de produ&ccedil;&atilde;o por pa&iacute;s e m&ecirc;s, na ordem do relat&oacute;rio original.')+
+               'Em que meses cada pa&iacute;s colhe Hass. Quanto mais claro o verde, mais forte a safra.')+
     '<div class="kpi-grid">'+
       kpi('Pa&iacute;ses mapeados', String(P.paises.length), 'janela de produ&ccedil;&atilde;o Hass')+
       kpi('M&ecirc;s de maior oferta', esc(P.meses[pico]), ativosMes[pico]+' pa&iacute;ses produzindo', null, 'kpi-value-sm')+
-      kpi('Janela mais longa', esc(longa.pais), longa.meses+' meses no ano', null, 'kpi-value-sm')+
-      kpi('Maior for&ccedil;a acumulada', esc(forte.pais), 'soma de n&iacute;veis = '+forte.forca, null, 'kpi-value-sm')+
+      kpi('Colhe por mais tempo', esc(longa.pais), longa.meses+' meses no ano', null, 'kpi-value-sm')+
     '</div>'+
-    card('<div class="chart-header"><span class="chart-title">Janela de produ&ccedil;&atilde;o mundial Avocado Hass</span><span class="badge">n&iacute;vel 1&ndash;3</span></div>'+
+    card('<div class="chart-header"><span class="chart-title">Meses de safra do Hass, pa&iacute;s a pa&iacute;s</span></div>'+
       '<div class="mtx-wrap">'+mtx+'</div>', 'chart-card');
 };
 
@@ -2074,9 +2063,9 @@ const panoDelta = d => d==null ? '<span style="color:var(--text-3)">&ndash;</spa
 function panoFobSeries(){
   const fob = (DATA.panorama && DATA.panorama.fob) || [];
   const chave = r => r.fonte==='comexstat'
-    ? (r.via==='TODAS' ? 'Brasil FOB (todas as vias)' : r.via==='RODOVIARIA' ? 'Brasil FOT (rodovi&aacute;rio)'
+    ? (r.via==='TODAS' ? 'Origem: Brasil, todas as vias' : r.via==='RODOVIARIA' ? 'Origem: Brasil, s&oacute; rodovi&aacute;rio'
        : r.via==='MARITIMA' ? 'Brasil FOB mar&iacute;timo' : 'Brasil FOB a&eacute;reo')
-    : r.origem+' FOB (embarques aos EUA)';
+    : 'Origem: '+r.origem;
   const grupos = {};
   fob.forEach(r => { if(!r.usd_kg || r.incoterm==='CIF') return; const k = chave(r); (grupos[k] = grupos[k] || {k, r0:r, pontos:[]}).pontos.push(r); });
   Object.values(grupos).forEach(g => {
@@ -2153,7 +2142,7 @@ RENDER.panorama = function(){
     importacao: () => blocoImport() || card(vazio('Dado de importa&ccedil;&atilde;o ainda n&atilde;o carregado.'), 'chart-card'),
     atacado: blocoAtacado,
     fob: () => gl.length
-      ? chartCard('Pre&ccedil;o de exporta&ccedil;&atilde;o, &uacute;ltimos 12 meses', 'chartPanoFob', '<span class="badge">US$ por kg</span>', 'Brasil: vendas a todos os destinos. Os demais: o que receberam nas vendas aos Estados Unidos.')+
+      ? chartCard('Quanto o exportador de cada origem recebe, &uacute;ltimos 12 meses', 'chartPanoFob', '<span class="badge">US$ por kg</span>', 'Brasil: vendas para todos os destinos. As outras origens: s&oacute; as vendas para os Estados Unidos.')+
         card('<div class="chart-header"><span class="chart-title">&Uacute;ltimo m&ecirc;s, por origem</span><span class="badge">US$ por kg</span></div><div class="table-wrap">'+tabFob+'</div>'+
           '<div class="chart-note">FOB: fruta embarcada em navio ou avi&atilde;o. FOT: o mesmo, no caminh&atilde;o. No Brasil o c&oacute;digo oficial soma Hass e tropical, e o tropical vendido aos vizinhos puxa a m&eacute;dia para baixo.</div>', 'chart-card')
       : card(vazio('Pre&ccedil;o de exporta&ccedil;&atilde;o ainda n&atilde;o carregado.'), 'chart-card')};
@@ -2180,9 +2169,9 @@ RENDER.panorama = function(){
     const fim = Math.max.apply(null, todos), ini = fim - 11;
     const eixo = Array.from({length:12}, (_,i)=>ini+i);
     const rot = eixo.map(v=>MES_CURTO[v%12]+'/'+String(Math.floor(v/12)).slice(2));
-    const escolha = ['Brasil FOB (todas as vias)','Brasil FOT (rodovi&aacute;rio)'].filter(k=>G[k])
+    const escolha = ['Origem: Brasil, todas as vias','Origem: Brasil, s&oacute; rodovi&aacute;rio'].filter(k=>G[k])
       .concat(concorrentes.slice(0,5).map(g=>g.k));
-    const txt = k => k.replace(/&aacute;/g,'á').replace(/&iacute;/g,'í').replace(/&eacute;/g,'é');
+    const txt = k => k.replace(/&oacute;/g,'ó').replace(/&aacute;/g,'á').replace(/&iacute;/g,'í').replace(/&eacute;/g,'é');
     mk('chartPanoFob', {type:'line',
       data:{labels:rot, datasets:escolha.map((k,i)=>{
         const m = {}; G[k].pontos.forEach(r=>m[r.ano*12+r.mes-1]=r.usd_kg);
@@ -2190,8 +2179,8 @@ RENDER.panorama = function(){
         return {label:txt(k), data:eixo.map(v=>m[v]!=null?+m[v].toFixed(2):null), borderColor:cor, backgroundColor:cor,
           borderWidth:i<2?2.5:1.8, borderDash:i===1?[5,4]:[], pointRadius:2.5, tension:.3, spanGaps:false};
       })},
-      options:{plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
-        scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>'US$ '+ni(v)}}}}});
+      options:{plugins:{legend:{position:'bottom'}, tooltip:{callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
+        scales:{x:{grid:NOGRID}, y:{grid:GRID, ticks:{callback:v=>'US$ '+nf(v,1)}}}}});
   }
 };
 
@@ -2206,49 +2195,43 @@ RENDER.share = function(){
   const top = S.paises.slice().filter(p=>p.total.containers).sort((a,b)=>b.total.containers-a.total.containers);
   const mesPico = S.meses.reduce((a,m)=> (cel(tg.por_mes,m).containers||0) > (cel(tg.por_mes,a).containers||0) ? m : a, S.meses[0]);
 
-  let tbl = '<table class="table-mes"><thead><tr><th class="col-pais">Pa&iacute;s de destino</th>';
+  let tbl = '<table class="table-mes"><thead><tr><th class="col-pais">Pa&iacute;s de destino</th><th class="col-total">Total</th><th class="col-total">%</th>';
   S.meses.forEach((m,i)=>{ const z = i%2 ? ' col-zebra':'';
-    tbl += '<th class="col-mes'+z+'">'+MESA[m]+' ctn</th><th class="col-mes'+z+(m%3===0?' col-tri':'')+'">%</th>'; });
-  tbl += '<th class="col-total">Total ctn</th><th class="col-total">%</th></tr></thead><tbody>';
+    tbl += '<th class="col-mes'+z+'">'+MESA[m]+'</th><th class="col-mes'+z+(m%3===0?' col-tri':'')+'">%</th>'; });
+  tbl += '</tr></thead><tbody>';
+  const nomeP = p => esc(p==='Países Baixos (Holanda)' ? 'Holanda' : p), grandes = S.paises.filter(p=>p.total.containers>=5), corta = grandes.length>0 && grandes.length<S.paises.length;
   S.paises.forEach((p,idx)=>{
-    tbl += '<tr><td class="col-pais"><span class="pais-rank">'+(idx+1)+'</span>'+esc(p.pais)+'</td>';
+    tbl += '<tr'+(corta && p.total.containers<5 ? ' class="dest-peq"' : '')+'><td class="col-pais"><span class="pais-rank">'+(idx+1)+'</span>'+nomeP(p.pais)+'</td><td class="col-total">'+ni(p.total.containers)+'</td><td class="col-total">'+nf(p.total.pct*100,1)+'</td>';
     S.meses.forEach((m,i)=>{ const c = cel(p.por_mes,m), z = i%2?' col-zebra':'';
       tbl += '<td class="col-mes'+z+'">'+(c.containers!=null?ni(c.containers):'<span class="col-mes-vazio">—</span>')+'</td>';
       tbl += '<td class="col-mes'+z+(m%3===0?' col-tri':'')+'">'+(c.pct!=null?nf(c.pct*100,1):'<span class="col-mes-vazio">—</span>')+'</td>'; });
-    tbl += '<td class="col-total">'+ni(p.total.containers)+'</td><td class="col-total">'+nf(p.total.pct*100,1)+'</td></tr>';
+    tbl += '</tr>';
   });
-  tbl += '</tbody><tfoot><tr><td class="col-pais">Total</td>';
+  tbl += '</tbody><tfoot><tr><td class="col-pais">Total</td><td class="col-total">'+ni(tg.total.containers)+'</td><td class="col-total">'+nf(tg.total.pct*100,1)+'</td>';
   S.meses.forEach((m,i)=>{ const c = cel(tg.por_mes,m), z = i%2?' col-zebra':'';
     tbl += '<td class="col-mes'+z+'">'+ni(c.containers)+'</td><td class="col-mes'+z+(m%3===0?' col-tri':'')+'">'+nf(c.pct*100,1)+'</td>'; });
-  tbl += '<td class="col-total">'+ni(tg.total.containers)+'</td><td class="col-total">'+nf(tg.total.pct*100,1)+'</td></tr></tfoot></table>';
+  tbl += '</tr></tfoot></table>';
 
   $('page-share').innerHTML =
     pageHeader('Log&iacute;stica &middot; Comexstat', 'Share Brasil',
-               'Containers exportados por pa&iacute;s de destino e m&ecirc;s &mdash; '+per+'.')+
+               'Para onde vai o abacate que o Brasil exporta, em containers de 40 p&eacute;s, '+per+'.')+
     '<div class="kpi-grid">'+
-      kpi('Containers acumulados', ni(tg.total.containers), per)+
-      kpi('Destinos ativos', String(top.length), 'de '+S.paises.length+' pa&iacute;ses na matriz')+
-      kpi('Principal destino', esc(top[0].pais.replace(' (Holanda)','')), ni(top[0].total.containers)+' ctn &middot; '+nf(top[0].total.pct*100,0)+'%', null, 'kpi-value-sm')+
+      kpi('Total exportado', ni(tg.total.containers), 'containers, '+per)+
+      kpi('Destinos com 5 containers ou mais', String(grandes.length), 'outros '+(top.length-grandes.length)+' compraram menos que isso')+
+      kpi('Principal destino', nomeP(top[0].pais), ni(top[0].total.containers)+' containers, '+nf(top[0].total.pct*100,0)+'% do total', null, 'kpi-value-sm')+
       kpi('M&ecirc;s de pico', MESN[mesPico], ni(cel(tg.por_mes,mesPico).containers)+' containers', null, 'kpi-value-sm')+
     '</div>'+
     '<div class="two-col">'+
       chartCard('Containers exportados por m&ecirc;s', 'chartShareMes', '<span class="badge">'+(S.ano||2026)+'</span>')+
-      chartCard('Share por destino', 'chartShareDest', '<span class="badge">acumulado</span>')+
+      chartCard('Principais destinos', 'chartShareDest', '<span class="badge">containers em '+(S.ano||2026)+'</span>')+
     '</div>'+
-    card('<div class="chart-header"><span class="chart-title">Containers e % por pa&iacute;s de destino &times; m&ecirc;s</span></div>'+
-      '<div class="table-wrap">'+tbl+'</div>'+
-      '<div class="chart-note">% = parte do pa&iacute;s no total do m&ecirc;s. Cada n&uacute;mero &eacute; o peso dividido por 23.760 kg e arredondado para cima, ent&atilde;o a soma dos meses ou dos pa&iacute;ses passa do total.</div>', 'chart-card')+
-    '<div class="two-col">'+
-      card('<div class="chart-header"><span class="chart-title">% m&ecirc;s anterior</span>'+(S.vivo&&S.ant?'<span class="badge">'+MESA[S.ult]+' vs '+MESA[S.ant]+'</span>':'')+'</div>'+
-        '<div class="table-wrap"><table class="table-compacta"><thead><tr><th>Pa&iacute;s</th><th style="text-align:right">% m&ecirc;s anterior</th></tr></thead><tbody>'+
-        S.pct_mes_anterior.map(x=>'<tr><td style="color:var(--text);font-weight:500">'+esc(x.pais)+'</td><td style="text-align:right">'+esc(x.pct)+'</td></tr>').join('')+
-        '</tbody></table></div>')+
-      card('<div class="chart-header"><span class="chart-title">Origem do dado</span></div>'+
-        (S.vivo
-          ? '<div class="fontes-list">API p&uacute;blica do MDIC (Comexstat), exporta&ccedil;&atilde;o do NCM <b>0804.40.00</b> por pa&iacute;s de destino, coletada todo dia &uacute;til por <code>etl_comexstat.py</code>. Container = 23.760 kg l&iacute;quidos, arredondado para cima em cada n&iacute;vel, como a medida <code>Total Containers</code> do Power BI.</div>'
-          : '<div class="fontes-list">Snapshot do export PDF do relat&oacute;rio (15/06/2026): a tabela <code>comexstat</code> n&atilde;o respondeu.</div>'+
-            aviso('No export, a matriz e a tabela de % m&ecirc;s anterior aparecem <b>roladas</b>: apenas as linhas vis&iacute;veis foram capturadas.')))+
-    '</div>';
+    card('<div class="chart-header"><span class="chart-title">Containers por destino, m&ecirc;s a m&ecirc;s</span>'+
+        (corta ? '<button type="button" class="filter-chip" id="share-todos">Ver todos os '+S.paises.length+' destinos</button>' : '')+'</div>'+
+      '<div class="table-wrap'+(corta?' so-grandes':'')+'" id="share-tab">'+tbl+'</div>'+
+      '<div class="chart-note">% &eacute; a parte do pa&iacute;s no total do m&ecirc;s. Um container leva 23.760 kg e a conta arredonda para cima, ent&atilde;o qualquer embarque pequeno aparece como 1 e a soma dos pa&iacute;ses passa do total. '+
+      (S.vivo ? 'Inclui Hass e abacate tropical. Fonte: Comex Stat (MDIC), NCM 0804.40.00.' : 'Dados do relat&oacute;rio de 15/06/2026: a tabela do Comex Stat n&atilde;o respondeu.')+'</div>', 'chart-card');
+  if(corta) $('share-todos').addEventListener('click', ev => { const so = $('share-tab').classList.toggle('so-grandes');
+    ev.currentTarget.textContent = so ? 'Ver todos os '+S.paises.length+' destinos' : 'Ver s\u00f3 os principais'; });
   RENDER.shareCharts();
 };
 
@@ -2262,7 +2245,7 @@ RENDER.shareCharts = function(){
       scales:{x:{grid:NOGRID}, y:{grid:GRID, beginAtZero:true}}}});
 
   const top = S.paises.slice().filter(p=>p.total.containers).sort((a,b)=>b.total.containers-a.total.containers).slice(0,8);
-  mk('chartShareDest', {type:'bar', data:{labels:top.map(p=>p.pais.replace(' (Holanda)','')),
+  mk('chartShareDest', {type:'bar', data:{labels:top.map(p=>p.pais==='Países Baixos (Holanda)' ? 'Holanda' : p.pais),
       datasets:[{data:top.map(p=>p.total.containers), backgroundColor:top.map((_,i)=>PALETTE[i%11]), borderRadius:4, maxBarThickness:18}]},
     options:{indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>ni(c.parsed.x)+' containers'}}},
       scales:{x:{grid:GRID, beginAtZero:true}, y:{grid:NOGRID, ticks:{font:{size:10}}}}}});
@@ -2276,7 +2259,7 @@ const DEPARA = [
   ['Pre&ccedil;os Argentina','argentina_consolidado, palta_buenosaires_precos','Semana do Ano, Ano, M&eacute;dia de preco_medio_usd','precos_origem no Supabase &mdash; <code>etl_argentina_mcba.py</code> (2026). O Mercado Central tirou a tabela do site em 30/12/2026; desde ent&atilde;o a fonte alternativa &eacute; o Precios del Central. Consolidado_forecast.xlsx para 2024&ndash;2025.','parcial'],
   ['Pre&ccedil;os Europa (CIRAD)','&mdash; (no PBI, 3 imagens sem binding)','&mdash;','europa_cirad_precos no Supabase &mdash; <code>etl_europa_cirad.py</code> sobre os PDFs do boletim (2023&ndash;2026). <b>Sem boletim da S47 &agrave; S50 de 2025.</b>','parcial'],
   ['Resumo CIRAD, texto da semana','Tropisens_summary','Resumo Executivo','cirad_resumo no Supabase &mdash; <code>etl_cirad_resumo.py</code>, texto gerado do boletim e cifras conferidas contra o banco. Todas as semanas com boletim desde a S33 de 2026 t&ecirc;m texto; S41 e S47 n&atilde;o tiveram boletim pr&oacute;prio na pasta.','validado'],
-  ['Proje&ccedil;&atilde;o Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],
+  ['Volume na Europa','&mdash; (novo na V2)','Mil caixas por origem e semana','saaga_oferta_europa no Supabase &mdash; <code>etl_saaga.py</code>, planilha semanal EU &amp; UK Supply da SAAGA','ok'],
   ['Panorama, pre&ccedil;o de exporta&ccedil;&atilde;o e importa&ccedil;&atilde;o','&mdash; (novo na V2)','US$/kg por pa&iacute;s e m&ecirc;s','fob_mensal no Supabase &mdash; <code>etl_fob.py</code> e <code>etl_destinos.py</code> (bases oficiais de com&eacute;rcio exterior)','ok'],
   ['Panorama, atacado semanal','&mdash; (novo na V2)','Pre&ccedil;o por origem e calibre','atacado_diario no Supabase &mdash; <code>etl_atacado_europa.py</code> (Rungis, FranceAgriMer) e <code>etl_atacado_eua.py</code> (Nova York, USDA)','ok'],
   ['Brasil e Peru, volume do Brasil','&mdash; (novo na V2)','Containers por semana','containers no Supabase &mdash; <code>etl_containers.py</code> (Aschenberger). Total do ano e semanas a partir da S37/2026; a safra 2027 entra semana a semana.','parcial'],
@@ -2296,7 +2279,7 @@ RENDER.fontes = function(){
   const arqs = ['Preco_historico.xlsx (Chile, 2023 a 2025)', 'Consolidado_forecast.xlsx (Argentina, 2024 e 2025)',
     'janela_avocado_ordenada_producao_ordempais.xlsx (Janela Global)'];
   const sg = DATA.saaga && DATA.saaga.meta && DATA.saaga.meta.arquivo;
-  if(sg) arqs.push(sg+' (SAAGA, Projeção Europa)');
+  if(sg) arqs.push(sg+' (SAAGA, Volume na Europa)');
 
   $('page-fontes').innerHTML =
     pageHeader('Sistema &middot; Rastreabilidade', 'Fontes &amp; Lacunas',
@@ -2308,10 +2291,10 @@ RENDER.fontes = function(){
       kpi('Falta a fonte', String(fa), 'espera arquivo ou acesso')+
     '</div>'+
     card('<div class="chart-header"><span class="chart-title">Fonte de cada bloco</span></div>'+
-      '<div class="table-wrap"><table><thead><tr><th>P&aacute;gina / visual</th><th>Tabela no Power BI</th><th>Campos</th><th>Fonte no projeto</th><th>Status</th></tr></thead><tbody>'+
-      DEPARA.map(r=>'<tr><td style="color:var(--text);font-weight:500">'+r[0]+'</td><td><code style="font-size:.68rem;color:var(--green)">'+r[1]+'</code></td>'+
-        '<td class="txt" style="min-width:9rem">'+r[2]+'</td><td class="txt" style="min-width:16rem">'+r[3]+'</td>'+
-        '<td><span class="'+ST[r[4]][0]+'">'+ST[r[4]][1]+'</span></td></tr>').join('')+
+      '<div class="table-wrap"><table><thead><tr><th>P&aacute;gina</th><th>Situa&ccedil;&atilde;o</th><th>Fonte no projeto</th><th>Campos</th><th>Tabela no Power BI antigo</th></tr></thead><tbody>'+
+      DEPARA.map(r=>'<tr><td style="color:var(--text);font-weight:500">'+r[0]+'</td><td><span class="'+ST[r[4]][0]+'">'+ST[r[4]][1]+'</span></td>'+
+        '<td class="txt" style="min-width:16rem">'+r[3]+'</td><td class="txt" style="min-width:9rem">'+r[2]+'</td>'+
+        '<td><code style="font-size:.68rem;color:var(--green)">'+r[1]+'</code></td></tr>').join('')+
       '</tbody></table></div>', 'chart-card')+
     '<div class="two-col">'+
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximos passos sugeridos</span></div>'+
@@ -2820,7 +2803,7 @@ function blocoImport(){
     const d = b => b ? (a-b)/b : null;
     return {p, k, a, t:S[p].Mundo[k].kg/1000, d1:d(v(p,'Mundo',k-1)), d12:d(v(p,'Mundo',k-12)), br:v(p,'Brasil',k), pe:v(p,'Peru',k)}; }).sort((x,y)=>y.a-x.a);
   const falta = IMP_PAISES.filter(p=>!P.includes(p));
-  return chartCard('Pre&ccedil;o m&eacute;dio de importa&ccedil;&atilde;o, &uacute;ltimos 13 meses', 'chartImp', '<span class="badge">US$ por kg</span>', null, 'tall')+
+  return chartCard('Quanto cada pa&iacute;s paga para importar, &uacute;ltimos 13 meses', 'chartImp', '<span class="badge">US$ por kg</span>', null, 'tall')+
     card('<div class="chart-header"><span class="chart-title">Pa&iacute;s a pa&iacute;s</span><span class="badge">&uacute;ltimo m&ecirc;s completo</span></div><div class="table-wrap"><table class="pano-tab"><thead><tr><th>Mercado</th><th>M&ecirc;s</th>'+
       '<th style="text-align:right">US$ por kg</th><th style="text-align:right">Volume (toneladas)</th><th style="text-align:right">No m&ecirc;s</th><th style="text-align:right">Em 12 meses</th>'+
       '<th style="text-align:right">Paga pela fruta do Brasil</th><th style="text-align:right">Paga pela fruta do Peru</th></tr></thead><tbody>'+
@@ -2961,7 +2944,7 @@ function blocoConta(){
     '<div class="kpi-grid">'+kpi('Pr&oacute;xima semana', 'US$ '+nf(f0.p,2), 'FOB por kg &middot; S'+f0.semana+'/'+f0.ano)+
       kpi('Ponto mais alto', 'US$ '+nf(pico.p,2), 'S'+pico.semana+'/'+pico.ano)+kpi('Ponto mais baixo', 'US$ '+nf(vale.p,2), 'S'+vale.semana+'/'+vale.ano)+
       kpi('Erro m&eacute;dio nos testes', 'US$ '+nf(f0.erro,2), 'por kg, prevendo safras passadas')+'</div>'+
-    chartCard('Pre&ccedil;o esperado e faixa, '+esc(ctMk)+' (US$/kg FOB)', 'chartConta', '<span class="badge">faixa = erro em 80% das semanas testadas</span>',
+    chartCard('Pre&ccedil;o esperado e faixa, '+esc(ctMk)+' (US$/kg FOB)', 'chartConta', '<span class="badge">nos testes, 8 em cada 10 semanas ficaram na faixa</span>',
       'Base at&eacute; '+esc(f0.base)+'. '+esc(f0.metodo.charAt(0).toUpperCase()+f0.metodo.slice(1))+'. S&oacute; aparecem os mercados em que a conta acerta mais que a m&eacute;dia simples. O volume foi testado e n&atilde;o melhorou o resultado.', 'tall');
 }
 function chartConta(){
@@ -2970,12 +2953,12 @@ function chartConta(){
   const ultAno = {}; Object.entries(real).forEach(([s,l])=>ultAno[s]=l[l.length-1]);
   const aR = Math.max.apply(null, Object.values(ultAno).map(r=>r.ano).concat(0));
   mk('chartConta', {type:'line', data:{labels:F.map(r=>'S'+r.semana+'/'+String(r.ano).slice(2)), datasets:[
-      {label:'Faixa', data:F.map(r=>r.b), borderWidth:0, pointRadius:0, backgroundColor:'rgba(141,198,63,.14)', fill:'+1', tension:.25},
+      {label:'Faixa provável', data:F.map(r=>r.b), borderWidth:0, pointRadius:0, backgroundColor:'rgba(141,198,63,.14)', fill:'+1', tension:.25},
       {label:'min', data:F.map(r=>r.a), borderWidth:0, pointRadius:0, tension:.25},
-      {label:'Esperado', data:F.map(r=>+r.p.toFixed(2)), borderColor:'#8DC63F', backgroundColor:'#8DC63F', borderWidth:2.6, pointRadius:0, tension:.25}]
-      .concat(aR ? [{label:'Real '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:'#E8E8E8', backgroundColor:'#E8E8E8', borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
+      {label:'Preço esperado', data:F.map(r=>+r.p.toFixed(2)), borderColor:'#8DC63F', backgroundColor:'#8DC63F', borderWidth:2.6, pointRadius:0, tension:.25}]
+      .concat(aR ? [{label:'O que foi pago em '+aR, data:F.map(r=>ultAno[r.semana] && ultAno[r.semana].ano===aR ? +ultAno[r.semana].p.toFixed(2) : null), borderColor:'#E8E8E8', backgroundColor:'#E8E8E8', borderWidth:1.6, borderDash:[4,3], pointRadius:0, tension:.25}] : [])},
     options:{interaction:{mode:'index',intersect:false}, plugins:{legend:{position:'bottom', labels:{filter:i=>i.text!=='min'}},
-      tooltip:{filter:i=>i.dataset.label!=='min' && i.dataset.label!=='Faixa', callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
+      tooltip:{filter:i=>i.dataset.label!=='min' && i.dataset.label!=='Faixa provável', callbacks:{label:c=>c.dataset.label+': US$ '+nf(c.parsed.y,2)+'/kg'}}},
       scales:{x:{grid:NOGRID,ticks:{maxTicksLimit:13}}, y:{grid:GRID,ticks:{callback:v=>'US$ '+nf(v,1)}}}}});
 }
 
@@ -3072,15 +3055,15 @@ RENDER.preditiva = function(){
       fila.map(f=>'<tr><td>S'+f.s+'/'+ano+'</td><td class="num"'+(f.real?'':' style="font-style:italic"')+'>'+cxTx(f.vol)+' mil cx</td>'+
         '<td class="usd">&euro; '+nf(f.p,2)+'</td></tr>').join('')+'</tbody></table>';
     h += '<div class="kpi-grid">'+
-      kpi('Semanas na base', String(m.n), 'Hass 18 CIRAD x volume SAAGA, '+(S.meta.ano-1)+'&ndash;'+S.meta.ano)+
-      kpi('Sensibilidade', '&euro; '+nf(m.b*1000,2), 'por caixa a cada +1 milh&atilde;o de caixas na semana')+
-      kpi('R&sup2;', nf(m.r2,2), 'quanto do pre&ccedil;o o volume sozinho explica')+
+      kpi('Semanas na base', String(m.n), 'com pre&ccedil;o (CIRAD) e volume (SAAGA), '+(S.meta.ano-1)+' e '+S.meta.ano)+
+      kpi('Efeito do volume', '&euro; '+nf(m.b*1000,2), 'por caixa a cada 1 milh&atilde;o de caixas a mais na semana')+
+      kpi('Quanto o volume explica', nf(m.r2*100,0)+'%', 'do pre&ccedil;o; o resto vem de outros fatores')+
     '</div>'+
     '<div class="col-2-1">'+
-      chartCard('Pre&ccedil;o CIRAD Hass 18 x volume Hass na Europa, por semana', 'chartPred', '<span class="badge">cada ponto = 1 semana</span>',
-        'Reta = m&iacute;nimos quadrados. Pre&ccedil;o em &euro;/caixa de 4 kg; volume em mil caixas na semana de chegada.', 'tall')+
+      chartCard('Pre&ccedil;o e volume de Hass na Europa', 'chartPred', '<span class="badge">cada ponto &eacute; 1 semana</span>',
+        'A linha tracejada mostra a tend&ecirc;ncia: quando chega mais fruta, o pre&ccedil;o costuma cair. Quanto mais longe dela os pontos, menos a conta acerta.', 'tall')+
       card('<div class="chart-header"><span class="chart-title">Pr&oacute;ximas semanas, s&oacute; pelo volume</span></div>'+
-        '<div class="table-wrap">'+prox+'</div><div class="chart-note">O volume &eacute; s&oacute; um dos fatores: veja o R&sup2; antes de usar o n&uacute;mero.</div>', 'chart-card')+
+        '<div class="table-wrap">'+prox+'</div><div class="chart-note">O volume &eacute; s&oacute; um dos fatores: use como refer&ecirc;ncia, n&atilde;o como previs&atilde;o de pre&ccedil;o.</div>', 'chart-card')+
     '</div>';
   } else h += card(vazio('Ainda n&atilde;o h&aacute; semanas suficientes com pre&ccedil;o CIRAD e volume SAAGA juntos.'), 'chart-card');
   h += blocoConta();
@@ -3096,7 +3079,7 @@ RENDER.preditiva = function(){
     options:{responsive:true, maintainAspectRatio:false,
       plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:10}}},
         tooltip:{callbacks:{label:c => c.raw.s ? 'S'+c.raw.s+'/'+c.dataset.label+': '+nf(c.raw.x,0)+' mil cx, € '+nf(c.raw.y,2) : ''}}},
-      scales:{x:{title:{display:true, text:'volume Hass na semana (mil cx 4 kg)'}}, y:{title:{display:true, text:'€ / caixa 4 kg'}}}}});
+      scales:{x:{title:{display:true, text:'volume na semana, mil caixas de 4 kg'}}, y:{title:{display:true, text:'€ por caixa de 4 kg'}}}}});
 };
 
 /* ── Logcomex ──────────────────────────────────────────────── */
@@ -3119,7 +3102,7 @@ function blocoEmpresas(T){
   const topo = N.slice(0,40), nome = v => tem(v) ? esc(v) : '<span style="color:var(--text-3)">n&atilde;o informado</span>';
   const f = x => '<td class="num">'+lxT(x.kg)+'</td><td class="num">'+(T.kg?nf(100*x.kg/T.kg,1)+'%':'&ndash;')+'</td><td class="usd">'+lxP(x)+'</td>';
   return titulo+card('<div class="chart-header"><span class="chart-title">Quem exportou e para quem</span><span class="badge">'+lxRot(lxMes)+'</span></div>'+
-    '<div class="table-wrap"><table class="pano-tab"><thead><tr><th>Exportador</th><th>UF</th><th>Importador</th><th>Destino</th><th>Modal</th>'+
+    '<div class="table-wrap"><table class="pano-tab tab-justa"><thead><tr><th>Exportador</th><th>UF</th><th>Importador</th><th>Destino</th><th>Modal</th>'+
       '<th style="text-align:right">Toneladas</th><th style="text-align:right">% do m&ecirc;s</th><th style="text-align:right">US$ FOB por kg</th></tr></thead><tbody>'+
       topo.map(r=>'<tr><td style="color:var(--text);font-weight:600">'+nome(r.exp)+'</td><td>'+esc(r.uf||'')+'</td><td>'+nome(r.imp)+'</td><td>'+esc(r.pais)+'</td><td>'+(LX_VIA[r.via]||['Outros'])[0]+'</td>'+f(r)+'</tr>').join('')+
       (S.length ? '<tr><td colspan="5" style="color:var(--text-3)">Sem empresa informada</td>'+f({kg:som(S,'kg'), fob:som(S,'fob')})+'</tr>' : '')+
@@ -3131,9 +3114,10 @@ function blocoEmpresas(T){
 }
 /* destinos do mes. O dado oficial por pais nao separa o modal; com o filtro ligado vale o da Logcomex */
 function lxDestinos(){
-  if(lxVia==='TODAS') return DATA.expoBR.pais.filter(r=>r.ym===lxMes && r.kg>0).sort((a,b)=>b.kg-a.kg);
+  const nl = r => r.k==='Países Baixos (Holanda)' ? {...r, k:'Holanda'} : r;
+  if(lxVia==='TODAS') return DATA.expoBR.pais.filter(r=>r.ym===lxMes && r.kg>0).map(nl).sort((a,b)=>b.kg-a.kg);
   const m = {}; (DATA.empresasBR||[]).filter(r=>r.ym===lxMes && r.via===lxVia).forEach(r=>{ const x = m[r.pais] = m[r.pais]||{ym:lxMes, k:r.pais, kg:0, fob:0}; x.kg+=r.kg; x.fob+=r.fob; });
-  return Object.values(m).filter(r=>r.kg>0).sort((a,b)=>b.kg-a.kg);
+  return Object.values(m).filter(r=>r.kg>0).map(nl).sort((a,b)=>b.kg-a.kg);
 }
 RENDER.logcomex = function(){
   const h = pageHeader('Com&eacute;rcio &middot; Atualiza&ccedil;&atilde;o mensal', 'Exporta&ccedil;&atilde;o por modal, destino e pre&ccedil;o',

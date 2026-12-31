@@ -426,3 +426,49 @@ def test_resumo_cirad_tem_seletor_de_semana_e_quebra_de_linha():
     assert "chips-semres" in html and "semResumo = k" in html
     assert "l.every(r => r.conferido === true)" in html
     assert ".resumo-p { white-space: pre-line" in html
+
+
+def test_green_com_o_nome_dentro_da_coluna():
+    col = ["Pinkerton Israel", "7.50/8.00 All sizes", "Fuerte Peru", "8.50/9.00 All sizes", ""]
+    assert [x[:3] for x in cirad.green_na_celula(col)] == [
+        ("Israel Pinkerton", 7.5, 8.0), ("Peru Fuerte", 8.5, 9.0)]
+    assert cirad.green_na_celula(["7.50/8.00"]) == []        # sem nome, não inventa
+
+
+def test_sequencia_de_quedas_para_na_semana_igual():
+    def h(*v):
+        return [{"preco": str(x)} for x in v]
+    assert "5 semana(s) seguida(s) de queda." in resumo.sequencia(
+        h(11.77, 11.79, 11.79, 11.71, 11.64, 11.36, 11.10, 10.97))
+    assert "1 semana(s) seguida(s) de alta." in resumo.sequencia(h(9, 8, 8.5))
+    assert "estável" in resumo.sequencia(h(9, 9))
+    assert "ou mais" in resumo.sequencia(h(9, 8))
+
+
+class _Cliente:
+    """Devolve as respostas na ordem e guarda os pedidos."""
+    def __init__(self, *textos):
+        from types import SimpleNamespace as N
+        self.pedidos, fila = [], list(textos)
+
+        def create(**k):
+            self.pedidos.append(k)
+            return N(content=[N(type="thinking"), N(type="text", text=fila.pop(0))],
+                     usage=N(input_tokens=1, output_tokens=1), stop_reason="end_turn")
+        self.messages = N(create=create)
+
+
+def test_resumo_passa_pela_revisao(monkeypatch):
+    import pytest
+    anthropic = pytest.importorskip("anthropic")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
+    dados = {"ano": 2026, "semana": 53, "grades": [], "historico": [], "calibre": []}
+    def txt(corpo):
+        return "\n".join(f"## {s}\n{corpo}" for s in resumo.SECOES)
+    c = _Cliente(txt("rascunho"), txt("revisado"))
+    monkeypatch.setattr(anthropic, "Anthropic", lambda **k: c)
+    assert "revisado" in resumo.gera_resumo("boletim", dados, 53, "m")
+    assert "rascunho" in c.pedidos[1]["messages"][0]["content"]
+    c = _Cliente(txt("rascunho"), "sem seções")
+    with pytest.raises(RuntimeError):
+        resumo.gera_resumo("boletim", dados, 53, "m")
